@@ -35,5 +35,6 @@ test('translated messages retain interpolated names and no scoring or preference
   setLanguage('es');assert.equal(storedMessage('At least 2.5 years'),'Al menos 2,5 años');
   assert.equal(storedMessage('Remembering Dr. Funk'),'En recuerdo de Dr. Funk');
   assert.equal(t('Invite link copied.'),'Enlace de invitación copiado.');
+  for(const lang of ['es','de','fr']){setLanguage(lang);const name='Éloïse-Anne, North';const date=new Date('2026-11-02T12:00:00Z').toLocaleDateString(lang,{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});assert.equal(storedMessage(`On November 2, 2026, ${name} passed away. May we keep them in our hearts.`),t('On {0}, {1} passed away. May we keep them in our hearts.',[date,name]));}
  }finally{setLanguage('en');globalThis.document=previous;}
 });
