@@ -44,6 +44,7 @@
 
 .replay-date-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-inline-start:auto}
 .replay-date-actions .playback-time{margin:0;min-width:0}
+.migration-timeline .replay-date-actions .playback-time{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;inline-size:20em;max-inline-size:100%;block-size:3.2em;line-height:1.6;white-space:normal;font-variant-numeric:tabular-nums}
 .replay-toggle{font-size:11px;padding:6px 9px;flex-shrink:0}
 .playback-controls.replay-minimized{display:flex;margin:0}
 .replay-minimized .replay-date-actions{width:100%}

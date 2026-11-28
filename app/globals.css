@@ -191,7 +191,7 @@ header nav{gap:8px;padding:7px;background:#202b4d;border:1px solid #202b4d;borde
  .timeline-compact .speed-label{display:none}
  .timeline-compact select{min-width:112px;max-width:140px}
  .timeline-compact .replay-date-actions{grid-column:4;grid-row:1;margin:0}
- .timeline-compact .playback-time{font-size:11px;white-space:nowrap}
+ .timeline-compact .playback-time{font-size:11px;white-space:normal}
  .timeline-compact .timeline-dial{grid-column:3;grid-row:1;margin:0;gap:8px;min-width:0}
  .timeline-compact .timeline-dates{grid-column:3;grid-row:2;margin:0 52px;font-size:10px}
  .timeline-compact .tracking-gap{grid-column:1/-1;grid-row:3;margin-top:5px}

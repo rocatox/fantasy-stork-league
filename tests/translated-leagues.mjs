@@ -1,4 +1,5 @@
 import {checkSelectedMarker} from './selected-marker-ui.mjs';
+import {checkTimestampLayout} from './timestamp-layout-ui.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import {build} from 'esbuild';import {createRequire} from 'node:module';
 import {notificationDefaults} from '../lib/notifications.mjs';
 import {checkStorkNotifications} from './stork-notification-ui.mjs';
@@ -16,6 +17,7 @@ const browser=await (process.env.AUDIT_BROWSER==='firefox'?firefox.launch({headl
 const now=Date.parse('2026-11-08T12:00:00Z');
 await context.addInitScript(({now})=>{const RealDate=Date;class FixtureDate extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}window.Date=FixtureDate;},{now});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await context.addInitScript(()=>localStorage.setItem('stork-stars-v1','["audit-1"]'));
 const birds=Array.from({length:12},(_,i)=>({id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-5+i*.4,latitude:37+i*.2,distanceToGermanyMiles:900,latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',sourceUrl:'https://example.test/study',studyId:'audit',portraitId:i+1}));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[{year:2025,attempt:true,arrival:'2025-03-20T12:00:00Z'}]};
 const league={id:'audit-league',name:'Isolated audit league',owner:'audit-alice',invite:'012345',year:2027,status:'ready',size:3,members:[{id:'audit-alice',name:'Alice'},{id:'audit-bob',name:'Bob'}],picks:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'})),trades:[]};
@@ -47,7 +49,7 @@ const fixtures=[
  {id:'trade',title:'Trade proposal',body:league.members[1].name+' offered a trade. Review the birds in your league.',category:'trades',leagueId:league.id,leagueName:league.name}
 ].map(x=>({...x,createdAt:now,read:false,active:true,emailSuppressed:true}));
 try{
- for(const lang of (process.env.AUDIT_LANGUAGE?[process.env.AUDIT_LANGUAGE]:['es','de','fr','ar']))for(const width of [1440,390,320])for(const theme of ['light','dark']){
+ for(const lang of (process.env.AUDIT_LANGUAGE?[process.env.AUDIT_LANGUAGE]:['es','de','fr','ar']))for(const width of (process.env.AUDIT_WIDTHS?process.env.AUDIT_WIDTHS.split(',').map(Number):[1440,390,320]))for(const theme of ['light','dark']){
   const tr=k=>catalog[k]?.[lang]||k;items=structuredClone(fixtures);
   await page.setViewportSize({width,height:1000});await page.emulateMedia({colorScheme:theme});
   await page.goto('http://127.0.0.1:4197/?view=settings');
@@ -72,6 +74,7 @@ try{
     await page.locator('.race-bird').nth(1).click();await page.getByRole('heading',{name:birds[1].displayName,exact:true}).waitFor();
     assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
     assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
+    await checkTimestampLayout(page,lang);
     if(lang==='ar'){
      assert.equal(await page.locator('.race-standings table').first().evaluate(e=>getComputedStyle(e).direction),'rtl');
      assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
@@ -101,6 +104,23 @@ try{
   await page.screenshot({path:`${out}/${lang}-${width}-${theme}-inbox.png`});
   await dialog.getByRole('button',{name:tr('Mark all read'),exact:true}).click();await dialog.getByText(tr('You’re all caught up.'),{exact:true}).waitFor();
   await dialog.getByRole('button',{name:tr('Close notifications'),exact:true}).click();
+  await page.goto('http://127.0.0.1:4197/?view=map&bird=audit-1');
+  await page.locator('.birdrow-name').first().waitFor();
+  await page.locator('.playback-time').first().waitFor();
+  await checkTimestampLayout(page,lang);
+  await checkTimestampLayout(page,'en');
+  if(lang==='ar'){
+   const header=await page.locator('.listhead').evaluate(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('span').getBoundingClientRect();return {gap:s.left-r.left};});
+   assert.ok(header.gap<30,'Arabic bird count belongs at left edge');
+   const marked=page.locator('.birdrow').filter({has:page.locator('.bird-list-marks')}).first();
+   await marked.locator('.bird-list-marks').waitFor();
+   assert.ok(await marked.evaluate(e=>e.querySelector('.bird-list-marks').getBoundingClientRect().right<=e.querySelector('.birdrow-name').getBoundingClientRect().left+1),'List icon belongs to left of name');
+   assert.ok(await marked.evaluate(e=>e.querySelector('.scouting-star').getBoundingClientRect().right<=e.querySelector('.birdrow-name').getBoundingClientRect().left+1),'Star belongs to left of name');
+   assert.equal(await marked.locator('.birdrow-heading b').evaluate(e=>getComputedStyle(e).textAlign),'right');
+   assert.ok((await page.locator('.season-deadline').innerText()).includes('،'));
+  }
+  await scan(`${lang} ${width} ${theme} scouting`);
+  await page.screenshot({path:`${out}/${lang}-${width}-${theme}-scouting.png`,fullPage:true});
   console.log(`${lang} ${width} ${theme}: passed`);
  }
  const failures=results.filter(r=>r.overflow||r.violations?.length);fs.writeFileSync(out+'/results.json',JSON.stringify({results,errors,leagueWrites,realEmailsSent:0},null,2));

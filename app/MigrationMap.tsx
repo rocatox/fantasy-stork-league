@@ -1,4 +1,4 @@
-import {t as tr,useLocale,currentLocale,sourceMessage,storedMessage} from './locale';
+import {t as tr,useLocale,currentLocale,sourceMessage,storedMessage,formatDateParts} from './locale';
 import {usePreferences} from './Preferences';
 import {mapScale} from '../lib/map-scale.mjs';
 import {zoomAt,wheelDelta} from '../lib/map-camera.mjs';
@@ -18,7 +18,7 @@ const germany=countries.filter((c:any)=>c.code==='DE').flatMap((c:any)=>c.rings.
 const scaleFormats=new Map<string,Intl.NumberFormat>();
 const scaleFormat={format:(n:number)=>{const locale=currentLocale();if(!scaleFormats.has(locale))scaleFormats.set(locale,new Intl.NumberFormat(locale,{maximumSignificantDigits:3}));return scaleFormats.get(locale)!.format(n);}};
 const replayFormats=new Map<string,Intl.DateTimeFormat>();
-const replayDateFormat={format:(date:Date)=>{const locale=currentLocale();if(!replayFormats.has(locale))replayFormats.set(locale,new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}));return replayFormats.get(locale)!.format(date);}};
+const replayDateFormat={format:(date:Date)=>{const locale=currentLocale();if(!replayFormats.has(locale))replayFormats.set(locale,new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}));return formatDateParts(replayFormats.get(locale)!,date);}};
 const date=(s:string|number)=>replayDateFormat.format(new Date(s))+' UTC';
 export function SelectedMarker({bird,x,y}:{bird:any,x:number,y:number}){useLocale();
  const clip=useId().replace(/:/g,'');const r=18;
