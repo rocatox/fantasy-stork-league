@@ -35,12 +35,16 @@ await context.route('**/*',async route=>{const req=route.request(),u=new URL(req
 const results=[];
 async function scan(label){await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
 const catalog=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
-const name='Éloïse-Anne Longue Rivière Wanderer';birds[0].name=name;
+const name='ليلى Éloïse-Anne, North (10111)';birds[0].name=name;birds[0].displayName=name;
+birds[1].displayName='SkyCaptain نور — الرحّالة (A-12)';
+birds[2].displayName='الرحّالةالعربيةالطويلةجداً LongUnbrokenLatinStorkName12345';
+league.name='دوري الأصدقاء — Spring 2026';
+league.members[0].name='ليلى (SkyCaptain)';league.members[1].name='Marc — نور';
 league.members[0].imageUrl='/stork-portraits/stork-01.webp';
 const fixtures=[
  {id:'death',title:'Remembering '+name,body:`On November 2, 2026, ${name} passed away. May we keep them in our hearts.`,category:'storks'},
  {id:'new',title:'A new stork to scout',body:name+' has joined the app. Explore their profile and migration history.',category:'storks'},
- {id:'trade',title:'Trade proposal',body:'Bob offered a trade. Review the birds in your league.',category:'trades',leagueId:league.id,leagueName:league.name}
+ {id:'trade',title:'Trade proposal',body:league.members[1].name+' offered a trade. Review the birds in your league.',category:'trades',leagueId:league.id,leagueName:league.name}
 ].map(x=>({...x,createdAt:now,read:false,active:true,emailSuppressed:true}));
 try{
  for(const lang of (process.env.AUDIT_LANGUAGE?[process.env.AUDIT_LANGUAGE]:['es','de','fr','ar']))for(const width of [1440,390,320])for(const theme of ['light','dark']){
@@ -57,15 +61,21 @@ try{
    if(stage==='race'){
     await page.locator('.team-standings-table').waitFor();assert.equal(await page.locator('.team-standings-table tbody tr').count(),2);
     assert.equal(await page.locator('.team-standings-table tbody tr').first().locator('td').last().innerText(),(8.5).toLocaleString(lang));
+    for(const member of league.members)assert.ok((await page.locator('.team-standings-table').innerText()).includes(member.name));
     await page.getByText(tr('Bird arrivals'),{exact:true}).click();
     await page.getByText(tr('No qualifying arrival'),{exact:true}).waitFor();
     await page.locator('details.league-section > summary').click();
     await page.locator('.race-bird').first().click();await page.locator('.selected-portrait-marker').first().waitFor();
     assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
     assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
+    assert.equal(await page.locator('.profile h2').innerText(),name);
+    await page.locator('.race-bird').nth(1).click();await page.getByRole('heading',{name:birds[1].displayName,exact:true}).waitFor();
+    assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
+    assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
     if(lang==='ar'){
      assert.equal(await page.locator('.race-standings table').first().evaluate(e=>getComputedStyle(e).direction),'rtl');
      assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
+     assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).textAlign),'right');
      await page.locator('.timeline-dial').first().waitFor();
      assert.equal(await page.locator('.timeline-dial button').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
      const columns=await page.locator('.team-standings-table thead th').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().x));assert.ok(columns[0]>columns.at(-1));
@@ -80,6 +90,12 @@ try{
   assert.ok(!(await dialog.innerText()).includes('Remembering '));
   assert.ok(!(await dialog.innerText()).includes('passed away'));assert.ok(!(await dialog.innerText()).includes('offered a trade'));assert.ok(!(await dialog.innerText()).includes('2001'));assert.ok((await dialog.innerText()).includes((2026).toLocaleString(lang,{useGrouping:false})));
   assert.ok((await dialog.innerText()).includes(name));
+  assert.ok((await dialog.innerText()).includes(league.members[1].name));
+  if(lang==='ar'){
+   const memorial=await dialog.locator('.notification-body').first().textContent();
+   const expectedDate=new Date('2026-11-02T12:00:00Z').toLocaleDateString('ar',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+   assert.ok(memorial.includes(expectedDate));assert.ok(memorial.includes('\u2068'+name+'\u2069'));
+  }
   assert.equal(await dialog.evaluate(d=>d.scrollWidth>d.clientWidth+1||[...d.querySelectorAll('.notification-body,.notification-title-row')].some(e=>e.scrollWidth>e.clientWidth+1)),false);
   await scan(`${lang} ${width} ${theme} inbox`);
   await page.screenshot({path:`${out}/${lang}-${width}-${theme}-inbox.png`});

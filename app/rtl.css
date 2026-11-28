@@ -9,7 +9,7 @@ html[dir=rtl] :is(.birdrow b,.draft-bird b,.race-bird-info,.team-name,.league-ti
 html[dir=rtl] :is(.map-interaction-layer,.map-distance-scale,.migration-timeline,.timeline-dial,.timeline-dates){direction:ltr}
 html[dir=rtl] .migration-timeline :is(button,label,.tracking-gap,.replay-load){direction:rtl}
 html[dir=rtl] .migration-timeline .timeline-dial button{direction:ltr}
-html[dir=rtl] .migration-highlights>div:first-child strong{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .migration-highlights>div:first-child strong{direction:ltr;unicode-bidi:isolate;text-align:right}
 html[dir=rtl] .mercator-map .maptools{direction:rtl}
 html[dir=rtl] .notification-unread{box-shadow:inset -3px 0 var(--gold)}
 html[dir=rtl] .draft-selection .draft-bird[aria-pressed=true]{box-shadow:inset -3px 0 var(--gold)}
