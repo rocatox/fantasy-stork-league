@@ -7,6 +7,9 @@ const catalog=messages as Record<string,Record<string,string>>;
 const originals=new Map<string,string>();
 for(const [key,translations] of Object.entries(catalog))for(const text of Object.values(translations))if(!originals.has(text))originals.set(text,key);
 export const currentLocale=()=>language;
+// Localize only punctuation supplied by the date formatter, never numeric or user text.
+export function formatDateParts(formatter:Intl.DateTimeFormat,date:Date){if(language!=='ar')return formatter.format(date);return formatter.formatToParts(date).map(part=>part.type==='literal'?part.value.replace(/,/g,'،'):part.value).join('');}
+export function localizedDate(date:Date,options:Intl.DateTimeFormatOptions){return formatDateParts(new Intl.DateTimeFormat(language,options),date);}
 export function setLanguage(next:string){document.documentElement.lang=next;document.documentElement.dir=next==='ar'?'rtl':'ltr';if(next===language)return;language=next;listeners.forEach(fn=>fn());}
 export function useLocale(){return useSyncExternalStore(fn=>{listeners.add(fn);return()=>listeners.delete(fn);},currentLocale,()=> 'en');}
 export const sourceMessage=(message:string)=>catalog[message]?message:originals.get(message)||message;

@@ -1,9 +1,9 @@
-import {t as tr,useLocale,currentLocale} from './locale';
+import {localizedDate,t as tr,useLocale,currentLocale} from './locale';
 import {birdName} from '../lib/bird-name.mjs';
 import Portrait from './Portrait';
 import {birdStatus} from '../lib/bird-lifecycle.mjs';
 import './RaceStandings.css';
-const date=(value:string)=>new Date(value).toLocaleString(currentLocale(),{dateStyle:'medium',timeStyle:'short'});
+const date=(value:string)=>localizedDate(new Date(value),{dateStyle:'medium',timeStyle:'short'});
 const labels:any={'not-started':'Season starts January 16',racing:'Race in progress',reconciling:'Season ended · reconciling results',complete:'Season complete','draft-incomplete':'Complete your draft to enter the race',disbanded:'League disbanded'};
 export default function RaceStandings({race,birds,onBird,members=[],teamColors=[]}:{race:any,birds:any[],onBird:(bird:any)=>void,members?:any[],teamColors?:string[]}){useLocale();
  if(!race)return <section className="race-standings"><h3>{tr("Standings")}</h3><p>{tr("Loading standings…")}</p></section>;

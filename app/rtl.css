@@ -5,11 +5,16 @@ html[dir=rtl] :is(h1,h2,h3,h4){font-family:Tahoma,Arial,sans-serif;line-height:1
 html[dir=rtl] .brand{direction:ltr;unicode-bidi:isolate}
 html[dir=rtl] :is(input[type=email],input[type=url],input[inputmode=numeric],.invite-code,.settings-account span){direction:ltr;unicode-bidi:isolate}
 html[dir=rtl] .settings-account span{text-align:right}
-html[dir=rtl] :is(.birdrow b,.draft-bird b,.race-bird-info,.team-name,.league-title h3,.profile h2,.notification-body,.notification-title-row b){unicode-bidi:plaintext}
+html[dir=rtl] .listhead{display:flex;justify-content:space-between;align-items:center;gap:12px;letter-spacing:normal}
+html[dir=rtl] .listhead>span{margin-inline-start:auto;white-space:nowrap}
+html[dir=rtl] .birdrow-heading b{display:flex;align-items:center;justify-content:flex-start;gap:4px;direction:rtl;unicode-bidi:normal;text-align:right}
+html[dir=rtl] .birdrow-heading .birdrow-name{min-width:0;overflow-wrap:anywhere;unicode-bidi:isolate}
+html[dir=rtl] .birdrow-heading :is(.scouting-star,.bird-list-marks){flex:0 0 auto;margin-inline:0}
+html[dir=rtl] :is(.draft-bird b,.race-bird-info,.team-name,.league-title h3,.profile h2,.notification-body,.notification-title-row b){unicode-bidi:plaintext}
 html[dir=rtl] :is(.map-interaction-layer,.map-distance-scale,.migration-timeline,.timeline-dial,.timeline-dates){direction:ltr}
 html[dir=rtl] .migration-timeline :is(button,label,.tracking-gap,.replay-load){direction:rtl}
 html[dir=rtl] .migration-timeline .timeline-dial button{direction:ltr}
-html[dir=rtl] .migration-highlights>div:first-child strong{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .migration-highlights>div:first-child strong{direction:ltr;unicode-bidi:isolate;text-align:right}
 html[dir=rtl] .mercator-map .maptools{direction:rtl}
 html[dir=rtl] .notification-unread{box-shadow:inset -3px 0 var(--gold)}
 html[dir=rtl] .draft-selection .draft-bird[aria-pressed=true]{box-shadow:inset -3px 0 var(--gold)}

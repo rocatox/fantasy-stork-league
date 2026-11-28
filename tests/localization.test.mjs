@@ -25,7 +25,7 @@ test('every catalog message has all three translations and preserves interpolati
 });
 test('translated messages retain interpolated names and no scoring or preference data changes',async()=>{
  await build({entryPoints:['app/locale.ts'],outfile:'.runner/test-locale.mjs',bundle:true,format:'esm',platform:'node',external:['react']});
- const {setLanguage,t,storedMessage}=await import('../.runner/test-locale.mjs');
+ const {setLanguage,t,storedMessage,formatDateParts}=await import('../.runner/test-locale.mjs');
  const previous=globalThis.document;globalThis.document={documentElement:{lang:'en'}};
  try{
   setLanguage('de');assert.equal(globalThis.document.documentElement.lang,'de');
@@ -36,6 +36,9 @@ test('translated messages retain interpolated names and no scoring or preference
   assert.equal(storedMessage('Remembering Dr. Funk'),'En recuerdo de Dr. Funk');
   assert.equal(t('Invite link copied.'),'Enlace de invitación copiado.');
   setLanguage('ar');assert.equal(globalThis.document.documentElement.dir,'rtl');
+  const parts={formatToParts:()=>[{type:'day',value:'1,234'},{type:'literal',value:', '},{type:'year',value:'2026'}]};
+  assert.equal(formatDateParts(parts,new Date()),'1,234، 2026');
+  assert.ok(t('Waiting for {0}',['Name, 1,234']).includes('Name, 1,234'));
   assert.ok(t('Waiting for {0}',['Éloïse-Anne']).includes('\u2068Éloïse-Anne\u2069'));
   const memorial=storedMessage('On November 2, 2026, ليلى, North passed away. May we keep them in our hearts.');assert.ok(memorial.includes('ليلى, North'));assert.ok(!memorial.includes('2001'));
   setLanguage('en');assert.equal(globalThis.document.documentElement.dir,'ltr');
