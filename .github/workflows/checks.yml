@@ -67,5 +67,9 @@ jobs:
         run: node tests/translated-leagues.mjs
         env:
           AUDIT_BROWSER: ${{ matrix.browser }}
+      - name: Arabic settings and invite flows (isolated)
+        run: node tests/arabic-settings-invites.mjs
+        env:
+          AUDIT_BROWSER: ${{ matrix.browser }}
       # Fixtures and screenshots remain on the disposable runner. Never upload
       # raw diagnostics, production data, backups or browser storage as artifacts.
