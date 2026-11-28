@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@clerk/backend": "3.26.3",
+    "@clerk/localizations": "4.28.0",
     "@clerk/react": "6.18.2",
     "geographiclib-geodesic": "2.2.0",
     "react": "19.2.6",

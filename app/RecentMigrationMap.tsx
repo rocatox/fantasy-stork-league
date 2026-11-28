@@ -1,3 +1,4 @@
+import {t as tr,useLocale} from './locale';
 import {mapPriority} from '../lib/map-priority.mjs';
 import {prepareTrail} from '../lib/prepared-trail.mjs';
 import {useEffect,useMemo,useState} from 'react';
@@ -25,9 +26,9 @@ export function useRecentTrails(birds:any[],now:number,revision:string){
  },[key,refresh,retry,revision]);
  return {histories,loading,failed,retry:()=>setRetry(v=>v+1)};
 }
-export default function RecentMigrationMap({recent,...props}:any){
+export default function RecentMigrationMap({recent,...props}:any){useLocale();
  const {birds}=props;const {histories,loading,failed,retry}=recent;
  // Always rolling 30 days, independent of the racing calendar. Screen before clipping.
  const tracks=useMemo(()=>birds.map((bird:any)=>({bird,...(histories[bird.id]||prepareTrail([]))})),[birds,histories]);
- return <MigrationMap {...props} backgroundTracks={props.trail?.id?NO_TRACKS:tracks} backgroundStatus={loading?'Loading 30-day trails…':failed?'Some recent trails could not load.':''} backgroundFailed={failed&&!loading} onRetryBackground={retry}/>;
+ return <MigrationMap {...props} backgroundTracks={props.trail?.id?NO_TRACKS:tracks} backgroundStatus={loading?tr("Loading 30-day trails…"):failed?tr("Some recent trails could not load."):''} backgroundFailed={failed&&!loading} onRetryBackground={retry}/>;
 }
