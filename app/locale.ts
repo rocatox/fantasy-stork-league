@@ -7,13 +7,13 @@ const catalog=messages as Record<string,Record<string,string>>;
 const originals=new Map<string,string>();
 for(const [key,translations] of Object.entries(catalog))for(const text of Object.values(translations))if(!originals.has(text))originals.set(text,key);
 export const currentLocale=()=>language;
-export function setLanguage(next:string){if(next===language)return;language=next;document.documentElement.lang=next;listeners.forEach(fn=>fn());}
+export function setLanguage(next:string){document.documentElement.lang=next;document.documentElement.dir=next==='ar'?'rtl':'ltr';if(next===language)return;language=next;listeners.forEach(fn=>fn());}
 export function useLocale(){return useSyncExternalStore(fn=>{listeners.add(fn);return()=>listeners.delete(fn);},currentLocale,()=> 'en');}
 export const sourceMessage=(message:string)=>catalog[message]?message:originals.get(message)||message;
 export function t(message:string,values:unknown[]=[]):string{
  const key=sourceMessage(message);
  const translated=catalog[key]?.[language]||key;
- return translated.replace(/\{(\d+)\}/g,(_,i)=>String(values[Number(i)]??''));
+ return translated.replace(/\{(\d+)\}/g,(_,i)=>{const text=String(values[Number(i)]??'');return language==='ar'&&text?'\u2068'+text+'\u2069':text;});
 }
 const patterns=Object.keys(catalog).filter(key=>key.includes('{0}')).sort((a,b)=>b.replace(/\{\d+\}/g,'').length-a.replace(/\{\d+\}/g,'').length).map(key=>({key,pattern:new RegExp('^'+key.split(/\{\d+\}/).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('([\\s\\S]+?)')+'$')}));
 // Only call for application-authored messages, never names, league names or user reports.

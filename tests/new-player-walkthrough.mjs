@@ -58,11 +58,11 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('checkbox',{name:'Draft & league stages — In-app',exact:true}).waitFor();
  for(const box of await page.getByRole('checkbox',{name:/— In-app$/}).all())assert.ok(await box.isChecked());for(const box of await page.getByRole('checkbox',{name:/— Email$/}).all())assert.equal(await box.isChecked(),false);await layout('settings');
  // Language changes preserve the joined league and pick, and never submit notification updates.
- for(const lang of ['es','de','fr']){
+ for(const lang of ['es','de','fr','ar']){
   const label=key=>translations[key][lang];
   await page.locator('select[aria-label]').filter({has:page.locator('option[value="auto"]')}).selectOption(lang);
   await page.waitForFunction(lang=>document.documentElement.lang===lang,lang);
-  await page.getByRole('heading',{name:label('Settings'),exact:true}).waitFor();
+  await page.getByRole('heading',{name:label('Settings'),exact:true}).waitFor();assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
   assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('stork-preferences:new-player'))).language,lang);
   await layout('settings-'+lang);
   await page.locator('.account-privacy > summary').click();const request=page.locator('.account-privacy textarea');await request.fill('Your pick');const kind=page.locator('.account-privacy select');await kind.selectOption('Copy of my account data');
@@ -70,6 +70,8 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
   await page.locator('select').filter({has:page.locator('option[value="auto"]')}).selectOption(lang);await page.waitForFunction(lang=>document.documentElement.lang===lang,lang);assert.equal(await request.inputValue(),'Your pick');await page.locator('.account-privacy > summary').click();
   await page.getByRole('button',{name:label('Scout storks'),exact:true}).click();await page.locator('.scout-card-slot').first().waitFor();await layout('scout-'+lang);
   await page.getByRole('button',{name:label('Migration map'),exact:true}).click();await page.locator('.birdrow').filter({hasText:'Éloïse-Anne'}).click();await page.getByRole('heading',{name:'Éloïse-Anne',exact:true}).waitFor();assert.equal(await page.locator('.profile h2').textContent(),'Éloïse-Anne');await layout('map-'+lang);
+  const sortControl=page.locator('.sort-filter-trigger').first();assert.ok((await sortControl.innerText()).includes(label('Name A–Z')));
+  if(lang==='ar'){await page.waitForTimeout(1200);await sortControl.scrollIntoViewIfNeeded();await page.waitForTimeout(150);assert.equal(await page.locator('.map-interaction-layer').evaluate(e=>getComputedStyle(e).direction),'ltr');await sortControl.click();await page.getByRole('menuitemradio',{name:label('Closest to Germany'),exact:true}).click();await sortControl.click();await page.getByRole('menuitemradio',{name:label('Name A–Z'),exact:true}).click();}
 
   await page.getByRole('button',{name:label('How to play'),exact:true}).click();await page.getByRole('heading',{name:label('The Season'),exact:true}).waitFor();
   await page.getByRole('button',{name:label('My leagues'),exact:true}).click();await page.getByRole('heading',{name:'First flock',exact:true}).waitFor();assert.equal(league.picks.length,1);assert.equal(league.members.length,2);
@@ -77,7 +79,8 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  }
  await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['it-IT','fr-CA','de-DE'],configurable:true});window.dispatchEvent(new Event('languagechange'));});
  await page.locator('select').filter({has:page.locator('option[value="auto"]')}).selectOption('auto');await page.waitForFunction(()=>document.documentElement.lang==='fr');
- await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['ja-JP'],configurable:true});window.dispatchEvent(new Event('languagechange'));});await page.waitForFunction(()=>document.documentElement.lang==='en');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['ar-EG','en-US'],configurable:true});window.dispatchEvent(new Event('languagechange'));});await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['ja-JP'],configurable:true});window.dispatchEvent(new Event('languagechange'));});await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);results.push({width,theme,joinAttempts,pickAttempts,passed:true});await context.close();
  }
  console.log(JSON.stringify({scenarios:results.length,results,externalRequests:0,realEmails:0}));

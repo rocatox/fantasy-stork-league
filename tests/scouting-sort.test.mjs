@@ -4,3 +4,10 @@ const ranks={a:{successes:1,attempts:1,pendingYears:0,typicalArrival:null},b:{su
 test('success ranks ratios descending, evidence breaks ties, unknowns last',()=>{assert.deepEqual([...birds].sort((a,b)=>compareBirds(a,b,'success',ranks)).map(b=>b.id),['b','a','c','d','e']);});
 test('typical arrival ranks calendar dates earliest first and missing/partial data last',()=>{assert.deepEqual([...birds].sort((a,b)=>compareBirds(a,b,'arrival',ranks)).map(b=>b.id),['c','b','a','d','e']);});
 test('no history yields a stable name order',()=>{assert.deepEqual([...birds].reverse().sort((a,b)=>compareBirds(a,b,'success')).map(b=>b.id),['a','b','c','d','e']);});
+test('default order is alphabetical rather than distance, with explicit locale collation',()=>{
+ const input=[{id:'z',name:'Zelda',distanceToGermanyMiles:500},{id:'a',name:'Alice',distanceToGermanyMiles:900}];
+ assert.deepEqual([...input].sort(compareBirds).map(b=>b.id),['a','z']);
+ assert.deepEqual([...input].sort((a,b)=>compareBirds(a,b,'distance')).map(b=>b.id),['z','a']);
+ const mixed=['ليلى','آدم','Éloïse-Anne','Zelda'].map((name,i)=>({name,id:String(i)}));
+ assert.deepEqual([...mixed].sort((a,b)=>compareBirds(a,b,'name',{},'ar')).map(b=>b.name),mixed.map(b=>b.name).sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})));
+});

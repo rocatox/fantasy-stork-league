@@ -21,7 +21,7 @@ export default function DeleteAccount({auth}:any){useLocale();
    <p>{tr("This permanently deletes your account, private lists, preferences, notifications and reports. Invite-stage membership is removed. Hosting passes to the longest-standing remaining manager, or the first remaining manager in stored order for older leagues without join-order records. An empty league is disbanded.")}</p>
    <p>{tr("After drafting starts, your roster and historical results remain as")} <b>{tr("Deleted manager")}</b>{tr(". Pending trades involving you are cancelled. An unfinished draft still expires at the normal deadline. Encrypted backup copies expire through backup rotation; already delivered emails cannot be recalled.")}</p>
    <p>{tr("You will be signed out. Cleanup runs automatically and retries temporary failures. This cannot be undone.")}</p>
-   <label className="deletion-confirmation">{tr("Type DELETE to confirm")}<input value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="off" spellCheck={false} maxLength={6} disabled={busy} required/></label>
+   <label className="deletion-confirmation">{tr("Type DELETE to confirm")}<input dir="auto" value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="off" spellCheck={false} maxLength={6} disabled={busy} required/></label>
    {error&&<p className="bug-error" role="alert">{storedMessage(error)}</p>}<div className="bug-actions"><button type="submit" disabled={busy||confirmation!=='DELETE'||!auth?.deleteAccount}>{busy?tr("Starting deletion…"):tr("Permanently delete my account")}</button></div>
   </form>}
  </details>;

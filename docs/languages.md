@@ -1,7 +1,7 @@
 # Website languages
 
-The website supports English, Spanish, German and French. Settings → Language
-offers those four languages by their native names, plus Automatic. Automatic
+The website supports English, Spanish, German, French and Arabic. Settings → Language
+offers those five languages by their native names, plus Automatic. Automatic
 uses the browser's ordered language preferences, recognizes regional variants
 such as `fr-CA`, and falls back to English if none match. Browser preferences
 usually follow the computer settings but can be configured independently.
@@ -37,3 +37,16 @@ notification, map and keyboard/focus regression checks remain required.
 Translation wording can be refined with native-speaker feedback. Do not change
 scientific thresholds, deadlines, scoring rules or study citations to fit a
 translation. No database migration is needed.
+
+Arabic switches the document to `dir="rtl"`. Logical CSS spacing and alignment
+mirror navigation, tables, panels and forms; league progress arrows also point
+in reading order. The map's geometry and chronological timeline remain LTR,
+including step buttons and range-key behavior. Success/attempt ratios and
+coordinates retain their meaningful order. Email addresses and invite codes
+are LTR; free-text inputs use automatic direction. Interpolated values are
+isolated in Arabic messages to keep Latin names and punctuation together.
+Switching back restores LTR without remounting or changing keyboard/focus behavior.
+
+Bird lists default to name order instead of distance. Explicit sorting options
+remain available, with selected-language collation and stable ID tie-breaking.
+This changes presentation only, not scoring or ranking calculations.

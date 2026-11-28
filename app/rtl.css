@@ -1,0 +1,25 @@
+/* Mirror reading order, never geographic coordinates or chronological controls. */
+html[dir=rtl] body{font-family:Tahoma,Arial,sans-serif;line-height:1.6}
+html[dir=rtl] :is(h1,h2,h3,h4,button,summary,.eyebrow,.season,.league-title h3){letter-spacing:normal;text-transform:none}
+html[dir=rtl] :is(h1,h2,h3,h4){font-family:Tahoma,Arial,sans-serif;line-height:1.45}
+html[dir=rtl] .brand{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] :is(input[type=email],input[type=url],input[inputmode=numeric],.invite-code,.settings-account span){direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .settings-account span{text-align:right}
+html[dir=rtl] :is(.birdrow b,.draft-bird b,.race-bird-info,.team-name,.league-title h3,.profile h2,.notification-body,.notification-title-row b){unicode-bidi:plaintext}
+html[dir=rtl] :is(.map-interaction-layer,.map-distance-scale,.migration-timeline,.timeline-dial,.timeline-dates){direction:ltr}
+html[dir=rtl] .migration-timeline :is(button,label,.tracking-gap,.replay-load){direction:rtl}
+html[dir=rtl] .migration-timeline .timeline-dial button{direction:ltr}
+html[dir=rtl] .migration-highlights>div:first-child strong{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .mercator-map .maptools{direction:rtl}
+html[dir=rtl] .notification-unread{box-shadow:inset -3px 0 var(--gold)}
+html[dir=rtl] .draft-selection .draft-bird[aria-pressed=true]{box-shadow:inset -3px 0 var(--gold)}
+html[dir=rtl] .notification-bell>span{right:auto;left:0}
+html[dir=rtl] .league-steps li{clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 50%,100% 100%,14px 100%,0 50%)}
+html[dir=rtl] .league-steps li:first-child{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%)}
+html[dir=rtl] .race-standings :is(th,td){text-align:start}
+html[dir=rtl] .race-standings td:last-child{text-align:end}
+html[dir=rtl] :is(.profile-close,.settings-close){right:auto;left:14px}
+html[dir=rtl] .notification-item :is(.notification-title-row,.notification-body){line-height:1.7}
+html[dir=rtl] :is(.rules-content,.rules-section,.privacy-content){text-align:start}
+@media(max-width:650px){html[dir=rtl] .league-steps li{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 50%,100% 100%,8px 100%,0 50%)}html[dir=rtl] .league-steps li:first-child{clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}}
+@media(max-width:650px){html[dir=rtl] :is(.notification-channel-head,.notification-channel-row){grid-template-columns:minmax(0,1fr) 56px 56px;gap:6px}html[dir=rtl] .notification-channel-head{font-size:11px}}
