@@ -8,6 +8,7 @@ fs.writeFileSync(out+'/index.html','<!doctype html><html lang="en"><head><meta c
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://local').pathname;let file;for(const root of[out,path.resolve('public')]){const p=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()){file=p;break;}}if(!file){res.writeHead(404);return res.end();}res.setHeader('Content-Type',file.endsWith('.css')?'text/css':/\.(js|ts)$/.test(file)?'application/javascript':file.endsWith('.webp')?'image/webp':'text/html');fs.createReadStream(file).pipe(res);});
 await new Promise(r=>server.listen(4199,'127.0.0.1',r));
 const browser=await(process.env.AUDIT_BROWSER==='firefox'?firefox.launch():chromium.launch(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{}));
+const translations=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
 const results=[];const now=Date.parse('2026-11-28T12:00:00Z');
 try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});const page=await context.newPage(),errors=[],external=[];
@@ -56,6 +57,27 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  await page.getByRole('button',{name:'Waiting for your turn',exact:true}).waitFor();assert.equal(pickAttempts,1);assert.equal(league.picks.length,1);await layout('picked');
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('checkbox',{name:'Draft & league stages — In-app',exact:true}).waitFor();
  for(const box of await page.getByRole('checkbox',{name:/— In-app$/}).all())assert.ok(await box.isChecked());for(const box of await page.getByRole('checkbox',{name:/— Email$/}).all())assert.equal(await box.isChecked(),false);await layout('settings');
+ // Language changes preserve the joined league and pick, and never submit notification updates.
+ for(const lang of ['es','de','fr']){
+  const label=key=>translations[key][lang];
+  await page.locator('select[aria-label]').filter({has:page.locator('option[value="auto"]')}).selectOption(lang);
+  await page.waitForFunction(lang=>document.documentElement.lang===lang,lang);
+  await page.getByRole('heading',{name:label('Settings'),exact:true}).waitFor();
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('stork-preferences:new-player'))).language,lang);
+  await layout('settings-'+lang);
+  await page.locator('.account-privacy > summary').click();const request=page.locator('.account-privacy textarea');await request.fill('Your pick');const kind=page.locator('.account-privacy select');await kind.selectOption('Copy of my account data');
+  await page.locator('select').filter({has:page.locator('option[value="auto"]')}).selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');assert.equal(await request.inputValue(),'Your pick');assert.equal(await kind.inputValue(),'Copy of my account data');
+  await page.locator('select').filter({has:page.locator('option[value="auto"]')}).selectOption(lang);await page.waitForFunction(lang=>document.documentElement.lang===lang,lang);assert.equal(await request.inputValue(),'Your pick');await page.locator('.account-privacy > summary').click();
+  await page.getByRole('button',{name:label('Scout storks'),exact:true}).click();await page.locator('.scout-card-slot').first().waitFor();await layout('scout-'+lang);
+  await page.getByRole('button',{name:label('Migration map'),exact:true}).click();await page.locator('.birdrow').filter({hasText:'Éloïse-Anne'}).click();await page.getByRole('heading',{name:'Éloïse-Anne',exact:true}).waitFor();assert.equal(await page.locator('.profile h2').textContent(),'Éloïse-Anne');await layout('map-'+lang);
+
+  await page.getByRole('button',{name:label('How to play'),exact:true}).click();await page.getByRole('heading',{name:label('The Season'),exact:true}).waitFor();
+  await page.getByRole('button',{name:label('My leagues'),exact:true}).click();await page.getByRole('heading',{name:'First flock',exact:true}).waitFor();assert.equal(league.picks.length,1);assert.equal(league.members.length,2);
+  await page.getByRole('button',{name:label('Settings'),exact:true}).click();
+ }
+ await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['it-IT','fr-CA','de-DE'],configurable:true});window.dispatchEvent(new Event('languagechange'));});
+ await page.locator('select').filter({has:page.locator('option[value="auto"]')}).selectOption('auto');await page.waitForFunction(()=>document.documentElement.lang==='fr');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['ja-JP'],configurable:true});window.dispatchEvent(new Event('languagechange'));});await page.waitForFunction(()=>document.documentElement.lang==='en');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);results.push({width,theme,joinAttempts,pickAttempts,passed:true});await context.close();
  }
  console.log(JSON.stringify({scenarios:results.length,results,externalRequests:0,realEmails:0}));
