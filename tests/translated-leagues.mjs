@@ -43,7 +43,7 @@ const fixtures=[
  {id:'trade',title:'Trade proposal',body:'Bob offered a trade. Review the birds in your league.',category:'trades',leagueId:league.id,leagueName:league.name}
 ].map(x=>({...x,createdAt:now,read:false,active:true,emailSuppressed:true}));
 try{
- for(const lang of ['es','de','fr'])for(const width of [1440,390,320])for(const theme of ['light','dark']){
+ for(const lang of (process.env.AUDIT_LANGUAGE?[process.env.AUDIT_LANGUAGE]:['es','de','fr','ar']))for(const width of [1440,390,320])for(const theme of ['light','dark']){
   const tr=k=>catalog[k]?.[lang]||k;items=structuredClone(fixtures);
   await page.setViewportSize({width,height:1000});await page.emulateMedia({colorScheme:theme});
   await page.goto('http://127.0.0.1:4197/?view=settings');
@@ -63,6 +63,13 @@ try{
     await page.locator('.race-bird').first().click();await page.locator('.selected-portrait-marker').first().waitFor();
     assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
     assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
+    if(lang==='ar'){
+     assert.equal(await page.locator('.race-standings table').first().evaluate(e=>getComputedStyle(e).direction),'rtl');
+     assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
+     await page.locator('.timeline-dial').first().waitFor();
+     assert.equal(await page.locator('.timeline-dial button').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
+     const columns=await page.locator('.team-standings-table thead th').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().x));assert.ok(columns[0]>columns.at(-1));
+    }
    }
    await scan(`${lang} ${width} ${theme} ${stage}`);
    if(stage==='race')await page.screenshot({path:`${out}/${lang}-${width}-${theme}-race.png`,fullPage:true});
@@ -71,7 +78,7 @@ try{
   const dialog=page.locator('.notifications-dialog');await dialog.locator('.notification-item').first().waitFor();
   assert.equal(await dialog.locator('.notification-item').count(),3);
   assert.ok(!(await dialog.innerText()).includes('Remembering '));
-  assert.ok(!(await dialog.innerText()).includes('passed away'));assert.ok(!(await dialog.innerText()).includes('offered a trade'));assert.ok(!(await dialog.innerText()).includes('2001'));assert.ok((await dialog.innerText()).includes('2026'));
+  assert.ok(!(await dialog.innerText()).includes('passed away'));assert.ok(!(await dialog.innerText()).includes('offered a trade'));assert.ok(!(await dialog.innerText()).includes('2001'));assert.ok((await dialog.innerText()).includes((2026).toLocaleString(lang,{useGrouping:false})));
   assert.ok((await dialog.innerText()).includes(name));
   assert.equal(await dialog.evaluate(d=>d.scrollWidth>d.clientWidth+1||[...d.querySelectorAll('.notification-body,.notification-title-row')].some(e=>e.scrollWidth>e.clientWidth+1)),false);
   await scan(`${lang} ${width} ${theme} inbox`);
