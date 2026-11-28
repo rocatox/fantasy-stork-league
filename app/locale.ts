@@ -20,6 +20,8 @@ const patterns=Object.keys(catalog).filter(key=>key.includes('{0}')).sort((a,b)=
 export function storedMessage(message:string):string{
  if(!message||language==='en')return message;
  if(catalog[message]||originals.has(message))return t(message);
+ const memorial=/^On ([A-Za-z]+ \d{1,2}, \d{4}), ([\s\S]+) passed away\. May we keep them in our hearts\.$/.exec(message);
+ if(memorial){const date=new Date(memorial[1]);if(Number.isFinite(+date))return t('On {0}, {1} passed away. May we keep them in our hearts.',[date.toLocaleDateString(language,{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}),memorial[2]]);}
  for(const {key,pattern} of patterns){const match=pattern.exec(message);if(!match)continue;const values=match.slice(1);
   if(key.startsWith('{0} ({1})')){values[1]=values[1]==='your bird'?t('your bird'):values[1].endsWith('’s bird')?t('{0}’s bird',[values[1].slice(0,-7)]):values[1];if(values[3])values[3]=t(values[3]);if(key.includes('Points will update'))values[2]=t(values[2]);}
   if(key.startsWith('{0} is {1}'))values[1]=t(values[1]);

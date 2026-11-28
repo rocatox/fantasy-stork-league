@@ -63,5 +63,9 @@ jobs:
         run: npm run test:new-player
         env:
           AUDIT_BROWSER: ${{ matrix.browser }}
+      - name: Translated leagues, standings and notifications (isolated)
+        run: node tests/translated-leagues.mjs
+        env:
+          AUDIT_BROWSER: ${{ matrix.browser }}
       # Fixtures and screenshots remain on the disposable runner. Never upload
       # raw diagnostics, production data, backups or browser storage as artifacts.
