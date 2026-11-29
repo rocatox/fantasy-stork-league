@@ -8,6 +8,7 @@ import seed from '../data/seed.json';
 import {transportData,storageData} from './history-binary';
 import {MIGRATION_STATS_VERSION} from './migration-stats.mjs';
 import {standings} from './race.mjs';
+import {keepBird} from './bird-lifecycle.mjs';
 
 
 export {GET} from './history-read';
@@ -41,8 +42,10 @@ export async function POST(req:Request){
  const birdId=input.birdId,study=seed.studies.find(s=>birdId?.startsWith(s.studyId+':'));
  if(!study)return json({error:'Unapproved study'},400);
  if(input.action==='claim'){
-  const birds=await getBirds(),prior=await db.prepare('SELECT payload FROM history_state WHERE bird_id=?').bind(birdId).first();
-  if(!birds.some(b=>b.id===birdId&&(prior||archiveCandidate(b,now))))return json({error:'Bird does not qualify for its first research backfill'},400);
+  // Claiming one bird must not parse every bird's GPS trail or resolve display names.
+  const row=await db.prepare('SELECT payload FROM birds WHERE id=?').bind(birdId).first();
+  const bird=row?JSON.parse(row.payload):null,prior=await db.prepare('SELECT payload FROM history_state WHERE bird_id=?').bind(birdId).first();
+  if(!bird||!keepBird(bird,now)||!prior&&!(await getBirds()).some(b=>b.id===birdId&&archiveCandidate(b,now)))return json({error:'Bird does not qualify for its first research backfill'},400);
   if(input.lease!==undefined&&!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.lease))return json({error:'Invalid claim identifier'},400);
   const lease=input.lease||crypto.randomUUID(),id='history-lock:'+birdId;
   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.expiresAt')<?").bind(id,now).run();

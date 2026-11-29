@@ -7,6 +7,7 @@ import {historyRecord,mergeRecords,summarizeRecords} from '../lib/history.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {sourceIndividual} from '../lib/source-identity.mjs';
 import {readIdentityCheckedEvents} from '../lib/history-identity.mjs';
+import {pendingHistory} from '../lib/history-queue.mjs';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans';
 const token=process.env.MOVEBANK_API_TOKEN,secret=process.env.SYNC_SECRET;
 if(!token||!secret||!origin.startsWith('https://'))throw Error('Missing history configuration');
@@ -23,13 +24,15 @@ async function api(body:any){
  return body.action==='complete'?request(body):retry(()=>request(body),body.birdId,body.action);
 }
 const queue=await api({action:'queue'}),retention=await api({action:'retention'}),started=Date.now();let failed=false;
-// Pending backfills first; the job can resume remaining birds on its next scheduled invocation.
-const birds=queue.birds.filter((b:any)=>!process.env.HISTORY_BIRD_ID||b.id===process.env.HISTORY_BIRD_ID).sort((a:any,b:any)=>Number(!!a.archiveState?.complete)-Number(!!b.archiveState?.complete));
+// Oldest work first, including across sync-slot boundaries. The existing scheduled
+// invocation resumes the tail without extra jobs or a larger free-plan budget.
+const targetSlot=syncPolicy(started).slot;
+const birds=pendingHistory(queue.birds,targetSlot,{verify:process.env.HISTORY_VERIFY_INCREMENTAL==='true',birdId:process.env.HISTORY_BIRD_ID});
+let completed=0;
 const checked=new Set();
 const refreshedIndividuals=new Map<string,any[]>();
 for(const bird of birds){
- if(Date.now()-started>22*60000){console.log(JSON.stringify({status:'remaining-history-queued'}));break;}
- if(bird.archiveState?.slot===syncPolicy().slot&&process.env.HISTORY_VERIFY_INCREMENTAL!=='true')continue;
+ if(Date.now()>=deadline){console.log(JSON.stringify({status:'remaining-history-queued',targetSlot,remaining:birds.length-completed}));break;}
  console.log(JSON.stringify({birdId:bird.id,status:'history-started',mode:bird.archiveState?.complete?'incremental':'backfill'}));
  let lease:string|undefined;
  try{
@@ -87,10 +90,11 @@ for(const bird of birds){
    await writeArchive(api,bird.id,lease,month,retained.rows,summary);stored+=retained.rows.length;
   }
   await api({action:'complete',birdId:bird.id,lease,startedAt:new Date(start).toISOString(),slot:syncPolicy(start).slot,individualId:animal.id});lease=undefined;
+  completed++;
   console.log(JSON.stringify({birdId:bird.id,status:'history-succeeded',mode:context.state?.complete?'incremental':'backfill',fetched:count,months:months.size,recordsInTouchedMonths:stored}));
  }catch(error:any){
   if(String(error?.message)==='History storage HTTP 409'){
-   console.log(JSON.stringify({birdId:bird.id,status:'history-deferred',reason:'Another writer is active; retry next run'}));break;
+   console.log(JSON.stringify({birdId:bird.id,status:'history-deferred',reason:'Another writer is active; retry next run'}));continue;
   }
   failed=true;
   // Deliberately omit request URLs and exception stacks, which may contain a token.
@@ -100,4 +104,5 @@ for(const bird of birds){
  }finally{if(lease)await api({action:'release',birdId:bird.id,lease}).catch(()=>{});}
  await new Promise(resolve=>setTimeout(resolve,3000));
 }
+console.log(JSON.stringify({status:'history-queue-summary',targetSlot,queued:birds.length,completed,remaining:birds.length-completed}));
 if(failed)process.exitCode=1;
