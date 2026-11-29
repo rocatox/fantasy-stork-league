@@ -137,3 +137,40 @@ retry, and access-denied behavior are covered. All email tests were mocked.
 
 No plan upgrades, additional paid services, production writes, or test emails
 were introduced by this audit. Keyboard/focus rollback remains intact.
+# Follow-up after PR #37
+
+PR #37 merged on November 29 at 11:40 a.m. Eastern after the build and both
+Chromium/Firefox regression checks passed. Subsequent scheduled runners receive
+the bounded stable-ID metadata refresh; no Worker deployment was needed for it.
+
+Read-only follow-up still found 149 histories in slot `2026-11-29:06` and 52 in
+`2026-11-29:00`. The timer previously treated successful source imports as current
+even when the history runner stopped at its budget. Proposed follow-up changes:
+
+- Include pending history in timer dispatch decisions, retaining the existing
+  three-attempts-per-slot ceiling, 30-minute cooldown and running-job exclusion.
+- Freeze each runner's target slot and prioritize oldest cursors; skip conflicting
+  leases without abandoning all other birds. Keep the 22-minute budget and retries.
+- Report remaining queue counts and monitor history age separately from imports.
+- Avoid loading all roster GPS data for every already-queued history claim.
+- Use current `sourceName` for display names while preserving original `name`,
+  bird IDs, picks, archives and original-name searches. Daily metadata discovery
+  updates source names; PR #37 refreshes history identity on an intervening mismatch.
+
+A three-minute sanitized production trace sampled 15 events on deployed Worker
+`e53deada-1b16-47a2-aa54-d82e68ea21ab`. A cold `/api/birds` GET succeeded at 51 ms
+CPU; its cached follow-up used under 1 ms. Sampled history GETs succeeded at 3–8 ms.
+No new resource failure was captured, and this does **not** attribute the earlier
+35 failures or provide fresh signed-in coverage.
+
+The proposed roster response keeps validated stored GPS arrays as JSON fragments,
+avoiding parse/stringify work on every coordinate while preserving response data.
+An isolated 204-bird / 48,960-point local benchmark measured 47.82 ms CPU for the
+previous serialization path versus 9.84 ms for fragments. This excludes D1 and
+Cloudflare runtime overhead and is not a production CPU guarantee.
+
+Validation: 223 unit tests, full storage/permissions/season/mocked-email suite,
+production build and runner bundles passed. Added real SQLite roster parity and
+timer continuation coverage. No test emails, paid services, manual production
+imports or follow-up Worker deployment. Backlog catch-up and production CPU
+improvement remain release gates until the follow-up is merged/deployed and verified.

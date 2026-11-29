@@ -22,7 +22,9 @@ assert.equal(JSON.parse(sql.prepare('SELECT payload FROM history_state WHERE bir
 // A fresh queued bird remains available for backfill.
 const queue=await (await post({action:'queue'})).json();assert.ok(queue.birds.some(b=>b.id===bird.id));
 const requestedLease=crypto.randomUUID();
+queryLog.length=0;
 const {lease}=await (await post({action:'claim',birdId:bird.id,lease:requestedLease})).json();assert.equal(lease,requestedLease);
+assert.ok(!queryLog.includes('SELECT payload FROM birds'),'Queued claims must not scan and parse the full roster');
 assert.equal((await (await post({action:'claim',birdId:bird.id,lease:requestedLease})).json()).lease,requestedLease);
 assert.equal((await post({action:'claim',birdId:bird.id,lease:crypto.randomUUID()})).status,409);
 assert.equal((await post({action:'claim',birdId:bird.id})).status,409);

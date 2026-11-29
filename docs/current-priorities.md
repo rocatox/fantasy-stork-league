@@ -8,15 +8,15 @@ superseded by this document and the [current operational review](operational-rea
 1. **Resolve resource-limit failures.** The completed reliability window contains
    35 exceededResources outcomes. Current health is green, but endpoint/version
    attribution is unresolved because detailed telemetry access returned 403.
-   Obtain a bounded diagnostic sample, fix the affected work, then verify again.
+   A new sample found a 51 ms cold roster response. A tested serialization fix is proposed; deployment and endpoint attribution remain.
 2. **Finish incremental history catch-up.** All 201 stored histories have complete
    initial imports and consistent rankings, but 52 remain on the preceding sync
-   slot. The latest job hit its 22-minute budget. Add bounded continuation/fair
-   processing and history-lag monitoring; source freshness alone is insufficient.
-3. **Review the proposed source-label refresh fix.** Friedel's same source ID was
+   slot. The latest job hit its 22-minute budget. The follow-up implements bounded continuation/fair
+   processing and history-lag monitoring; deployment and catch-up verification remain.
+3. **Verify the merged source-label refresh fix in scheduled runs.** Friedel's same source ID was
    renamed with a plus sign and marked deceased. A stale-label guard caused four
    failures. He was subsequently removed by normal off-season cleanup, not caught
-   up. The tested fix refreshes metadata once and still rejects wrong identities.
+   up. PR #37 is merged; it refreshes metadata once and still rejects wrong identities.
 4. **Run a small pilot and physical-device checks.** Test unassisted invite/join,
    scouting/drafting, Settings, slow connections and returning from background on
    iPhone Safari, Android Chrome and Zen with a real trackpad. Automated browser
