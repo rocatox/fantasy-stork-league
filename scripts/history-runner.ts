@@ -6,6 +6,7 @@ import {readMovebank,readMovebankEvents,timestamp} from '../lib/feed.mjs';
 import {historyRecord,mergeRecords,summarizeRecords} from '../lib/history.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {sourceIndividual} from '../lib/source-identity.mjs';
+import {readIdentityCheckedEvents} from '../lib/history-identity.mjs';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans';
 const token=process.env.MOVEBANK_API_TOKEN,secret=process.env.SYNC_SECRET;
 if(!token||!secret||!origin.startsWith('https://'))throw Error('Missing history configuration');
@@ -44,6 +45,16 @@ for(const bird of birds){
    animal=sourceIndividual(bird,refreshedIndividuals.get(bird.studyId));
   }
   if(!animal?.id)throw Error('History individual identity missing');
+  async function events(query:any,reset:()=>void,onRow:(event:any)=>void,operation:string){
+   const result=await readIdentityCheckedEvents({individual:animal,reset,onRow,
+    read:(accept:any)=>readMovebankEvents(token!,bird.studyId,query,accept),
+    retry:(run:any)=>retry(run,bird.id,operation),
+    refresh:async()=>{
+     if(!refreshedIndividuals.has(bird.studyId))refreshedIndividuals.set(bird.studyId,await retry(()=>readMovebank(token!,bird.studyId,'individual'),bird.id,'individual-metadata'));
+     return refreshedIndividuals.get(bird.studyId)!;
+    }});
+   animal=result!.individual;return result!.count;
+  }
   lease=crypto.randomUUID();
   const context=await api({action:'claim',birdId:bird.id,lease});
   const start=Date.now(),months=new Map<string,any[]>();
@@ -52,11 +63,10 @@ for(const bird of birds){
   // Start before the source's first recorded event. An explicit range also avoids
   // Movebank returning an empty unbounded export for some otherwise accessible birds.
   else if(Number.isFinite(timestamp(animal.timestamp_start)))query.timestamp_start=stamp(timestamp(animal.timestamp_start)-86400000);
-  const count=await retry(()=>{months.clear();return readMovebankEvents(token,bird.studyId,query,(event:any)=>{
-   if(event.individual_local_identifier!==animal.local_identifier)throw Error('History individual filter mismatch');
+  const count=await events(query,()=>months.clear(),(event:any)=>{
    const row=historyRecord(event,start);if(!row)return;
    const month=row[0].slice(0,7);if(!months.has(month))months.set(month,[]);months.get(month)!.push(row);
-  });},bird.id,'events');
+  },'events');
   if(!context.state?.complete&&!count)throw Error('Unexpected empty history backfill');
   for(const month of context.months||[]){const summary=context.summaries[month];if(summary.retentionVersion!==RETENTION_VERSION||summary.compactAfter&&summary.compactAfter<=start||summary.sampled&&retention.protections[bird.id]?.heldYears.includes(Number(month.slice(0,4))))if(!months.has(month))months.set(month,[]);}
   let stored=0;
@@ -68,7 +78,7 @@ for(const bird of birds){
    const restore=!!context.summaries[month]?.sampled&&!!retention.protections[bird.id]?.heldYears.includes(Number(month.slice(0,4)));
    if(context.summaries[month]?.sampled&&(incoming.length||restore)){
     source=[];const from=Date.parse(month+'-01T00:00:00Z'),next=new Date(from);next.setUTCMonth(next.getUTCMonth()+1);
-    await retry(()=>{source=[];return readMovebankEvents(token,bird.studyId,{sensor_type:'gps',individual_id:animal.id,timestamp_start:stamp(from),timestamp_end:stamp(next.getTime()),attributes:query.attributes},(event:any)=>{if(event.individual_local_identifier!==animal.local_identifier)throw Error('History identity mismatch');const r=historyRecord(event,start);if(r&&r[0].startsWith(month))source.push(r);});},bird.id,'month-events');
+    await events({sensor_type:'gps',individual_id:animal.id,timestamp_start:stamp(from),timestamp_end:stamp(next.getTime()),attributes:query.attributes},()=>{source=[];},(event:any)=>{const r=historyRecord(event,start);if(r&&r[0].startsWith(month))source.push(r);},'month-events');
     if(!source.length&&previous.length)throw Error('Unexpected empty month reconciliation; archive preserved');
    }
    const merged=context.summaries[month]?.sampled&&(incoming.length||restore)?mergeRecords([],source):mergeRecords(previous,source);
