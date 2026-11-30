@@ -1,6 +1,8 @@
 # Private backup and recovery
 
-The recovery unit is **both** D1 databases plus the corresponding source revision. Main DB contains leagues, account preferences, notification/email deduplication state, race evidence and history metadata; HISTORY_ARCHIVE holds most migration history. Restoring only one can leave references inconsistent.
+The recovery unit is **every configured D1 store** plus matching source and configuration. The current inventory is `DB`, `HISTORY_ARCHIVE` and `HISTORY_ARCHIVE_2`; preserve the binding map and `HISTORY_SHARD_COUNT`. Main contains leagues, account state, delivery deduplication, race evidence and history routing metadata. Restoring only part of this inventory can leave references inconsistent.
+
+Encrypted off-device backups and their schedule are implemented. Workflow success, independent recovery and retention verification are distinct checks; see [current priorities](current-priorities.md). Dated drill/setup sections below preserve historical evidence. Their two-store counts and pre-activation wording are not the current recovery inventory or instructions to repeat setup.
 
 ## Non-disruptive capture
 
@@ -17,21 +19,21 @@ This is a logical backup, not a distributed transaction across databases. The tw
 ## Recovery procedure
 
 1. Preserve the failed environment and identify a verified backup, its checksum report, source revision, and capture time. Retain the original backup untouched; work from copies.
-2. Recover both stores into a separate local or isolated Cloudflare environment. For a hosted rehearsal, use new database IDs and a separate Worker with **no production routes, cron triggers, sync credentials, Clerk keys or Brevo key**. Set EMAIL_ENABLED and SYNC_ENABLED false. Never reuse production Wrangler bindings.
+2. Recover every store recorded in the verified backup into a separate local or isolated Cloudflare environment. For a hosted rehearsal, use new database IDs and a separate Worker with **no production routes, cron triggers, sync credentials, Clerk keys or Brevo key**. Set EMAIL_ENABLED and SYNC_ENABLED false. Never reuse production Wrangler bindings.
 3. For a D1 import, use the tested hosted drill utility described below: large history INSERTs exceed D1's SQL statement limit, so it uses bounded parameterized writes. The hosted D1 import is verified; Worker deployment, authentication and traffic cutover still require separate validation before a real failover.
-4. Repeat integrity, schema, row/hash, history and application checks before any traffic switch. Account authentication still depends on the separate Clerk instance; database backups do not back up Clerk, DNS, GitHub secrets or provider configuration. Reconfigure secrets securely rather than placing them in SQL/source archives.
+4. Repeat integrity, schema, row/hash, history and application checks before any traffic switch. Reconcile deletion receipts and identity state using [account recovery guidance](account-privacy.md#activation-and-recovery) before serving restored private data. Account authentication still depends on the separate Clerk instance; database backups do not back up Clerk, DNS, GitHub secrets or provider configuration. Reconfigure secrets securely rather than placing them in SQL/source archives.
 5. **Keep email off during recovery.** Restoring an older snapshot can lose later accepted-message tombstones and replay already-sent email, beyond Brevo's short idempotency window. Reconcile accepted delivery state with the preserved newer DB/provider records or cancel pre-cutover pending work before deliberately enabling sending. Likewise reconcile post-backup league changes before cutover. Never use the restore drill to send test messages.
 6. A real production replacement/cutover is separate from this drill and requires an explicit recovery decision. Preserve the old databases for rollback; do not test Time Travel against production.
 
-## Scope and retention
+## Local drill scope and retention
 
-Private local files provide a tested recovery copy but **not** an off-device disaster backup or an automatic backup schedule. Windows ACLs do not provide encryption at rest; use a user-controlled encrypted/offline destination for a second copy if desired. Do not configure external backup storage without choosing an approved private destination. No new paid services are required for the local drill.
+The local drill alone provides a tested recovery copy but **not** an off-device disaster backup or an automatic backup schedule. The separately implemented encrypted Drive workflow below provides off-device backups. Windows ACLs do not provide encryption at rest; use a user-controlled encrypted/offline destination for a second copy if desired. Do not configure external backup storage without choosing an approved private destination. No new paid services are required for the local drill.
 
 Reference: [Cloudflare D1 import/export limitations](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
 
 ## Isolated hosted D1 drill
 
-`scripts/cloud-restore-drill.mjs <private-backup-directory> <phase>` supports `preflight`, `restore`, `verify`, `app-check`, `cleanup`, and `audit`, in that order. It provisions only two temporary D1 databases; it does not create a Worker or expose a public URL. All access uses the authenticated Cloudflare API. Targets are recorded in the private `cloud-restore.json`; every query and deletion rejects production database IDs. Cleanup also verifies each temporary database's name remotely; audit confirms their removal and production health.
+`scripts/cloud-restore-drill.mjs <private-backup-directory> <phase>` supports `preflight`, `restore`, `verify`, `app-check`, `cleanup`, and `audit`, in that order. It provisions temporary D1 databases for every store in the backup report; it does not create a Worker or expose a public URL. The original two-store drill results below predate archive sharding. All access uses the authenticated Cloudflare API. Targets are recorded in the private `cloud-restore.json`; every query and deletion rejects production database IDs. Cleanup also verifies each temporary database's name remotely; audit confirms their removal and production health.
 
 Preflight checks database count, storage and account-wide UTC-day D1 usage, leaving substantial headroom for production. A separate per-drill row budget stops excessive work. No plan upgrade or paid service is configured. Metrics can lag; do not run near daily quota limits.
 
@@ -94,7 +96,11 @@ Recovery must retain the placement directory (main migration 0017), all archive 
 Two paged archive capture attempts failed (timeout/HTTP 500); their partial outputs are not recovery copies. A native D1 export succeeded instead, producing a private 255,186,112-byte archive SQL file. Local restoration passed integrity and foreign-key checks, decoded 9,930,357 records from 2,527 chunks and nine multipart pieces, and reconstructed all 36 rankings to match the main snapshot. A fresh main snapshot restored 657 rows successfully. Native D1 export can briefly make the database unavailable while preparing the export; the live app was healthy on verification.
 
 The verified private recovery set contains main.sql, archive.sql, pre-release source/configuration and SHA256 checksums. It is kept under .wrangler/private-backups/2026-11-07T21-48-22-782Z, with native archive restore evidence under the adjacent 2026-11-07T21-43-25-921Z folder. No backups or raw GPS evidence were uploaded to GitHub. The secondary archive was empty at rollout. The separate synthetic multi-shard test restored all three stores including routes and multipart data. Generalized hosted recovery helpers were not exercised in another hosted failover during this release.
-## Encrypted Google Drive backups (setup in progress)
+## Encrypted Google Drive backups — historical setup and activation
+
+Setup-stage wording in this section describes the original rollout. The later
+activation record supersedes it; consult current private verification receipts
+before changing the schedule, credentials or backup destination.
 
 The operator authorized their own Drive account using a dedicated Desktop OAuth client and only drive.file. `scripts/configure-drive-backup.mjs <client-json-path>` opens a loopback/PKCE consent flow, creates a private app-marked folder, and writes DRIVE_BACKUP_CONFIG and BACKUP_PUBLIC_KEY directly to encrypted GitHub secrets. It prints no credentials. The RSA-4096 private recovery key stays in the access-restricted, ignored local drive-setup directory; save a separate secure copy before enabling the schedule. Neither GitHub nor Drive receives this private key. The separate Configure-Backup-Cloudflare.ps1 helper validates SELECT access to each configured database and stores BACKUP_CF_TOKEN; use an account-scoped D1 Read token.
 

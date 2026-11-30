@@ -2,11 +2,11 @@
 
 Public installable React web app, private invite-only leagues, and real white-stork migration data. Runs in the owner's Cloudflare account, with D1 persistence and Clerk Google/email authentication. No OpenAI hosting or runtime is required. Codex is an optional development tool.
 
-Current status and priorities reviewed November 8, 2026: see [the current app audit](docs/current-priorities.md). The player-facing guide is [How to play](https://storkleague.fans/?view=rules), maintained in `app/HowToPlay.tsx`. Dated test reports describe verification at that time, not continuous production monitoring.
+Current implementation and remaining release gates, reviewed November 29, 2026: see [current priorities](docs/current-priorities.md) and the [operational verification checklist](docs/operational-readiness-2026-11-29.md). The history-continuation, roster-serialization and refreshed-name changes are merged and deployed; longer production validation and real-user/device acceptance remain open. The player-facing guide is [How to play](https://storkleague.fans/?view=rules), maintained in `app/HowToPlay.tsx`. Dated test reports describe verification at that time, not continuous production monitoring.
 
 ## Development
 
-Use Node 22.13 or newer. Run `npm ci`, `npm test`, and `npm run dev`. Build with `npm run build`. Authenticate deployments with `npx wrangler login`. Apply schema with `npm run db:migrate`, then publish with `npm run deploy`. Use your own Cloudflare account and database identifiers in `wrangler.jsonc` when forking.
+Use Node 22.13 or newer. Run `npm ci`, `npm test`, and `npm run dev`. Build with `npm run build`. Authenticate deployments with `npx wrangler login`. Apply pending schema changes with `npm run db:migrate` only when required by the reviewed release; a documentation-only change needs no migration. Publish a tested, merged release with `npm run deploy` as a separate authorized step. Use your own Cloudflare account and database identifiers in `wrangler.jsonc` when forking.
 
 ### Automatic regression checks
 
@@ -97,7 +97,7 @@ Attribution: © [BKG](https://www.bkg.bund.de) (2026), [CC BY 4.0](https://creat
 
 `npm test` includes a simulated season using the actual pinned geometry, plus isolated SQLite endpoint tests for authenticated writes, exclusive leases, replay protection, corrections, audit persistence and private standings. `node scripts/simulate-season.mjs` writes an interactive synthetic-season demonstration to the sibling `race-simulation/` folder; it never creates production leagues or scores. Tests cover tied birds and teams, delayed observations, retractions, June 30 boundary times, nonfinishers, invalid fixes, deployment identity and late reopening of results.
 
-For a new environment, apply all pending migrations to both D1 databases, configure secrets, then build/deploy. Do not repeat historical one-off imports as routine deployment steps. The current setup uses Workers/D1 and GitHub Actions without R2; capacity is bounded by provider quotas. DTEK remains excluded. See [operations](docs/operations.md).
+For a new environment, apply the appropriate pending migrations to every configured D1 store (main uses `drizzle/`; history archives use `drizzle-history/`), configure secrets, then build/deploy. Preserve the archive bindings and `HISTORY_SHARD_COUNT`; the current configuration has main plus two archives. Do not repeat historical one-off imports as routine deployment steps. The current setup uses Workers/D1 and GitHub Actions without R2; capacity is bounded by provider quotas. DTEK remains excluded. See [operations](docs/operations.md).
 
 `npm test` also runs the [eight-manager full-season rehearsal](docs/full-season-rehearsal.md), with isolated SQLite and intercepted email HTTP. It does not create real leagues or send real emails.
 
@@ -216,7 +216,7 @@ The [simulated notification season](docs/notification-season-simulation.md) exer
 - [Isolated notification season](docs/notification-season-simulation.md)
 - [Eight-manager full-season rehearsal](docs/full-season-rehearsal.md)
 
-The main feature set, archive sharding, recovery drills, encrypted automatic backups, operational monitoring and automated security/accessibility audits are implemented. The first scheduled backup is verified. See [current priorities](docs/current-priorities.md) for remaining CPU verification, release test automation, account-data lifecycle, desktop performance, email capacity and study access work. Keyboard/focus changes remain rolled back; mobile installation testing, push and Animal Tracker photos remain secondary or deferred.
+The main feature set, archive sharding, recovery drills, encrypted automatic backups, operational monitoring and automated security/accessibility audits are implemented. Backup workflows are active; recent workflow success does not replace an independent restore or retention review. See [current priorities](docs/current-priorities.md) for production verification, recovery/capacity evidence, the user pilot, real-account/device acceptance, accessibility and language review. Keyboard/focus changes remain rolled back. Mobile installation testing remains an acceptance task; push and supplemental Animal Tracker content remain deferred.
 
 ### Scout profile loading
 

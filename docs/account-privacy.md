@@ -73,11 +73,14 @@ those cases require operator inspection rather than risking mass deletion.
 
 ## Activation and recovery
 
-This implementation remains gated by ACCOUNT_DELETION_ENABLED=false until
-migration 0019 has been applied. Deployment order: verify the private backup,
-apply the main D1 migration, set ACCOUNT_DELETION_ENABLED=true, build and deploy
-through the protected-main workflow. The public config exposes only whether the
-feature is enabled. The job endpoint requires SYNC_SECRET; the deletion ledger
+Account deletion is enabled in the current deployment and checked-in configuration
+(`ACCOUNT_DELETION_ENABLED=true`). The isolated tests below do not establish a
+live Clerk reverification/deletion acceptance test. For a new installation, keep
+the feature disabled until migration 0019 and subsequent required migrations have
+been applied, then enable it through the reviewed release process. Do not rerun
+activation or migration steps merely because this historical setup was once pending.
+The public config exposes only whether the feature is enabled. The job endpoint
+requires SYNC_SECRET; the deletion ledger
 and request details have no public read endpoint. No new secret is required.
 
 Encrypted backups retain seven daily and four weekly recovery points. Do not

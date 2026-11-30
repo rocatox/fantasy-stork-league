@@ -28,19 +28,19 @@
     "maxTeamSize": 6,
     "teamSizeLockedAt": "draft start",
     "postDeadlineReplacements": false,
-    "unfinishedDraftAtDeadline": "Disband league, revoke invite, exclude from race"
+    "unfinishedDraftAtDeadline": "Disband league, revoke invite, exclude from race",
+    "maxTeamSizeScope": "Initial draft only; later unequal trades can produce larger or smaller flocks."
   },
   "scoring": {
     "pointsForRank": "draftedBirdCount - arrivalRank + 1",
     "teamScore": "sum of individual bird points",
     "nonFinisherPoints": 0,
-    "arrival": "Timestamp of first valid tracking observation inside Germany",
-    "unresolved": [
-      "season-end reconciliation duration and corrections after provisional period"
-    ],
+    "arrival": "First quality-screened, corroborated observation strictly inside Germany during the race window and a valid deployment, subject to source corrections.",
+    "unresolved": [],
     "tiedArrivalPoints": "Average of the points for all occupied ranks for equal observation timestamps",
     "provisionalArrivalHours": 72,
-    "seasonEnd": "End of June 30, America/New_York"
+    "seasonEnd": "End of June 30, America/New_York",
+    "settlement": "After season end, require complete, fresh reconciliation covering the season end and 72 hours after both season end and the latest material result change; later corrections can reopen reconciliation."
   },
   "approvedMovebankStudyIds": [
     24442409,
@@ -82,10 +82,11 @@
   "sync": {
     "observationIntervalHours": 6,
     "discoveryIntervalHours": 24,
-    "status": "Accepted schedule; activation pending credential and unattended integration verification",
+    "status": "Implemented: bounded Cloudflare timer dispatch with a configured GitHub schedule fallback; verify current operation separately.",
     "raceIntervalHours": 1,
     "timeZone": "America/New_York",
     "raceWindow": "January 16 through June 30 inclusive, Eastern Time"
   },
-  "staleDraftedBirds": "Retain on team; tracking overdue is not mortality"
+  "staleDraftedBirds": "Retain on team; tracking overdue is not mortality",
+  "referenceScope": "Reference summary; runtime enforcement lives in lib/rules.mjs, lib/race.mjs, lib/trades.mjs and lib/sync-policy.mjs. Tests also validate the approved-study inventory here."
 }
