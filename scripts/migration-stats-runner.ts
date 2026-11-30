@@ -1,17 +1,18 @@
 import {readArchive} from '../lib/history-transfer.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
 import {retryStatisticsBird} from '../lib/statistics-retry.mjs';
+import {statisticsResponse} from '../lib/statistics-response.mjs';
 import {migrationMonths,MIGRATION_STATS_VERSION} from '../lib/migration-stats.mjs';
 import {germanyPosition,germanyInteriorMargin,BOUNDARY_VERSION} from '../lib/geo';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans',secret=process.env.SYNC_SECRET;
 if(!secret)throw Error('Missing sync credential');
-async function api(body:any){const r=await fetch(origin+'/api/history',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:AbortSignal.timeout(120000),redirect:'error'});if(!r.ok)throw Error('Statistics API HTTP '+r.status);return r.json() as Promise<any>;}
+async function api(body:any){const r=await fetch(origin+'/api/history',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:AbortSignal.timeout(120000),redirect:'error'});return statisticsResponse(r,body.action);}
 const started=Date.now(),deadline=started+22*60000;
 const queue=await retryHistory(()=>api({action:'queue'}),{deadline,onRetry:r=>console.log(JSON.stringify({status:'statistics-queue-retry',...r}))});let failed=false;
 for(const bird of queue.birds.filter((b:any)=>!process.env.MIGRATION_BIRD_ID||b.id===process.env.MIGRATION_BIRD_ID)){
  if(Date.now()-started>22*60000){console.log('Remaining statistics will resume next run');break;}
  try{
-  await retryStatisticsBird(api,bird.id,async(context:any,lease:string)=>{
+  const result=await retryStatisticsBird(api,bird.id,async(context:any,lease:string)=>{
   const outdated=context.months.filter((m:string)=>(context.summaries[m].migration?.version!==MIGRATION_STATS_VERSION||context.summaries[m].migration?.boundaryVersion!==BOUNDARY_VERSION));
   const years=[...new Set(outdated.map((m:string)=>m.slice(0,4)))];let analyzed=0;
   for(const year of years){
@@ -28,6 +29,7 @@ for(const bird of queue.birds.filter((b:any)=>!process.env.MIGRATION_BIRD_ID||b.
   await api({action:'rankings',birdId:bird.id,lease});
   console.log(JSON.stringify({birdId:bird.id,analyzedMonths:analyzed,status:'statistics-complete',rankingPublished:true}));
   },{deadline,onRetry:r=>console.log(JSON.stringify({birdId:bird.id,status:'statistics-retry',...r}))});
- }catch(e:any){failed=true;console.error(JSON.stringify({birdId:bird.id,status:'statistics-deferred',reason:String(e.message).replaceAll(secret,'[redacted]')}));}
+  if(result?.skipped)console.log(JSON.stringify({birdId:bird.id,status:'statistics-skipped',code:result.code,reason:'Bird no longer eligible'}));
+ }catch(e:any){failed=true;console.error(JSON.stringify({birdId:bird.id,status:'statistics-deferred',action:e.action,httpStatus:e.status,code:e.code,reason:String(e.message).replaceAll(secret,'[redacted]').replace(/https?:\/\/\S+/g,'[URL redacted]').slice(0,240)}));}
 }
 if(failed)process.exitCode=1;
