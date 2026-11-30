@@ -1,5 +1,18 @@
 # Desktop accessibility and resilience audit
 
+## Current reading guide — November 29, 2026
+
+The dated sections below preserve the audit at each stage. The later keyboard/focus
+rollback supersedes the original skip-link and profile-focus changes: preserve that
+rollback. Current required Chromium/Firefox CI includes synthetic desktop/mobile,
+new-player and translated flows. It does not certify real trackpad behavior, physical
+devices, native screen readers/high-contrast settings or Clerk account controls.
+Use [current priorities](current-priorities.md) for remaining acceptance work and the
+[operational checklist](operational-readiness-2026-11-29.md) for fresh production evidence;
+old test counts and pending backup checks below describe their original dates.
+
+## Historical audit — November 7
+
 Completed November 7, 2026 (Eastern), using isolated headless Microsoft Edge, synthetic accounts/birds/leagues, and mocked HTTP responses. The fixture imports the real React components. All external requests are blocked, service workers are disabled, and API routes are intercepted. No live leagues are modified and no emails are sent.
 
 ## Fixed findings
