@@ -42,11 +42,12 @@ export async function POST(req:Request){
  const birdId=input.birdId,study=seed.studies.find(s=>birdId?.startsWith(s.studyId+':'));
  if(!study)return json({error:'Unapproved study'},400);
  if(input.action==='claim'){
+  if(input.lease!==undefined&&!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.lease))return json({error:'Invalid claim identifier'},400);
   // Claiming one bird must not parse every bird's GPS trail or resolve display names.
   const row=await db.prepare('SELECT payload FROM birds WHERE id=?').bind(birdId).first();
   const bird=row?JSON.parse(row.payload):null,prior=await db.prepare('SELECT payload FROM history_state WHERE bird_id=?').bind(birdId).first();
-  if(!bird||!keepBird(bird,now)||!prior&&!(await getBirds()).some(b=>b.id===birdId&&archiveCandidate(b,now)))return json({error:'Bird does not qualify for its first research backfill'},400);
-  if(input.lease!==undefined&&!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.lease))return json({error:'Invalid claim identifier'},400);
+  if(!bird||!keepBird(bird,now))return json({error:'Bird no longer eligible',code:'BIRD_NO_LONGER_ELIGIBLE'},400);
+  if(!prior&&!(await getBirds()).some(b=>b.id===birdId&&archiveCandidate(b,now)))return json({error:'Bird does not qualify for its first research backfill'},400);
   const lease=input.lease||crypto.randomUUID(),id='history-lock:'+birdId;
   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.expiresAt')<?").bind(id,now).run();
   const result=await db.prepare('INSERT OR IGNORE INTO sync_state(id,payload) VALUES(?,?)').bind(id,JSON.stringify({lease,expiresAt:now+20*60000})).run();

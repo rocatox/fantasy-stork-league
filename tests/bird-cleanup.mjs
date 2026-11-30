@@ -37,7 +37,19 @@ assert.equal(preserved.picks[0].bird.name,'Fixture');assert.equal(preserved.pick
 assert.equal(sql.prepare('SELECT payload FROM race_results').get().payload,'{"points":12}');
 assert.equal(JSON.parse(sql.prepare("SELECT payload FROM sync_state WHERE id='metadata:24442409'").get().payload).individuals.length,0);
 const request=body=>new Request('https://test/api/history',{method:'POST',headers:{Authorization:'Bearer fixture'},body:JSON.stringify(body)});
-assert.equal((await POST(request({action:'claim',birdId:bird.id}))).status,400);
+const removedClaim=await POST(request({action:'claim',birdId:bird.id}));
+assert.equal(removedClaim.status,400);assert.equal((await removedClaim.json()).code,'BIRD_NO_LONGER_ELIGIBLE');
+const invalidClaim=await POST(request({action:'claim',birdId:bird.id,lease:'invalid'}));
+assert.equal(invalidClaim.status,400);assert.deepEqual(await invalidClaim.json(),{error:'Invalid claim identifier'});
+// A bird can age out after queue selection but before the runner claims it.
+const aging={...bird,id:'24442409:Aging fixture',name:'Aging fixture',recordedDead:false,latestValidFixUtc:new Date(now).toISOString()};
+sql.prepare('INSERT INTO birds VALUES(?,?)').run(aging.id,JSON.stringify(aging));
+const agingQueue=await (await POST(request({action:'queue'}))).json();assert.ok(agingQueue.birds.some(b=>b.id===aging.id));
+sql.prepare('UPDATE birds SET payload=? WHERE id=?').run(JSON.stringify({...aging,latestValidFixUtc:new Date(now-31*86400000).toISOString()}),aging.id);
+const agedClaim=await POST(request({action:'claim',birdId:aging.id,lease:crypto.randomUUID()}));
+assert.equal(agedClaim.status,400);assert.equal((await agedClaim.json()).code,'BIRD_NO_LONGER_ELIGIBLE');
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM sync_state WHERE id=?').get('history-lock:'+aging.id).n,0);
+await cleanupBirds(now);
 assert.equal((await POST(request({action:'chunk',birdId:bird.id,lease:'old'}))).status,409);
 assert.equal((await GET(new Request('https://test/api/history?bird='+encodeURIComponent(bird.id)))).status,404);
 // A later fresh observation can rediscover an inactive bird and queue a full backfill.
