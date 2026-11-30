@@ -18,6 +18,7 @@ export async function collectOperations(config:any,now:number,fetcher=fetch){
  const db=config.DB,sample:any={now,databases:{}};
  try{sample.backup=await backupStatus(config,fetcher);}catch{sample.backup={error:true};}
  try{const rows=await db.prepare("SELECT id,payload FROM sync_state WHERE id LIKE 'study:%'").all();sample.sources={values:rows.results.map((r:any)=>({studyId:r.id.slice(6),...JSON.parse(r.payload)}))};}catch{sample.sources={error:true};}
+ try{const rows=await db.prepare("SELECT json_extract(h.payload,'$.complete') complete,json_extract(h.payload,'$.cursor') cursor,json_extract(h.payload,'$.queuedAt') queuedAt FROM history_state h JOIN birds b ON b.id=h.bird_id").all();sample.history={values:rows.results};}catch{sample.history={error:true};}
  const stores:[string,any][]=[['main',db],['history',config.HISTORY_ARCHIVE]];
  for(let n=2;n<=Number(config.HISTORY_SHARD_COUNT||1);n++)stores.push(['history'+n,config['HISTORY_ARCHIVE_'+n]]);
  for(const [key,store] of stores){try{const result=await store.prepare('SELECT 1').run();sample.databases[key]=Number(result.meta?.size_after)||null;}catch{sample.databases[key]=null;}}
