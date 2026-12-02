@@ -19,11 +19,11 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const birds=Array.from({length:12},(_,i)=>({id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-5+i*.4,latitude:37+i*.2,distanceToGermanyMiles:900,latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',sourceUrl:'https://example.test/study',studyId:'audit',portraitId:i+1}));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[{year:2025,attempt:true,arrival:'2025-03-20T12:00:00Z'}]};
 const league={id:'audit-league',name:'Isolated audit league',owner:'audit-alice',invite:'012345',year:2027,status:'ready',size:3,members:[{id:'audit-alice',name:'Alice'},{id:'audit-bob',name:'Bob'}],picks:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'})),trades:[]};
-let historyGate=null,releaseHistory=null;let leagueWrites=0;let failNotifications=false,failBirds=false,failHistory=false,failLeague=false;
+let hideNotifiedBirdOnce=false;let historyGate=null,releaseHistory=null;let leagueWrites=0;let failNotifications=false,failBirds=false,failHistory=false,failLeague=false;
 let items=Array.from({length:13},(_,i)=>({id:'n'+i,title:'Trade proposal',body:'Bob offered a trade. Review the birds in your league before accepting.',leagueName:league.name,leagueId:league.id,createdAt:now-i*60000,read:false,active:true}));
 await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());if(u.origin!=='http://127.0.0.1:4197'){await route.abort();return;}if(!u.pathname.startsWith('/api/')){await route.continue();return;}
  const send=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
- if(u.pathname==='/api/birds')return failBirds?send({error:'offline fixture'},503):send({birds,asOf:new Date(now).toISOString(),sources:[],syncActive:true});
+ if(u.pathname==='/api/birds'){const visible=hideNotifiedBirdOnce?birds.filter(b=>b.id!=='audit-7'):birds;hideNotifiedBirdOnce=false;return failBirds?send({error:'offline fixture'},503):send({birds:visible,asOf:new Date(now).toISOString(),sources:[],syncActive:true});}
  if(u.pathname==='/api/leagues'){if(req.method()==='POST'){leagueWrites++;await new Promise(r=>setTimeout(r,200));}return failLeague?send({error:'League request failed; retry.'},503):send({signedIn:true,userId:'audit-alice',leagues:[league],league});}
  if(u.pathname==='/api/account'&&req.method()==='POST'){assert.deepEqual(req.postDataJSON(),{action:'delete',confirmation:'DELETE'});return send({accepted:true,status:'cleanup'});}
  if(u.pathname==='/api/bug-reports'&&req.method()==='POST')return send({id:req.postDataJSON().id});
@@ -35,13 +35,13 @@ await context.route('**/*',async route=>{const req=route.request(),u=new URL(req
 const results=[];
 async function scan(label){await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
 try{
- await checkSelectedMarker({page,out});
+ if(process.env.AUDIT_STORK_NAV_ONLY!=='true')await checkSelectedMarker({page,out});
  if(process.env.AUDIT_MARKER_ONLY==='true'){await browser.close();server.close();process.exit(0);}
  if(process.env.AUDIT_MOBILE==='true'){await auditMobile({page,context,league,birds,now,scan,results});const failures=results.filter(r=>r.passed===false||r.overflow||r.violations?.length);fs.writeFileSync('.runner/mobile-ux-results.json',JSON.stringify({results,errors},null,2));console.log(JSON.stringify({checks:results.length,failures,errors},null,2));await browser.close();server.close();assert.equal(failures.length,0);assert.equal(errors.length,0);process.exit(0);}
- await checkAccountLayout({page,scan});
+ if(process.env.AUDIT_STORK_NAV_ONLY!=='true')await checkAccountLayout({page,scan});
  if(process.env.AUDIT_ACCOUNT==='true'){assert.equal(results.filter(r=>r.overflow||r.violations?.length).length,0);assert.equal(errors.length,0);console.log(JSON.stringify({results,errors}));await browser.close();server.close();process.exit(0);}
 
- const priorItems=items;await checkStorkNotifications({page,now,setItems:value=>{items=value;},scan,results});items=priorItems;
+ const priorItems=items;await checkStorkNotifications({page,now,hideBirdOnce:()=>{hideNotifiedBirdOnce=true;},setItems:value=>{items=value;},scan,results});items=priorItems;
  if(process.env.AUDIT_STORK_ONLY==='true'){
   const failures=results.filter(r=>r.passed===false||r.overflow||r.violations?.length);console.log(JSON.stringify({checks:results.length,failures,errors},null,2));
   await browser.close();server.close();assert.equal(failures.length,0);assert.equal(errors.length,0);process.exit(0);

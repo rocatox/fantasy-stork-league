@@ -1,4 +1,10 @@
 {
+  "This stork is no longer available.": {
+    "es": "Esta cigüeña ya no está disponible.",
+    "de": "Dieser Storch ist nicht mehr verfügbar.",
+    "fr": "Cette cigogne n’est plus disponible.",
+    "ar": "لم يعد هذا اللقلق متاحًا."
+  },
   "Settings": {
     "es": "Ajustes",
     "de": "Einstellungen",
