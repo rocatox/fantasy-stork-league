@@ -8,12 +8,16 @@ import {syncPolicy} from '../lib/sync-policy.mjs';
 import {sourceIndividual} from '../lib/source-identity.mjs';
 import {readIdentityCheckedEvents} from '../lib/history-identity.mjs';
 import {pendingHistory} from '../lib/history-queue.mjs';
+import {historyOperation,historyDiagnostic} from '../lib/history-diagnostics.mjs';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans';
 const token=process.env.MOVEBANK_API_TOKEN,secret=process.env.SYNC_SECRET;
 if(!token||!secret||!origin.startsWith('https://'))throw Error('Missing history configuration');
 const stamp=(n:number)=>new Date(n).toISOString().replace(/[-:TZ.]/g,'');
 const deadline=Date.now()+22*60000;
-function retry(operation:any,birdId?:string,operationName='download'){return retryHistory(operation,{deadline,onRetry:details=>console.log(JSON.stringify({birdId,status:'history-retrying',operation:operationName,...details}))});}
+function retry(operation:any,birdId?:string,operationName='processing'){
+ let attempts=0;
+ return retryHistory(()=>historyOperation(operation,operationName,++attempts),{deadline,onRetry:(details:any,error:any)=>console.log(JSON.stringify({birdId,status:'history-retrying',...historyDiagnostic(error,[token,secret]),...details}))});
+}
 async function request(body:any){
  const response=await fetch(origin+'/api/history',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(120000)});
  if(!response.ok)throw Error(`History storage HTTP ${response.status}`);
@@ -21,8 +25,9 @@ async function request(body:any){
 }
 async function api(body:any){
  // Completion releases the lock; do not blindly replay an ambiguous completion.
- return body.action==='complete'?request(body):retry(()=>request(body),body.birdId,body.action);
+ return body.action==='complete'?historyOperation(()=>request(body),'complete'):retry(()=>request(body),body.birdId,body.action);
 }
+async function main(){
 const queue=await api({action:'queue'}),retention=await api({action:'retention'}),started=Date.now();let failed=false;
 // Oldest work first, including across sync-slot boundaries. The existing scheduled
 // invocation resumes the tail without extra jobs or a larger free-plan budget.
@@ -94,15 +99,17 @@ for(const bird of birds){
   console.log(JSON.stringify({birdId:bird.id,status:'history-succeeded',mode:context.state?.complete?'incremental':'backfill',fetched:count,months:months.size,recordsInTouchedMonths:stored}));
  }catch(error:any){
   if(String(error?.message)==='History storage HTTP 409'){
-   console.log(JSON.stringify({birdId:bird.id,status:'history-deferred',reason:'Another writer is active; retry next run'}));continue;
+   console.log(JSON.stringify({birdId:bird.id,status:'history-deferred',...historyDiagnostic(error,[token,secret]),reason:'Another writer is active; retry next run'}));continue;
   }
   failed=true;
   // Deliberately omit request URLs and exception stacks, which may contain a token.
   const rateLimited=String(error?.message).includes('HTTP 429');
-  console.error(JSON.stringify({birdId:bird.id,status:rateLimited?'rate-limited':'history-failed',reason:String(error?.message||'Unknown error').split(token).join('[redacted]').replace(/https?:\/\/\S+/g,'[URL redacted]').slice(0,180)}));
+  console.error(JSON.stringify({birdId:bird.id,status:rateLimited?'rate-limited':'history-failed',...historyDiagnostic(error,[token,secret])}));
   if(rateLimited)break;
  }finally{if(lease)await api({action:'release',birdId:bird.id,lease}).catch(()=>{});}
  await new Promise(resolve=>setTimeout(resolve,3000));
 }
 console.log(JSON.stringify({status:'history-queue-summary',targetSlot,queued:birds.length,completed,remaining:birds.length-completed}));
 if(failed)process.exitCode=1;
+}
+main().catch(error=>{console.error(JSON.stringify({status:'history-failed',...historyDiagnostic(error,[token,secret])}));process.exitCode=1;});

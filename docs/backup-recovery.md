@@ -98,6 +98,18 @@ Two paged archive capture attempts failed (timeout/HTTP 500); their partial outp
 The verified private recovery set contains main.sql, archive.sql, pre-release source/configuration and SHA256 checksums. It is kept under .wrangler/private-backups/2026-11-07T21-48-22-782Z, with native archive restore evidence under the adjacent 2026-11-07T21-43-25-921Z folder. No backups or raw GPS evidence were uploaded to GitHub. The secondary archive was empty at rollout. The separate synthetic multi-shard test restored all three stores including routes and multipart data. Generalized hosted recovery helpers were not exercised in another hosted failover during this release.
 ## Encrypted Google Drive backups — historical setup and activation
 
+### Scheduling reliability review — December 2, 2026
+
+The schedule gate remains enabled. Successful backups completed November 30 at 22:55 UTC and December 2 at 07:19 UTC, about 32 hours 24 minutes apart. The independent 30-hour watchdog alerted at December 2 05:11 UTC and issued recovery at 07:41 UTC. The latter backup verified all three databases, local restoration and the encrypted download. See [backup run 46830866598](https://github.com/rocatox/fantasy-stork-league/actions/runs/46830866598).
+
+That run was created at 07:13:14 UTC and its job started at 07:13:17 UTC. The observed delay was before job execution, not a long wait for the shared concurrency group. No intervening backup run appears in the recent inventory; these records do not distinguish a delayed scheduled event from a dropped event. GitHub documents that [scheduled events may be delayed or dropped](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). The daily cron is therefore not a guaranteed daily recovery point.
+
+Keep the 30-hour alert and shared serialization. Removing serialization could overlap captures with history writes and cause two-pass verification to fail. There is a separate concurrency risk: by default a new pending run replaces the existing pending run, even with `cancel-in-progress: false`; this can affect backups and sync runs sharing the group. [GitHub's concurrency documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) describes optional bounded queuing. No evidence establishes pending-run replacement as the cause of this particular backup gap.
+
+Recommended next implementation: an independently triggered, freshness-gated backup dispatcher using the existing Worker timer. Dispatch only when a verified capture is becoming due, check pending/running backup jobs first, preserve `BACKUP_SCHEDULE_ENABLED`, and use persisted dispatch deduplication/backoff. Keep GitHub cron as a fallback, with a shared freshness check to avoid duplicate captures. Account for completion of the actual capture/verify step rather than treating a no-op workflow success as a new recovery point. Validate missed-schedule recovery, duplicate triggers, dispatch failures, cooldown, shared concurrency and the 30-hour alert before activation. Review bounded queuing on both workflows together; it addresses pending replacement, not delayed schedule creation. This review changes no workflow schedule, dispatch logic or production settings.
+
+### Historical setup
+
 Setup-stage wording in this section describes the original rollout. The later
 activation record supersedes it; consult current private verification receipts
 before changing the schedule, credentials or backup destination.
