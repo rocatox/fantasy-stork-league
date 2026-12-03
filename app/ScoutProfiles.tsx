@@ -1,6 +1,7 @@
 import {t as tr,useLocale,storedMessage} from './locale';
 import {useEffect,useRef,useState} from 'react';
 import BirdProfile from './BirdProfile';
+import {portraitSource} from '../lib/portrait-source.mjs';
 import {scoutProfileCache,stableScoutOrder} from '../lib/scout-profile-cache.mjs';
 import {birdName} from '../lib/bird-name.mjs';
 import './ScoutProfiles.css';
@@ -11,7 +12,8 @@ function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocale();
  const [info,setInfo]=useState<any>(()=>scoutProfileCache.peek(bird.id)),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  useEffect(()=>{const observer=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setNear(true);observer.disconnect();}},{rootMargin:'400px'});if(ref.current)observer.observe(ref.current);return()=>observer.disconnect();},[]);
  useEffect(()=>{if(!near)return;let active=true;setError('');
-  const portrait=bird.portraitId?new Promise<void>(resolve=>{const img=new Image();img.onload=()=>{img.decode().catch(()=>{}).finally(resolve);};img.onerror=()=>resolve();img.src='/stork-portraits/stork-'+String(bird.portraitId).padStart(2,'0')+'.webp';setTimeout(resolve,4000);}):Promise.resolve();
+  const portraitUrl=portraitSource(bird)?.src;
+  const portrait=portraitUrl?new Promise<void>(resolve=>{const img=new Image();img.onload=()=>{img.decode().catch(()=>{}).finally(resolve);};img.onerror=()=>resolve();img.src=portraitUrl;setTimeout(resolve,4000);}):Promise.resolve();
   Promise.all([scoutProfileCache.load(bird.id,revision,!!retry),portrait]).then(([d])=>{if(active)setInfo(d);}).catch(()=>{if(active)setError(info?tr("Could not refresh statistics. Showing saved data."):tr("Statistics are unavailable."));});
   return()=>{active=false;};
  },[bird.id,near,revision,retry]);

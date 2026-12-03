@@ -10,7 +10,7 @@ import {createPortal} from 'react-dom';
 import {nearbyMarkers} from '../lib/marker-hit.mjs';
 import {useEffect,useMemo,useRef,useState,useId,memo} from 'react';
 import countries from '../data/map.json';
-import portraitCircles from '../data/portrait-circles.json';
+import {portraitSource} from '../lib/portrait-source.mjs';
 import {mercator,fitCamera,trackPoints,observationIndex,trailSegments,replayPosition} from '../lib/map-geometry.mjs';
 import './MigrationMap.css';
 const EMPTY_POINTS:any[]=[];
@@ -22,11 +22,13 @@ const replayDateFormat={format:(date:Date)=>{const locale=currentLocale();if(!re
 const date=(s:string|number)=>replayDateFormat.format(new Date(s))+' UTC';
 export function SelectedMarker({bird,x,y}:{bird:any,x:number,y:number}){useLocale();
  const clip=useId().replace(/:/g,'');const r=18;
- const [cx,cy,sourceRadius]=(portraitCircles as Record<string,number[]>)[String(bird.portraitId)]||[128,128,128];
+ const [failed,setFailed]=useState<string|null>(null);
+ const preferred=portraitSource(bird),portrait=preferred?.src===failed?portraitSource(bird,{generatedOnly:true}):preferred;
+ const [cx,cy,sourceRadius]=portrait?.circle||[128,128,128];
  const scale=r/sourceRadius*1.02;
  // Keep image and clip geometry at CSS-pixel scale. Tiny world-space image
  // bounds lose raster detail in browsers at the map's maximum zoom.
- return <g className="selected-portrait-marker" pointerEvents="none" transform={`translate(${x} ${y})`}><defs><clipPath id={clip} clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r={r}/></clipPath></defs><circle cx="0" cy="0" r="23" fill="#202b4d" fillOpacity=".22"/><circle cx="0" cy="0" r={r} fill="#202b4d"/>{bird.portraitId&&<image href={'/stork-portraits/stork-'+String(bird.portraitId).padStart(2,'0')+'.webp'} x={-cx*scale} y={-cy*scale} width={256*scale} height={256*scale} preserveAspectRatio="xMidYMid slice" clipPath={'url(#'+clip+')'}/>}<circle cx="0" cy="0" r={r} fill="none" stroke="#202b4d" strokeWidth="3" vectorEffect="non-scaling-stroke"/></g>;
+ return <g className="selected-portrait-marker" pointerEvents="none" transform={`translate(${x} ${y})`}><defs><clipPath id={clip} clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r={r}/></clipPath></defs><circle cx="0" cy="0" r="23" fill="#202b4d" fillOpacity=".22"/><circle cx="0" cy="0" r={r} fill="#202b4d"/>{portrait&&<image href={portrait.src} onError={()=>{if(portrait.photo)setFailed(portrait.src);}} x={-cx*scale} y={-cy*scale} width={256*scale} height={256*scale} preserveAspectRatio="xMidYMid slice" clipPath={'url(#'+clip+')'}/>}<circle cx="0" cy="0" r={r} fill="none" stroke="#202b4d" strokeWidth="3" vectorEffect="non-scaling-stroke"/></g>;
 }
 function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=false,timelineTarget,externalTimeline=false,leagueTracks,leagueWindow,leagueLoading=false,leagueFailed=false,backgroundTracks=[],backgroundStatus='',backgroundFailed=false,onRetryBackground}:{birds:any[],trail:any,color:(b:any)=>string,onBird:(b:any)=>void,replayStatus:string,onRetry:()=>void,league?:boolean,timelineTarget?:HTMLElement|null,externalTimeline?:boolean,leagueTracks?:any[],leagueWindow?:{start:number,end:number},leagueLoading?:boolean,leagueFailed?:boolean,backgroundTracks?:any[],backgroundStatus?:string,backgroundFailed?:boolean,onRetryBackground?:()=>void}){useLocale();
  const prefs=usePreferences();
