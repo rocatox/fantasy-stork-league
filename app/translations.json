@@ -4372,5 +4372,35 @@
     "ar": "يوم",
     "es": "d",
     "de": "T"
+  },
+  "Stork photographs": {
+    "de": "Storchenfotos",
+    "es": "Fotografías de cigüeñas",
+    "fr": "Photographies de cigognes",
+    "ar": "صور اللقالق"
+  },
+  "Thank you to the photographers who shared these storks with the Animal Tracker community:": {
+    "de": "Vielen Dank an die Fotografen, die diese Störche mit der Animal Tracker-Community geteilt haben:",
+    "es": "Gracias a los fotógrafos que compartieron estas cigüeñas con la comunidad de Animal Tracker:",
+    "fr": "Merci aux photographes qui ont partagé ces cigognes avec la communauté Animal Tracker :",
+    "ar": "شكرًا للمصورين الذين شاركوا صور هذه اللقالق مع مجتمع Animal Tracker:"
+  },
+  "Photographs are cropped for portraits. Photographer names are included where credited in the original submission.": {
+    "de": "Die Fotos werden für die Porträts zugeschnitten. Namen der Fotografen werden angegeben, sofern sie im ursprünglichen Beitrag genannt sind.",
+    "es": "Las fotografías se recortan para los retratos. Se incluyen los nombres de los fotógrafos cuando figuran en la publicación original.",
+    "fr": "Les photographies sont recadrées pour les portraits. Les noms des photographes sont indiqués lorsqu’ils figurent dans la publication originale.",
+    "ar": "تُقتص الصور لتناسب صور الملفات الشخصية. تُدرج أسماء المصورين عندما ترد في المشاركة الأصلية."
+  },
+  "Individual photo credits": {
+    "de": "Bildnachweise für einzelne Fotos",
+    "es": "Créditos de cada fotografía",
+    "fr": "Crédits de chaque photographie",
+    "ar": "نسب كل صورة"
+  },
+  "Photographer not credited": {
+    "de": "Fotograf nicht angegeben",
+    "es": "Fotógrafo no indicado",
+    "fr": "Photographe non mentionné",
+    "ar": "لم يُذكر اسم المصور"
   }
 }

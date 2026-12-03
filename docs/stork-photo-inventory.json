@@ -1,0 +1,1525 @@
+{
+  "reviewDate": "2026-12-02",
+  "birds": [
+    {
+      "birdId": "212096177:Libi / DER AW844 (eobs 3170)",
+      "name": "Libi",
+      "sourceName": "Libi / DER AW844 (eobs 3170)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/fd3cfe33-1ae5-4de4-a007-31d6705c49fd",
+      "status": "photo-selected",
+      "imageReferences": 6
+    },
+    {
+      "birdId": "212096177:Pius / DER AU599 (eobs 3024)",
+      "name": "Pius",
+      "sourceName": "Pius / DER AU599 (eobs 3024)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/3328666c-fa3c-4ce4-a393-59d9cc5a98a4",
+      "status": "photo-selected",
+      "imageReferences": 21
+    },
+    {
+      "birdId": "173641633:Kiki 9696 E0717",
+      "name": "Kiki",
+      "sourceName": "Kiki 9696 E0717",
+      "profileUrl": "https://www.animaltracker.app/map/animals/11d61370-845a-4cfb-8df4-730d37268932",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "173641633:Schweizerried 1 / DER AU829 (eobs 3996)",
+      "name": "Schweizerried 1",
+      "sourceName": "Schweizerried 1 / DER AU829 (eobs 3996)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/96c571f3-3f56-403b-96b5-384df2e1c1cf",
+      "status": "photo-selected",
+      "imageReferences": 10
+    },
+    {
+      "birdId": "173641633:Schweizerried 2 / DER AU831 (eobs3984)",
+      "name": "Schweizerried 2",
+      "sourceName": "Schweizerried 2 / DER AU831 (eobs3984)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/7102d43e-86c0-4263-bff8-83cea6f58bb5",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "864730855:WHST-noband14-Hamburg",
+      "name": "Hamburg 14",
+      "sourceName": "WHST-noband14-Hamburg",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "864730855:WHST-noband15-Hamburg",
+      "name": "Hamburg 15",
+      "sourceName": "WHST-noband15-Hamburg",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "864730855:WHST-noband17-Hamburg",
+      "name": "Hamburg 17",
+      "sourceName": "WHST-noband17-Hamburg",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "4809963363:WHST-noband03-Hamburg",
+      "name": "Hamburg 3",
+      "sourceName": "WHST-noband03-Hamburg",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "4809963363:WHST-noband08-Hamburg",
+      "name": "Hamburg 8",
+      "sourceName": "WHST-noband08-Hamburg",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "4809963363:WHST-noband09-Hamburg",
+      "name": "Hamburg 9",
+      "sourceName": "WHST-noband09-Hamburg",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "21231406:Louis / DER AU050 (eobs 3264)",
+      "name": "Louis",
+      "sourceName": "Louis / DER AU050 (eobs 3264)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0c4f0728-bfb9-4ba0-a688-ec130d58bf69",
+      "status": "photo-selected",
+      "imageReferences": 7
+    },
+    {
+      "birdId": "24442409:Baunach1 (ABR25, 9698)",
+      "name": "Baunach 1",
+      "sourceName": "Baunach1 (ABR25, 9698)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/2dd68876-6091-40bd-9715-fcb3130828a5",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "24442409:Frensdorf I -3 (AHH07, 14057)",
+      "name": "Frensdorf I-3",
+      "sourceName": "Frensdorf I -3 (AHH07, 14057)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/55de9670-6af8-4d55-b4bc-a3af2f093be6",
+      "status": "photo-selected",
+      "imageReferences": 5
+    },
+    {
+      "birdId": "24442409:Frensdorf II -1 (AHH08, 14058)",
+      "name": "Frensdorf II-1",
+      "sourceName": "Frensdorf II -1 (AHH08, 14058)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/8acfee2e-f579-4703-9cc2-8faba4119ed3",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "24442409:Marina (AHH03, 12166)",
+      "name": "Marina",
+      "sourceName": "Marina (AHH03, 12166)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0cd77f94-c7de-47a7-849e-8782c11ba1df",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "24442409:Moenchsambach4 (ABR27, 12183)",
+      "name": "Moenchsambach 4",
+      "sourceName": "Moenchsambach4 (ABR27, 12183)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c8d09454-8d4b-416e-b823-057d1da907cb",
+      "status": "photo-selected",
+      "imageReferences": 8
+    },
+    {
+      "birdId": "24442409:Nina (AHH04, 12167)",
+      "name": "Nina",
+      "sourceName": "Nina (AHH04, 12167)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/52455aeb-4e78-439e-96c1-1647d8de42f6",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "24442409:Pettstadt2 (AHH17, 14054)",
+      "name": "Pettstadt 2",
+      "sourceName": "Pettstadt2 (AHH17, 14054)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f63c07df-4590-4a31-8cd6-309245fd242b",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "24442409:Walsdorf1-2024 (AHH10, 12182)",
+      "name": "Walsdorf 1-2024",
+      "sourceName": "Walsdorf1-2024 (AHH10, 12182)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/119f3698-9c49-4911-b225-f292be8689d5",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "24442409:Wingersdorf1 (A1X36, 12174)",
+      "name": "Wingersdorf 1",
+      "sourceName": "Wingersdorf1 (A1X36, 12174)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0be26715-8d03-426c-ae78-566b977baf1f",
+      "status": "photo-selected",
+      "imageReferences": 44
+    },
+    {
+      "birdId": "24442409:Wingersdorf3 (AEH99, 12176)",
+      "name": "Wingersdorf 3",
+      "sourceName": "Wingersdorf3 (AEH99, 12176)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b013f235-2ea7-408b-9ab4-d8eec0d386c5",
+      "status": "photo-selected",
+      "imageReferences": 10
+    },
+    {
+      "birdId": "76367850:Adebar / DER AX142 (eobs 4360)",
+      "name": "Adebar",
+      "sourceName": "Adebar / DER AX142 (eobs 4360)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/031def57-cb99-4cf3-bc48-77cef085068e",
+      "status": "photo-selected",
+      "imageReferences": 7
+    },
+    {
+      "birdId": "76367850:Enaitsirhc / DER AN444 (eobs 4363)",
+      "name": "Enaitsirhc",
+      "sourceName": "Enaitsirhc / DER AN444 (eobs 4363)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b11e2aab-6492-40a4-9b4d-0177c0ea8e81",
+      "status": "photo-selected",
+      "imageReferences": 5
+    },
+    {
+      "birdId": "76367850:Mogli / DER AW534 (e-obs 6386)",
+      "name": "Mogli",
+      "sourceName": "Mogli / DER AW534 (e-obs 6386)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/2687c036-75fb-4a60-817b-9ed0038da985",
+      "status": "photo-selected",
+      "imageReferences": 10
+    },
+    {
+      "birdId": "76367850:Nimrip / DER AN443 (eobs 4364)",
+      "name": "Nimrip",
+      "sourceName": "Nimrip / DER AN443 (eobs 4364)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/56320947-5e8b-4da4-a5bf-7dab85b040cf",
+      "status": "photo-selected",
+      "imageReferences": 20
+    },
+    {
+      "birdId": "76367850:Olli / DER A1P74 (e-obs 6382)",
+      "name": "Olli",
+      "sourceName": "Olli / DER A1P74 (e-obs 6382)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ee5d6714-1bd9-4240-a04e-60d2d916fee8",
+      "status": "photo-selected",
+      "imageReferences": 5
+    },
+    {
+      "birdId": "76367850:Ruby / DER A1P75 (e-obs 6383)",
+      "name": "Ruby",
+      "sourceName": "Ruby / DER A1P75 (e-obs 6383)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/1620d331-51ba-4c52-8f05-7548e20526aa",
+      "status": "photo-selected",
+      "imageReferences": 9
+    },
+    {
+      "birdId": "76367850:Sissi / DER AZ999 (eobs 8010)",
+      "name": "Sissi",
+      "sourceName": "Sissi / DER AZ999 (eobs 8010)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/2e5e04d7-055c-4c30-ae2f-be30f1ee83e0",
+      "status": "photo-selected",
+      "imageReferences": 43
+    },
+    {
+      "birdId": "76367850:Zeus / DER AT091 (OT 180041)",
+      "name": "Zeus",
+      "sourceName": "Zeus / DER AT091 (OT 180041)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5b05ce90-ebee-4260-89a2-e78af8f3675f",
+      "status": "photo-selected",
+      "imageReferences": 18
+    },
+    {
+      "birdId": "247772625:BERNARD (www.cigognesdesaintonge)",
+      "name": "Bernard",
+      "sourceName": "BERNARD (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/22a08670-5ee0-4d6a-b685-90f2850c4957",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "247772625:BLANCHE (www.cigognesdesaintonge)",
+      "name": "Blanche",
+      "sourceName": "BLANCHE (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f69e0cc5-19f3-4110-8877-7612d6c592c7",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "247772625:CHRISTOPHE (www.cigognesdesaintonge)",
+      "name": "Christophe",
+      "sourceName": "CHRISTOPHE (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d915ae14-a65b-4bbd-b810-d8216e90f74d",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "247772625:JEAN-CLAUDE (www.cigognesdesaintonge)",
+      "name": "Jean-Claude",
+      "sourceName": "JEAN-CLAUDE (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ced80082-a6c5-4556-86c8-b025657e324c",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "247772625:MICHEL (www.cigognesdesaintonge)",
+      "name": "Michel",
+      "sourceName": "MICHEL (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5a0c100e-5bd4-4e26-b208-f662608d4485",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "247772625:MONIQUE (www.cigognesdesaintonge)",
+      "name": "Monique",
+      "sourceName": "MONIQUE (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f8ce8116-da81-4f58-a5c0-fd9b986d521f",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "247772625:OLIVIER (www.cigognesdesaintonge)",
+      "name": "Olivier",
+      "sourceName": "OLIVIER (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f5f5e21e-0842-42e9-a486-5cc62b34b27b",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "247772625:PHILIBERT (www.cigognesdesaintonge.com)",
+      "name": "Philibert",
+      "sourceName": "PHILIBERT (www.cigognesdesaintonge.com)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0e579d4d-e094-4adc-93de-4a827b4e6314",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "247772625:RIO (www.cigognesdesaintonge)",
+      "name": "Rio",
+      "sourceName": "RIO (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f4e67d73-6d52-48ae-bdeb-376d0fe0867d",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "247772625:SYBELLE (www.cigognesdesaintonge)",
+      "name": "Sybelle",
+      "sourceName": "SYBELLE (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d62d0609-b9bb-400a-b2c3-b019f7c2ff15",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "247772625:THÉIA (www.cigognesdesaintonge)",
+      "name": "Théia",
+      "sourceName": "THÉIA (www.cigognesdesaintonge)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/40d9851e-ab3c-46de-a2b5-b7c2e21e2fe7",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8740141174:Eldena 12481  BA049937",
+      "name": "Eldena",
+      "sourceName": "Eldena 12481  BA049937",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ae696225-8835-4a6e-8206-ea595edf3368",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8740141174:Neu Guelze 12476  BA049918",
+      "name": "Neu Guelze (12476)",
+      "sourceName": "Neu Guelze 12476  BA049918",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9aeaa237-be82-428b-82f9-44ba9f295062",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8740141174:Woebbelin 12490  BA049939",
+      "name": "Woebbelin (12490)",
+      "sourceName": "Woebbelin 12490  BA049939",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6f80cc85-30d4-41b9-ac07-4fe9052d00d7",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8740141174:Woebbelin 12491  BA054340",
+      "name": "Woebbelin (12491)",
+      "sourceName": "Woebbelin 12491  BA054340",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5d046df0-0fc7-45b8-ac41-f9ec196a758a",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Alex 12674 AJM12",
+      "name": "Alex (12674)",
+      "sourceName": "Alex 12674 AJM12",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ff08f8d2-6adc-4370-985d-c366a67516bb",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "8739749420:Anita aus Seiboldsdorf 12573 ALV82",
+      "name": "Anita Aus Seiboldsdorf",
+      "sourceName": "Anita aus Seiboldsdorf 12573 ALV82",
+      "profileUrl": "https://www.animaltracker.app/map/animals/20956397-f098-4ddb-9f9c-c9062b53295a",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Bertl 12736 AFF58",
+      "name": "Bertl",
+      "sourceName": "Bertl 12736 AFF58",
+      "profileUrl": "https://www.animaltracker.app/map/animals/e4da5d91-9304-42ea-b869-a316585dfdfe",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Daniel 12753 AKV52",
+      "name": "Daniel",
+      "sourceName": "Daniel 12753 AKV52",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5eca5a35-9c2c-4f1b-9128-50a1db9c71c7",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8739749420:Flipsi 12578 AHH21",
+      "name": "Flipsi",
+      "sourceName": "Flipsi 12578 AHH21",
+      "profileUrl": "https://www.animaltracker.app/map/animals/566c5f4d-bff3-4218-9104-65ef27ad3099",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Fridolin 12508 AFJ64",
+      "name": "Fridolin",
+      "sourceName": "Fridolin 12508 AFJ64",
+      "profileUrl": "https://www.animaltracker.app/map/animals/4a45bafd-7719-49ad-bdaf-48649242d220",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 4
+    },
+    {
+      "birdId": "8739749420:Hansi 12734 AFF56",
+      "name": "Hansi (12734)",
+      "sourceName": "Hansi 12734 AFF56",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9eedd2df-49eb-42a8-aee2-f95594445c26",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Herba1 12596 AKK27",
+      "name": "Herba 1",
+      "sourceName": "Herba1 12596 AKK27",
+      "profileUrl": "https://www.animaltracker.app/map/animals/3a2c2092-1b9a-459c-be5d-c9a1c4c71579",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Kathrin 12673 AJM11",
+      "name": "Kathrin",
+      "sourceName": "Kathrin 12673 AJM11",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b41f51b3-6acf-408a-82bb-8e788a6e98df",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Klostersepp 12507 AFH93",
+      "name": "Klostersepp",
+      "sourceName": "Klostersepp 12507 AFH93",
+      "profileUrl": "https://www.animaltracker.app/map/animals/46c5770b-850e-499e-80bd-94bcebcbc9f3",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8739749420:Linus 12579 AHH22",
+      "name": "Linus",
+      "sourceName": "Linus 12579 AHH22",
+      "profileUrl": "https://www.animaltracker.app/map/animals/64e35db7-911b-4a6e-9a7a-bf23134cfde8",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Peter1 12592 AKK29",
+      "name": "Peter 1",
+      "sourceName": "Peter1 12592 AKK29",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5cc12dae-dcb9-4e0f-8e80-e27c3fac3669",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Pingu 12746 AKV54",
+      "name": "Pingu",
+      "sourceName": "Pingu 12746 AKV54",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5d91f08a-d7f9-4100-8246-134aad221f7b",
+      "status": "photo-selected",
+      "imageReferences": 4
+    },
+    {
+      "birdId": "8739749420:Poldi 12737 AFF59",
+      "name": "Poldi",
+      "sourceName": "Poldi 12737 AFF59",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c7fbe511-d803-4280-b607-c26cbfcf69ce",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Raisting 12731 AFF54",
+      "name": "Raisting (12731)",
+      "sourceName": "Raisting 12731 AFF54",
+      "profileUrl": "https://www.animaltracker.app/map/animals/41cbcf9d-e73f-4e3d-95c1-c0363a8a841b",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Raisting 12732 AFF55",
+      "name": "Raisting (12732)",
+      "sourceName": "Raisting 12732 AFF55",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5a190aba-a100-4963-b26d-de8e17bca8ba",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8739749420:Raisting 12741 AKV11",
+      "name": "Raisting (12741)",
+      "sourceName": "Raisting 12741 AKV11",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ae597f68-e3c0-4da8-ab39-72c32c312ca4",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8739749420:Raisting 12742 AKV25",
+      "name": "Raisting (12742)",
+      "sourceName": "Raisting 12742 AKV25",
+      "profileUrl": "https://www.animaltracker.app/map/animals/41683444-b7f0-45ce-8637-ebb21bca922a",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Raisting 12744 AKV27",
+      "name": "Raisting (12744)",
+      "sourceName": "Raisting 12744 AKV27",
+      "profileUrl": "https://www.animaltracker.app/map/animals/96329d4c-f5da-44d2-9c4a-f84c4332b578",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Raisting 12745 AKV28",
+      "name": "Raisting (12745)",
+      "sourceName": "Raisting 12745 AKV28",
+      "profileUrl": "https://www.animaltracker.app/map/animals/886961a3-cdb2-40f2-8004-bd577f5cd6ba",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Sebastian 12513 AEJ92",
+      "name": "Sebastian",
+      "sourceName": "Sebastian 12513 AEJ92",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6dda902e-a849-4040-a3f1-c526ec8165c7",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Thom 12704 AHN01",
+      "name": "Thom",
+      "sourceName": "Thom 12704 AHN01",
+      "profileUrl": "https://www.animaltracker.app/map/animals/66cdb90f-63f5-4b07-adc2-332d38d5706f",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Walli 12698 AHN08",
+      "name": "Walli",
+      "sourceName": "Walli 12698 AHN08",
+      "profileUrl": "https://www.animaltracker.app/map/animals/7b09b856-e5bb-464e-8674-e9dca7794283",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Wendelstein 12770 AHN66",
+      "name": "Wendelstein",
+      "sourceName": "Wendelstein 12770 AHN66",
+      "profileUrl": "https://www.animaltracker.app/map/animals/bc1ade3c-f1f4-4660-b19d-84ba7ffcb6ce",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Büffel 12360 AJC32",
+      "name": "Büffel",
+      "sourceName": "Büffel 12360 AJC32",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b76840ee-3f13-4fe0-b8a6-a7fe735e60a0",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:DaGi 12194 AKH52",
+      "name": "Dagi",
+      "sourceName": "DaGi 12194 AKH52",
+      "profileUrl": "https://www.animaltracker.app/map/animals/294467fb-bf51-4406-92bb-d97adf052d10",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Datscha 12177 AKM66",
+      "name": "Datscha",
+      "sourceName": "Datscha 12177 AKM66",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c3e0bbe6-faf1-4f45-8954-3840ffa95126",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:El Storcho 12319 AKN25",
+      "name": "El Storcho",
+      "sourceName": "El Storcho 12319 AKN25",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d668bed5-4cf6-42ca-89e9-2a3e388fbb37",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Erwin 12320 AKN26",
+      "name": "Erwin",
+      "sourceName": "Erwin 12320 AKN26",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b232cc19-5cfe-483f-9028-f010ca9a641b",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Flatterminator 12288 AHW20",
+      "name": "Flatterminator",
+      "sourceName": "Flatterminator 12288 AHW20",
+      "profileUrl": "https://www.animaltracker.app/map/animals/e0a01d51-3f1b-4d5b-a0dd-0e020afe47aa",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Hansi 12262 AJC89",
+      "name": "Hansi (12262)",
+      "sourceName": "Hansi 12262 AJC89",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5cd37d7d-bb03-4924-8d6a-fdca50c30b85",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Heidi 12317 AKM80",
+      "name": "Heidi (12317)",
+      "sourceName": "Heidi 12317 AKM80",
+      "profileUrl": "https://www.animaltracker.app/map/animals/4c1ed35f-d3d5-44b3-b6bb-61214c2063df",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8702046608:Herschi 12273 AJB63",
+      "name": "Herschi",
+      "sourceName": "Herschi 12273 AJB63",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9693db60-b52d-4a0f-aa62-7d7502321499",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Knopfauge 12180 AKM92",
+      "name": "Knopfauge",
+      "sourceName": "Knopfauge 12180 AKM92",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0fd7475b-c3b2-4854-928e-6555eb648161",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Leonard 12351 AJE67",
+      "name": "Leonard",
+      "sourceName": "Leonard 12351 AJE67",
+      "profileUrl": "https://www.animaltracker.app/map/animals/1fe659b7-34a6-44a7-8b96-190c4a22997e",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Lilly 12344 AKN92",
+      "name": "Lilly",
+      "sourceName": "Lilly 12344 AKN92",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ecf1a6e1-2714-4edb-a3d0-b334e1f3081f",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Lola-Marie 12326 AKN38",
+      "name": "Lola-Marie",
+      "sourceName": "Lola-Marie 12326 AKN38",
+      "profileUrl": "https://www.animaltracker.app/map/animals/466867bc-385f-4d0f-a605-6df808cfd781",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8702046608:Maja 12322 AKN32",
+      "name": "Maja (12322)",
+      "sourceName": "Maja 12322 AKN32",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ecc849ad-62ae-4e39-9b64-530b204b12a9",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "8702046608:MariBar 12190 AKH48",
+      "name": "Maribar",
+      "sourceName": "MariBar 12190 AKH48",
+      "profileUrl": "https://www.animaltracker.app/map/animals/37d1ed30-3ad7-48ee-9543-82c583883698",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Max 12300 AHW03",
+      "name": "Max",
+      "sourceName": "Max 12300 AHW03",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6aa76409-70c2-46f2-b1f1-60db86d42c9b",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8702046608:Minna 12183 AHE88",
+      "name": "Minna",
+      "sourceName": "Minna 12183 AHE88",
+      "profileUrl": "https://www.animaltracker.app/map/animals/48a5666b-20aa-4acc-9f31-62105247d658",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "8702046608:Niki 12308 AKM11",
+      "name": "Niki",
+      "sourceName": "Niki 12308 AKM11",
+      "profileUrl": "https://www.animaltracker.app/map/animals/eb63317b-b172-482c-96e5-2fa2c892ebed",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Petti 12274 AJB64",
+      "name": "Petti",
+      "sourceName": "Petti 12274 AJB64",
+      "profileUrl": "https://www.animaltracker.app/map/animals/30368031-ecc4-45c7-bcba-86d2f068ab97",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Roli 12276 AJB71",
+      "name": "Roli",
+      "sourceName": "Roli 12276 AJB71",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6d537a7c-695f-497b-958e-6960bd1cae95",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Sigmar 12316 AKM78",
+      "name": "Sigmar",
+      "sourceName": "Sigmar 12316 AKM78",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0fcdda93-fecb-4c2f-b717-3c1486963a37",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:SuSa 12301 AKH82",
+      "name": "Susa",
+      "sourceName": "SuSa 12301 AKH82",
+      "profileUrl": "https://www.animaltracker.app/map/animals/17371466-eb94-4606-9650-87624f1b479b",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8702046608:Trulla 12264 AJC91",
+      "name": "Trulla",
+      "sourceName": "Trulla 12264 AJC91",
+      "profileUrl": "https://www.animaltracker.app/map/animals/a10174f3-9eba-4e37-a3e9-15656c0b6c20",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739832651:Saarland 12688 AJA15",
+      "name": "Saarland (12688)",
+      "sourceName": "Saarland 12688 AJA15",
+      "profileUrl": "https://www.animaltracker.app/map/animals/2c8a8540-4f4c-4e20-9925-840ab85bd781",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739832651:Saarland 12693 ALR06",
+      "name": "Saarland (12693)",
+      "sourceName": "Saarland 12693 ALR06",
+      "profileUrl": "https://www.animaltracker.app/map/animals/53ae4d74-9939-4ca5-b3f7-c4b9dd0cf402",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739832651:Saarland 12695 ALR08",
+      "name": "Saarland (12695)",
+      "sourceName": "Saarland 12695 ALR08",
+      "profileUrl": "https://www.animaltracker.app/map/animals/82a2f821-ccca-4949-b74e-bd4bc1d18266",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "3883692006:10111 (30CF090) AFR55",
+      "name": "Jack (10111)",
+      "sourceName": "10111 (30CF090) AFR55",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6589be68-8d40-4468-b9e4-25f21d1f0497",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "3883692006:10113 (30D1567) AFR57",
+      "name": "Robin (10113)",
+      "sourceName": "10113 (30D1567) AFR57",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "3883692006:10152 (30CF0AA) E0727",
+      "name": "Pip (10152)",
+      "sourceName": "10152 (30CF0AA) E0727",
+      "profileUrl": "https://www.animaltracker.app/map/animals/fb9f6acf-0bbb-4eb3-9f78-641345cd7b2c",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "3883692006:10159 (30D1559) E0733",
+      "name": "Avery (10159)",
+      "sourceName": "10159 (30D1559) E0733",
+      "profileUrl": "https://www.animaltracker.app/map/animals/14422227-241f-4465-99db-ca674c22266d",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "3883692006:AJR38 (10171, 30D1560)",
+      "name": "Ajr 38",
+      "sourceName": "AJR38 (10171, 30D1560)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/af25dea7-54ff-43ad-9329-1f8200fe56fd",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "3883692006:Chuchu AHA16 10138 (30CF095)",
+      "name": "Chuchu",
+      "sourceName": "Chuchu AHA16 10138 (30CF095)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/20cd680f-7db7-4aa3-bc42-6129a5fd026f",
+      "status": "photo-selected",
+      "imageReferences": 6
+    },
+    {
+      "birdId": "3883692006:Dornröschen 10117 (30CF0AB) AFB39",
+      "name": "Dornröschen",
+      "sourceName": "Dornröschen 10117 (30CF0AB) AFB39",
+      "profileUrl": "https://www.animaltracker.app/map/animals/e23edb11-64e6-478c-9508-9aa124f64317",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "3883692006:Eddi 12373 ABT98",
+      "name": "Eddi",
+      "sourceName": "Eddi 12373 ABT98",
+      "profileUrl": "https://www.animaltracker.app/map/animals/fa75eea3-32db-4638-b63a-312cebca4ec2",
+      "status": "photo-selected",
+      "imageReferences": 7
+    },
+    {
+      "birdId": "3883692006:Gudrun AKL13 10187 (30CF0AE)",
+      "name": "Gudrun",
+      "sourceName": "Gudrun AKL13 10187 (30CF0AE)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/338423ba-f2fe-4ade-a311-4eae6ef71192",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "3883692006:Klaus AJR50 10175 (30CE1E5)",
+      "name": "Klaus",
+      "sourceName": "Klaus AJR50 10175 (30CE1E5)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c2d2a9f4-311f-44bb-ad63-1cf5dcd593d3",
+      "status": "photo-selected",
+      "imageReferences": 5
+    },
+    {
+      "birdId": "3883692006:Lou AFV93 10122 (30CF09C)",
+      "name": "Lou",
+      "sourceName": "Lou AFV93 10122 (30CF09C)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/58821346-8c49-47e0-a998-22633e690972",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "3883692006:Smaragd AJP92 10199 (30CF09B)",
+      "name": "Smaragd",
+      "sourceName": "Smaragd AJP92 10199 (30CF09B)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/25f64c28-064a-46a9-bf6f-40fd118074b5",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "927364554:Heidi A9V51 (eobs 7994)",
+      "name": "Heidi (7994)",
+      "sourceName": "Heidi A9V51 (eobs 7994)",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Aki 11882 AEE53",
+      "name": "Aki",
+      "sourceName": "Aki 11882 AEE53",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b659df85-5893-47dc-914b-7c2966ead25e",
+      "status": "photo-selected",
+      "imageReferences": 4
+    },
+    {
+      "birdId": "1176017658:Aria aus Zaberfeld 5858 AFN87",
+      "name": "Aria Aus Zaberfeld",
+      "sourceName": "Aria aus Zaberfeld 5858 AFN87",
+      "profileUrl": "https://www.animaltracker.app/map/animals/46f454cf-4858-4d80-80c9-11c99238f075",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Brigitte 7967 A9W77",
+      "name": "Brigitte",
+      "sourceName": "Brigitte 7967 A9W77",
+      "profileUrl": "https://www.animaltracker.app/map/animals/7ff952d5-009d-496f-a5d5-11ad1c3f55bc",
+      "status": "photo-selected",
+      "imageReferences": 34
+    },
+    {
+      "birdId": "1176017658:Datschi AHT82 15331",
+      "name": "Datschi",
+      "sourceName": "Datschi AHT82 15331",
+      "profileUrl": "https://www.animaltracker.app/map/animals/908d8313-79c5-4dfc-8216-a9d231ff84b9",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Edeltraud 9890 ABX84",
+      "name": "Edeltraud",
+      "sourceName": "Edeltraud 9890 ABX84",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5ee58d70-84a1-4692-8c44-49f071db211e",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Elke 9678 ABX83",
+      "name": "Elke",
+      "sourceName": "Elke 9678 ABX83",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b377418d-fd47-45a0-8cfe-afc19aa0560a",
+      "status": "photo-selected",
+      "imageReferences": 9
+    },
+    {
+      "birdId": "1176017658:Flint AKW55 15699",
+      "name": "Flint",
+      "sourceName": "Flint AKW55 15699",
+      "profileUrl": "https://www.animaltracker.app/map/animals/54bd99f3-cdbe-4813-9e6b-dde5d3440def",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Fly 8023 A4N72",
+      "name": "Fly",
+      "sourceName": "Fly 8023 A4N72",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6f72c46c-92e6-4618-a8e5-c2b5cec0cf7a",
+      "status": "photo-selected",
+      "imageReferences": 17
+    },
+    {
+      "birdId": "1176017658:Forchheimer Griesbauch 9675 ALE14",
+      "name": "Forchheimer Griesbauch",
+      "sourceName": "Forchheimer Griesbauch 9675 ALE14",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6a9bdeab-9536-44c8-81e7-015ae524ce39",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "1176017658:Hook AKW54 15701",
+      "name": "Hook",
+      "sourceName": "Hook AKW54 15701",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d8d1ebb6-fd5a-4c0f-8490-263d33007054",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Hubertus 9673 ABU19",
+      "name": "Hubertus",
+      "sourceName": "Hubertus 9673 ABU19",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9ece8278-c04f-4a6b-9e9a-a4433db62ab5",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "1176017658:Johnny AKW53 15697",
+      "name": "Johnny",
+      "sourceName": "Johnny AKW53 15697",
+      "profileUrl": "https://www.animaltracker.app/map/animals/bddbd71f-0f37-407c-aac7-2f80893717d8",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Jonathan 8013 A5W55",
+      "name": "Jonathan",
+      "sourceName": "Jonathan 8013 A5W55",
+      "profileUrl": "https://www.animaltracker.app/map/animals/40564d88-3107-4281-8268-88766cf3b770",
+      "status": "photo-selected",
+      "imageReferences": 12
+    },
+    {
+      "birdId": "1176017658:Kassanova A6W33 (eobs 8007)",
+      "name": "Kassanova",
+      "sourceName": "Kassanova A6W33 (eobs 8007)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/22a6439f-5186-47bb-a5fc-7760c30deb13",
+      "status": "photo-selected",
+      "imageReferences": 56
+    },
+    {
+      "birdId": "1176017658:Lena (Zoo KA) 12169 AEL08",
+      "name": "Lena (Zoo Ka)",
+      "sourceName": "Lena (Zoo KA) 12169 AEL08",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d0144e55-11af-41c0-b3bc-d6e625295a67",
+      "status": "photo-selected",
+      "imageReferences": 14
+    },
+    {
+      "birdId": "1176017658:Lina ABA63 (ebos 9679)",
+      "name": "Lina",
+      "sourceName": "Lina ABA63 (ebos 9679)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/288a9605-4ed6-4399-8aef-24bba21da154",
+      "status": "photo-selected",
+      "imageReferences": 8
+    },
+    {
+      "birdId": "1176017658:Maja ABU51 eobs (12163)",
+      "name": "Maja (12163)",
+      "sourceName": "Maja ABU51 eobs (12163)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/359016cf-2f4b-426b-b23d-d007c5af9971",
+      "status": "photo-selected",
+      "imageReferences": 7
+    },
+    {
+      "birdId": "1176017658:Mathilda AEH84 (eobs 9682)",
+      "name": "Mathilda",
+      "sourceName": "Mathilda AEH84 (eobs 9682)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/bdf6be2d-61d7-4fe5-afc7-b86e301f2295",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Mathilde A6X89 8635",
+      "name": "Mathilde",
+      "sourceName": "Mathilde A6X89 8635",
+      "profileUrl": "https://www.animaltracker.app/map/animals/efa9380c-f120-475d-8799-023f9aa80a64",
+      "status": "photo-selected",
+      "imageReferences": 28
+    },
+    {
+      "birdId": "1176017658:Mattis ABU50 (eobs 9703)",
+      "name": "Mattis",
+      "sourceName": "Mattis ABU50 (eobs 9703)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/790adffc-0362-462e-b5b5-c3251b2e50f6",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Moosweibchen AHT83 15330",
+      "name": "Moosweibchen",
+      "sourceName": "Moosweibchen AHT83 15330",
+      "profileUrl": "https://www.animaltracker.app/map/animals/3b598f40-8f3e-4100-b96f-22362e09bfc0",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Mörscher Oferöhrle 7996 ALE16",
+      "name": "Mörscher Oferöhrle",
+      "sourceName": "Mörscher Oferöhrle 7996 ALE16",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ccbcca96-bff9-4ad5-9734-5bbd74f52190",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "1176017658:Nia 12178 ALH89",
+      "name": "Nia",
+      "sourceName": "Nia 12178 ALH89",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d38b6523-0436-4ff0-b899-e0e7a4a13de5",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "1176017658:Oelklisa AFR67 (eobs 9792)",
+      "name": "Oelklisa",
+      "sourceName": "Oelklisa AFR67 (eobs 9792)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ff270c8d-90e0-4954-af77-f13bf3cca4ee",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Papaya AKW52 15703",
+      "name": "Papaya",
+      "sourceName": "Papaya AKW52 15703",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0c4d54d5-f115-4db4-8763-ef21e86b1cb6",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Seppi AEN32 (eobs 11879)",
+      "name": "Seppi",
+      "sourceName": "Seppi AEN32 (eobs 11879)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/37ea83d7-e325-4e3e-a580-aad5c0230264",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Silvi A6R72 8018",
+      "name": "Silvi",
+      "sourceName": "Silvi A6R72 8018",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f1095295-2e83-4d95-93ef-2c0d34540574",
+      "status": "photo-selected",
+      "imageReferences": 25
+    },
+    {
+      "birdId": "1176017658:Staks 9898 ALH85",
+      "name": "Staks",
+      "sourceName": "Staks 9898 ALH85",
+      "profileUrl": "https://www.animaltracker.app/map/animals/97ae5047-6641-459d-839f-6930c9ce9d1d",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "1176017658:Thekla A6Y51 7968",
+      "name": "Thekla",
+      "sourceName": "Thekla A6Y51 7968",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c6cff9c7-b0e8-48a2-b458-42cbd83cc501",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "1176017658:Unzhurst2 9796 AEM10",
+      "name": "Unzhurst 2",
+      "sourceName": "Unzhurst2 9796 AEM10",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f5fb4783-e4d2-4474-a45d-13dbc1e61a6e",
+      "status": "photo-selected",
+      "imageReferences": 10
+    },
+    {
+      "birdId": "1176017658:Weirer Geißbock 7673 ALE15",
+      "name": "Weirer Geißbock",
+      "sourceName": "Weirer Geißbock 7673 ALE15",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d1dac45b-37f0-419d-823d-cf2d8f2490eb",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "1176017658:Wendelin A6Y46 7998",
+      "name": "Wendelin",
+      "sourceName": "Wendelin A6Y46 7998",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9654c00e-99e9-4560-953f-04b9b3690569",
+      "status": "photo-selected",
+      "imageReferences": 4
+    },
+    {
+      "birdId": "1176017658:Wiesenmann A6R70 8027",
+      "name": "Wiesenmann",
+      "sourceName": "Wiesenmann A6R70 8027",
+      "profileUrl": "https://www.animaltracker.app/map/animals/a30acb17-3a9b-4dcf-8bfd-db62d0a43b24",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "1176017658:ZooKA 9643 ALE39",
+      "name": "Zooka",
+      "sourceName": "ZooKA 9643 ALE39",
+      "profileUrl": "https://www.animaltracker.app/map/animals/94fd1c1c-eb8b-4db6-b3b3-e580d8d1692d",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12412  AET71",
+      "name": "Affenberg (12412)",
+      "sourceName": "Affenberg 12412  AET71",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d6a4539e-998b-41ee-869e-43ab0d777fa2",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12416 AET73",
+      "name": "Affenberg (12416)",
+      "sourceName": "Affenberg 12416 AET73",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c58f5174-7cd6-4dbc-a4a0-00ed3a4c5f68",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12417 AET74",
+      "name": "Affenberg (12417)",
+      "sourceName": "Affenberg 12417 AET74",
+      "profileUrl": "https://www.animaltracker.app/map/animals/a9054e09-bdad-4814-9649-959fce967ee6",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12420 AET77",
+      "name": "Affenberg (12420)",
+      "sourceName": "Affenberg 12420 AET77",
+      "profileUrl": "https://www.animaltracker.app/map/animals/241265a0-0263-403f-a6b3-30ffe52bf1b3",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12423 AET85",
+      "name": "Affenberg (12423)",
+      "sourceName": "Affenberg 12423 AET85",
+      "profileUrl": null,
+      "status": "profile-not-found",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12427 AET90",
+      "name": "Affenberg (12427)",
+      "sourceName": "Affenberg 12427 AET90",
+      "profileUrl": "https://www.animaltracker.app/map/animals/ccfff7df-8c28-4fa3-8a5d-9f633fcd1f32",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Affenberg 12428 AHT74",
+      "name": "Affenberg (12428)",
+      "sourceName": "Affenberg 12428 AHT74",
+      "profileUrl": "https://www.animaltracker.app/map/animals/1e37efff-fa45-495b-af9d-85329461138e",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Alex 12546 ALW46",
+      "name": "Alex (12546)",
+      "sourceName": "Alex 12546 ALW46",
+      "profileUrl": "https://www.animaltracker.app/map/animals/8c67ea60-fb83-438e-a370-a81a15c45f2b",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Anni 12837 AKT61",
+      "name": "Anni",
+      "sourceName": "Anni 12837 AKT61",
+      "profileUrl": "https://www.animaltracker.app/map/animals/3c64e3cd-1438-44e9-9537-c936bb288f5e",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Arthur 12776 AKT19",
+      "name": "Arthur",
+      "sourceName": "Arthur 12776 AKT19",
+      "profileUrl": "https://www.animaltracker.app/map/animals/0e407dd4-9e45-4369-b30e-fb27a3d6a63e",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8732924035:Christine 12726 AKW86",
+      "name": "Christine",
+      "sourceName": "Christine 12726 AKW86",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b6b66074-f0e1-4ca1-8b3d-eecf4c50beda",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8732924035:Dauchinger Käferle 12432 ALJ54",
+      "name": "Dauchinger Käferle",
+      "sourceName": "Dauchinger Käferle 12432 ALJ54",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b756ca05-9bb4-41d5-9c38-4512e8525d4f",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Dürbi 12502 ALJ40",
+      "name": "Dürbi",
+      "sourceName": "Dürbi 12502 ALJ40",
+      "profileUrl": "https://www.animaltracker.app/map/animals/8e0137fe-64ae-436d-ad34-20b15bf81ddd",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8732924035:Dürrmenz 12377 AJA38",
+      "name": "Dürrmenz",
+      "sourceName": "Dürrmenz 12377 AJA38",
+      "profileUrl": "https://www.animaltracker.app/map/animals/6224e665-ae6f-4da9-bd11-5e7a8d0fa989",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Ehingen 12670 AFE77",
+      "name": "Ehingen",
+      "sourceName": "Ehingen 12670 AFE77",
+      "profileUrl": "https://www.animaltracker.app/map/animals/8480324d-9c85-438c-9e4f-87492bd904b0",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Frank 12790 AKT83",
+      "name": "Frank",
+      "sourceName": "Frank 12790 AKT83",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5377706e-df93-4d57-94e4-16c44678fc3c",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Freya 12832 AKT50",
+      "name": "Freya",
+      "sourceName": "Freya 12832 AKT50",
+      "profileUrl": "https://www.animaltracker.app/map/animals/843558e2-41e1-49bc-b60b-98bce2784557",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Frieda 12616 AJH36",
+      "name": "Frieda",
+      "sourceName": "Frieda 12616 AJH36",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9614cdfe-848f-4992-90c0-b5a71774cdc6",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Funki1 12504 ALA01",
+      "name": "Funki 1",
+      "sourceName": "Funki1 12504 ALA01",
+      "profileUrl": "https://www.animaltracker.app/map/animals/a77f4b1e-4418-47a0-bb7a-a6a901c5da03",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Geisi 12506 ALJ48",
+      "name": "Geisi",
+      "sourceName": "Geisi 12506 ALJ48",
+      "profileUrl": "https://www.animaltracker.app/map/animals/90808314-a441-43d7-ad49-a87dac229572",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8732924035:Göggy 12771 AKT01",
+      "name": "Göggy",
+      "sourceName": "Göggy 12771 AKT01",
+      "profileUrl": "https://www.animaltracker.app/map/animals/35bd8e60-6f67-4dc5-adce-67cb126f996d",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Hans 12787 AKT56",
+      "name": "Hans",
+      "sourceName": "Hans 12787 AKT56",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b15c3eb9-a24c-4ec2-be2c-ad1d5a7fbf3d",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Katrin 12836 AKT60",
+      "name": "Katrin",
+      "sourceName": "Katrin 12836 AKT60",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b7c04d33-2c1d-470a-9901-1936482d7f4f",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Kim 12549 ALW49",
+      "name": "Kim",
+      "sourceName": "Kim 12549 ALW49",
+      "profileUrl": "https://www.animaltracker.app/map/animals/c8682f4d-709e-4d7c-882b-e331a1711ca6",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Larissa 12789 AKT58",
+      "name": "Larissa",
+      "sourceName": "Larissa 12789 AKT58",
+      "profileUrl": "https://www.animaltracker.app/map/animals/090bd519-5dd9-4137-a66e-539294e2b69e",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8732924035:Lisa 12651 ALF55",
+      "name": "Lisa",
+      "sourceName": "Lisa 12651 ALF55",
+      "profileUrl": "https://www.animaltracker.app/map/animals/46544308-4f57-417f-90ac-d3cf0f231e5e",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8732924035:Luca 12597 ALT36",
+      "name": "Luca",
+      "sourceName": "Luca 12597 ALT36",
+      "profileUrl": "https://www.animaltracker.app/map/animals/da831efe-b760-4f22-bacf-b678d078f21f",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Mailo 12648 ALH61",
+      "name": "Mailo",
+      "sourceName": "Mailo 12648 ALH61",
+      "profileUrl": "https://www.animaltracker.app/map/animals/b3c3ff2f-0683-46c1-b0fb-7b23d672e4c0",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8732924035:Manu 12548 ALW48",
+      "name": "Manu",
+      "sourceName": "Manu 12548 ALW48",
+      "profileUrl": "https://www.animaltracker.app/map/animals/e030b987-7406-48ba-b8fe-e691c4958e17",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Marie + 12725 AKW85",
+      "name": "Marie",
+      "sourceName": "Marie + 12725 AKW85",
+      "profileUrl": "https://www.animaltracker.app/map/animals/2c9428e6-dac1-4614-a51f-bfdff99304d7",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8732924035:Merlin 12397 AJH24",
+      "name": "Merlin",
+      "sourceName": "Merlin 12397 AJH24",
+      "profileUrl": "https://www.animaltracker.app/map/animals/e0be10d7-23e4-4a5e-8a1b-d876c26a70b3",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Niko 12649 ALF11",
+      "name": "Niko",
+      "sourceName": "Niko 12649 ALF11",
+      "profileUrl": "https://www.animaltracker.app/map/animals/85421f3f-a473-401f-a621-e80110351f9e",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8732924035:Paul 12659 ALH48",
+      "name": "Paul",
+      "sourceName": "Paul 12659 ALH48",
+      "profileUrl": "https://www.animaltracker.app/map/animals/a4a69072-1b55-4877-95b0-d581421abf54",
+      "status": "photo-selected",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "8732924035:Rubin 12721 AKW81",
+      "name": "Rubin",
+      "sourceName": "Rubin 12721 AKW81",
+      "profileUrl": "https://www.animaltracker.app/map/animals/4b0db819-834b-4099-b765-b155d25d38d8",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "8732924035:Rudy 12539 AFN63",
+      "name": "Rudy",
+      "sourceName": "Rudy 12539 AFN63",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f61d1ce9-1929-4e88-a4f0-5428a3702a00",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Sky 12683 ALE48",
+      "name": "Sky",
+      "sourceName": "Sky 12683 ALE48",
+      "profileUrl": "https://www.animaltracker.app/map/animals/33e3b712-6774-45e1-93b1-d580642581ae",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Sophie 12603 AKW21",
+      "name": "Sophie",
+      "sourceName": "Sophie 12603 AKW21",
+      "profileUrl": "https://www.animaltracker.app/map/animals/aea7cf36-ee04-4bdc-8ec7-ca8d5205aadc",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Tip 12378 AJA41",
+      "name": "Tip",
+      "sourceName": "Tip 12378 AJA41",
+      "profileUrl": "https://www.animaltracker.app/map/animals/3e0ebb7c-8a1a-481c-a4c6-701098446120",
+      "status": "photo-selected",
+      "imageReferences": 2
+    },
+    {
+      "birdId": "8732924035:Uli 12391 AJH66",
+      "name": "Uli (12391)",
+      "sourceName": "Uli 12391 AJH66",
+      "profileUrl": "https://www.animaltracker.app/map/animals/67a4fc05-b96b-4402-b763-b356d4b3face",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8732924035:Uli 12773 AKT03",
+      "name": "Uli (12773)",
+      "sourceName": "Uli 12773 AKT03",
+      "profileUrl": "https://www.animaltracker.app/map/animals/8edb3e5f-dde9-4e7d-a840-32c83e5c360a",
+      "status": "photo-selected",
+      "imageReferences": 6
+    },
+    {
+      "birdId": "2204484313:2023 Cheine2 BA047441 colour ring X1K19 (e-obs7986)",
+      "name": "Cheine 2",
+      "sourceName": "2023 Cheine2 BA047441 colour ring X1K19 (e-obs7986)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/238b610c-0033-4995-8634-bd645efca905",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "2204484313:Basuto 2023 Mahlsdorf BA046621 colour ring X52K6 (e-obs7962)",
+      "name": "Basuto",
+      "sourceName": "Basuto 2023 Mahlsdorf BA046621 colour ring X52K6 (e-obs7962)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/f57e8e59-5b00-4d18-8919-0a502c4d0440",
+      "status": "photo-selected",
+      "imageReferences": 3
+    },
+    {
+      "birdId": "2204484313:Claus DEH BA040928 colour ring XM973 (e-obs9651)",
+      "name": "Claus",
+      "sourceName": "Claus DEH BA040928 colour ring XM973 (e-obs9651)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/2c1605ce-842b-40fa-a8a4-fba0e6427b45",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "2204484313:Seppl 2023 Siedenlangenbeck2 BA047430 colour Ring X04P2 (e-obs7019)",
+      "name": "Seppl",
+      "sourceName": "Seppl 2023 Siedenlangenbeck2 BA047430 colour Ring X04P2 (e-obs7019)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d6ac3730-4794-491c-b88f-0f2bc3c5c7b7",
+      "status": "photo-selected",
+      "imageReferences": 9
+    },
+    {
+      "birdId": "2204484313:Trabi DEH BA045342 colour ring X2A73 (e-obs7981)",
+      "name": "Trabi",
+      "sourceName": "Trabi DEH BA045342 colour ring X2A73 (e-obs7981)",
+      "profileUrl": "https://www.animaltracker.app/map/animals/a4fa962e-fa00-4cb7-b8d4-ccccb9ad62b2",
+      "status": "no-suitable-confirmed-photo",
+      "imageReferences": 1
+    },
+    {
+      "birdId": "24442409:Alex 10195 ACW90",
+      "name": "Alex (10195)",
+      "sourceName": "Alex 10195 ACW90",
+      "profileUrl": "https://www.animaltracker.app/map/animals/d01edfed-eb40-48ef-b655-c14fad6cccbe",
+      "status": "photo-selected",
+      "imageReferences": 5
+    },
+    {
+      "birdId": "8740141174:Neu Guelze 12475  BA049917",
+      "name": "Neu Guelze (12475)",
+      "sourceName": "Neu Guelze 12475  BA049917",
+      "profileUrl": "https://www.animaltracker.app/map/animals/5d758e74-910e-46b4-a92b-baa2c45b0bf3",
+      "status": "no-photos",
+      "imageReferences": 0
+    },
+    {
+      "birdId": "8739749420:Martin 12557 AFP84",
+      "name": "Martin",
+      "sourceName": "Martin 12557 AFP84",
+      "profileUrl": "https://www.animaltracker.app/map/animals/9834721d-2b17-4a33-aded-cad3a5e0761a",
+      "status": "no-photos",
+      "imageReferences": 0
+    }
+  ]
+}

@@ -1,0 +1,1850 @@
+[
+  {
+    "birdId": "212096177:Libi / DER AW844 (eobs 3170)",
+    "name": "Libi",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/fd3cfe33-1ae5-4de4-a007-31d6705c49fd",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/images/images/000/000/104/original/Wei%C3%9Fstorch_DER-AW844-7.jpg?1523604555",
+    "photographer": "Sascha Rösner",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "a6086f16eb360bd9471bd87e0895f8e7f80ec2af315a1adf7bf58e4187500321",
+    "originalSize": [
+      2000,
+      1243
+    ],
+    "cropBox": [
+      739,
+      74,
+      1361,
+      696
+    ],
+    "outputSha256": "0c84dd86f4a187607cb5f8325107dec18afc63f0525ab2a05b94cfe77c6c7536",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/0c84dd86f4a187607cb5.webp"
+  },
+  {
+    "birdId": "212096177:Pius / DER AU599 (eobs 3024)",
+    "name": "Pius",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/3328666c-fa3c-4ce4-a393-59d9cc5a98a4",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/ef4/cfd/5e-/regular/ef58c709-3106-4dee-9cd2-8baf82f55c2b_android-sighting.JPEG?1600767927",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "4f78420197a0cb5b2f3ca04a5b5629daf63b095dca7981e674dbf68102e0b2d2",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      169,
+      186,
+      657,
+      674
+    ],
+    "outputSha256": "19ebbf860820500ce2aed35d8664a8f0722aaa272c5d97582465069c4bd1850d",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/19ebbf860820500ce2ae.webp"
+  },
+  {
+    "birdId": "173641633:Schweizerried 1 / DER AU829 (eobs 3996)",
+    "name": "Schweizerried 1",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/96c571f3-3f56-403b-96b5-384df2e1c1cf",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/36d/ab5/fb-/regular/38A9B68D-E35B-424F-86F8-811BF4F76716?1743364025",
+    "photographer": "Wolfgang Meyer",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "77601eabd38228e546e3988214492622e32698c5e054d0090503b8f68d70195c",
+    "originalSize": [
+      781,
+      1000
+    ],
+    "cropBox": [
+      58,
+      66,
+      566,
+      574
+    ],
+    "outputSha256": "b3c56db8050bb44ad65e5732e261b3e7197aa28cc85b44255a255e622d5c612f",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/b3c56db8050bb44ad65e.webp"
+  },
+  {
+    "birdId": "21231406:Louis / DER AU050 (eobs 3264)",
+    "name": "Louis",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/0c4f0728-bfb9-4ba0-a688-ec130d58bf69",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/84e/c65/bd-/regular/data?1527167892",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "9b219ff2fcafa70c520205a255e279e5e7a202ddc3fc2cd397436abc5165ca7a",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      426,
+      221,
+      614,
+      409
+    ],
+    "outputSha256": "24b5663beccfb2cb6ec9f700366781a4c21eeb98f3763f95aa5011448e93eef9",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/24b5663beccfb2cb6ec9.webp"
+  },
+  {
+    "birdId": "24442409:Frensdorf I -3 (AHH07, 14057)",
+    "name": "Frensdorf I-3",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/55de9670-6af8-4d55-b4bc-a3af2f093be6",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/809/8e4/20-/regular/e6a3b7ad-1e25-48cf-b0e1-e534d58b1e79_android-sighting.JPEG?1776773626",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "5ece31e03157633006c529ba1046c0bcd8028557ad895fde019c684df4d3b529",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      316,
+      169,
+      804,
+      657
+    ],
+    "outputSha256": "f1fccabd6f69eedfdf0a94472bd13930eb15c4258e164ff5482c0056fe662df2",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/f1fccabd6f69eedfdf0a.webp"
+  },
+  {
+    "birdId": "24442409:Frensdorf II -1 (AHH08, 14058)",
+    "name": "Frensdorf II-1",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/8acfee2e-f579-4703-9cc2-8faba4119ed3",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/8f9/e45/a3-/regular/F09DEDFE-2188-4357-B5ED-97EAA8CE9FF3?1758468906",
+    "photographer": "AJ",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "680eb1916520f0f3867181d1551bb611b10040a6fa682abfb50e24dbc08f1bab",
+    "originalSize": [
+      1000,
+      836
+    ],
+    "cropBox": [
+      261,
+      9,
+      779,
+      527
+    ],
+    "outputSha256": "01846a439609914fcb84e2c873b42a402931df2a7d2504ab4f5a820cbe9b6909",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/01846a439609914fcb84.webp"
+  },
+  {
+    "birdId": "24442409:Moenchsambach4 (ABR27, 12183)",
+    "name": "Moenchsambach 4",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/c8d09454-8d4b-416e-b823-057d1da907cb",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/d09/687/05-/regular/83a42d2b-bb5d-4295-8785-5315b8023b36_android-sighting.JPEG?1775874692",
+    "photographer": "Mario Yachour",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "ea80c98dc480bdb3492882760c00e20898bbd7bad2f9e4a7faec8365a0d32f89",
+    "originalSize": [
+      1000,
+      666
+    ],
+    "cropBox": [
+      404,
+      3,
+      837,
+      436
+    ],
+    "outputSha256": "63069bae5959ec64567335a8ffaa71fc762fbb1ab7340daaea8bf8e6fa810040",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/63069bae5959ec645673.webp"
+  },
+  {
+    "birdId": "24442409:Wingersdorf1 (A1X36, 12174)",
+    "name": "Wingersdorf 1",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/0be26715-8d03-426c-ae78-566b977baf1f",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/283/d96/21-/regular/d8685e47-e527-4697-869a-f032127383d5_android-sighting.JPEG?1751211173",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "7083a358f98e0cf5396fdc1cfee492f778dd922527a50dd6c097cd41490d599d",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      184,
+      0,
+      896,
+      712
+    ],
+    "outputSha256": "4ee9cce6fb607115cab9552bad9edac4aa06fccc6cc4b955c2783b5807932e88",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/4ee9cce6fb607115cab9.webp"
+  },
+  {
+    "birdId": "24442409:Wingersdorf3 (AEH99, 12176)",
+    "name": "Wingersdorf 3",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/b013f235-2ea7-408b-9ab4-d8eec0d386c5",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/3cb/890/4a-/regular/6fdb4bf9-4886-4aa6-9abf-c26e1465aa4d_android-sighting.JPEG?1714475611",
+    "photographer": "Sylvain Riniė",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "42cdb87fe563056a1d9dfe7148193dd8e9464f4ecf56bb99b81c999189a8a1bf",
+    "originalSize": [
+      1000,
+      966
+    ],
+    "cropBox": [
+      286,
+      0,
+      914,
+      628
+    ],
+    "outputSha256": "e0877e7b025f34d95e4d082390b49a661f949ce4773592d1cc631653dc6664d2",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/e0877e7b025f34d95e4d.webp"
+  },
+  {
+    "birdId": "76367850:Adebar / DER AX142 (eobs 4360)",
+    "name": "Adebar",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/031def57-cb99-4cf3-bc48-77cef085068e",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/1df/20a/c4-/regular/fccb2dcc-57a5-4660-baa5-8740b3c7e7fa_android-sighting.JPEG?1627327693",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "878acc836a574e499c6fb874ba063f7ef01eac786ada1a35abd0d66fa3360b56",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      158,
+      0,
+      683,
+      525
+    ],
+    "outputSha256": "5847f9f39cb2bb7bd3b9fadac84029e6a0668367495f34abf1d5636e6899a428",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/5847f9f39cb2bb7bd3b9.webp"
+  },
+  {
+    "birdId": "76367850:Enaitsirhc / DER AN444 (eobs 4363)",
+    "name": "Enaitsirhc",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/b11e2aab-6492-40a4-9b4d-0177c0ea8e81",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/1ec/2de/95-/regular/bf27cd7b-b46a-4609-b426-5899df4a4a7d_android-sighting.JPEG?1615720683",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "b9ee46d69d5097f551d6b01058178c7ffc8be796d5b978b94706fb384cd25c6e",
+    "originalSize": [
+      1000,
+      886
+    ],
+    "cropBox": [
+      112,
+      49,
+      688,
+      625
+    ],
+    "outputSha256": "c11d610253156322fb444abb333df9e06ecb0853e2d74f2e0f503f9a8993cf35",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/c11d610253156322fb44.webp"
+  },
+  {
+    "birdId": "76367850:Mogli / DER AW534 (e-obs 6386)",
+    "name": "Mogli",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/2687c036-75fb-4a60-817b-9ed0038da985",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/b65/445/b9-/regular/36af3a59-5fa9-4fad-92c8-26fc66f76a7d_android-sighting.JPEG?1648061470",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "1657d3c68abfa969e462119a26ad45a4716539d61f88ea9a207403608f846a3f",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      311,
+      191,
+      649,
+      529
+    ],
+    "outputSha256": "d1e53c9265c4615de278cba5bb12b4a8e5090037302075e8cdf62f9b926d4131",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/d1e53c9265c4615de278.webp"
+  },
+  {
+    "birdId": "76367850:Nimrip / DER AN443 (eobs 4364)",
+    "name": "Nimrip",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/56320947-5e8b-4da4-a5bf-7dab85b040cf",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/940/bf6/5e-/regular/c7a4782e-437d-456e-9081-61b9e145d733_android-sighting.JPEG?1651344735",
+    "photographer": "AJ",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "86c7fba694cfe90ab9ddb25d34d9661566e6fb8fc313e1b55df93683cc1d67d5",
+    "originalSize": [
+      609,
+      1000
+    ],
+    "cropBox": [
+      0,
+      0,
+      609,
+      609
+    ],
+    "outputSha256": "b4ed3c51d46632268dec05fabed19576a4fd020f3f499dbfa75a55a50e125e6b",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/b4ed3c51d46632268dec.webp"
+  },
+  {
+    "birdId": "76367850:Olli / DER A1P74 (e-obs 6382)",
+    "name": "Olli",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/ee5d6714-1bd9-4240-a04e-60d2d916fee8",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/392/8dc/d3-/regular/1efc9186-6129-4a23-af64-d5f842d74d1f_android-sighting.JPEG?1651666617",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "92c5757a7dc7b2fa9f1972363e0f09d4463e9315f72dcc5441310eab0e7d53c9",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      290,
+      0,
+      890,
+      600
+    ],
+    "outputSha256": "47ad0118363b5bd791af31b7bcf93205bf8da3e8ec93b7863dc71e721d0622f2",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/47ad0118363b5bd791af.webp"
+  },
+  {
+    "birdId": "76367850:Ruby / DER A1P75 (e-obs 6383)",
+    "name": "Ruby",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/1620d331-51ba-4c52-8f05-7548e20526aa",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/b23/53f/eb-/regular/ffd7527b-1614-4987-8355-65591fb7685a_android-sighting.JPEG?1688543376",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "d5cc2f36a39228dbd15fa24571735edb6423affba303f433bcea2ad7cee48892",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      172,
+      38,
+      607,
+      473
+    ],
+    "outputSha256": "395c5c778ebc1a26936d9cad633f1f395b9d666103d52c9874ac5103da908d09",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/395c5c778ebc1a26936d.webp"
+  },
+  {
+    "birdId": "76367850:Sissi / DER AZ999 (eobs 8010)",
+    "name": "Sissi",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/2e5e04d7-055c-4c30-ae2f-be30f1ee83e0",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/3da/fdb/de-/regular/236052b0-e8bc-4ad8-84b4-b6e8b2e620ca_android-sighting.JPEG?1747171392",
+    "photographer": "Suzanna",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "c12b67722c85b7f882dab2c6e142b8f9742c9a10c61f4bfb8bf7908bb8005245",
+    "originalSize": [
+      1000,
+      666
+    ],
+    "cropBox": [
+      194,
+      0,
+      767,
+      573
+    ],
+    "outputSha256": "dbc610e2ae3c61bfebb11f9a4963fc23926f508dbb285b76ca000a03bed00a02",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/dbc610e2ae3c61bfebb1.webp"
+  },
+  {
+    "birdId": "76367850:Zeus / DER AT091 (OT 180041)",
+    "name": "Zeus",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/5b05ce90-ebee-4260-89a2-e78af8f3675f",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/f1c/cf3/88-/regular/15e45020-04a1-46bb-8a4e-bf9d56b2f938_android-sighting.PNG?1563567339",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "f4f218c7261693868a0d9ed8caf32fd423352582d8d81d722c9a0bc846f28920",
+    "originalSize": [
+      803,
+      1000
+    ],
+    "cropBox": [
+      40,
+      0,
+      682,
+      642
+    ],
+    "outputSha256": "63bee77c9e1b2671ad9363c6000153fbdc492fc4943f217fd0f39b8b3b8c4e63",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/63bee77c9e1b2671ad93.webp"
+  },
+  {
+    "birdId": "247772625:RIO (www.cigognesdesaintonge)",
+    "name": "Rio",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/f4e67d73-6d52-48ae-bdeb-376d0fe0867d",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/add/23d/a5-/regular/5cb83525-d349-4cab-bfea-553b49bd9c01_android-sighting.JPEG?1645473919",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "f573112951f322f64c7fbc8f058d1243762329c358e579a152a28f2d1175f181",
+    "originalSize": [
+      720,
+      540
+    ],
+    "cropBox": [
+      137,
+      0,
+      396,
+      259
+    ],
+    "outputSha256": "bfeab44b44f2e2b35a3dc7ab25e37c3c0a20d91252a46d7b348e4a8187127a7f",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/bfeab44b44f2e2b35a3d.webp"
+  },
+  {
+    "birdId": "247772625:SYBELLE (www.cigognesdesaintonge)",
+    "name": "Sybelle",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/d62d0609-b9bb-400a-b2c3-b019f7c2ff15",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/580/74c/a8-/regular/22057997-7c8b-4cf1-bc95-9ba42cebedb6_android-sighting.JPEG?1645380249",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "0cfbb94ca47e73b2bcb0953b6d82d54a27af2dc8ada8d0acbb918656aec66983",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      605,
+      0,
+      995,
+      390
+    ],
+    "outputSha256": "630d16f6491c7ab43cb18f369b580a8a48b567f8cf365e0648d0ac025b4dabfa",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/630d16f6491c7ab43cb1.webp"
+  },
+  {
+    "birdId": "8739749420:Alex 12674 AJM12",
+    "name": "Alex (12674)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/ff08f8d2-6adc-4370-985d-c366a67516bb",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/c1b/1fa/b5-/regular/d30c094f-5196-4f5c-a9d9-8b9e1d4ecd8a_android-sighting.JPEG?1786048752",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "13a496aac44bad9d4bf510b79e8ed5cdf82af3e57c4fe07958e5666ebd7fd8a9",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      206,
+      0,
+      694,
+      488
+    ],
+    "outputSha256": "66b0bcc44ae6dfa9f26349ca00ab5a716e04c8a9b3b3a06a92b6c7863676a45b",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/66b0bcc44ae6dfa9f263.webp"
+  },
+  {
+    "birdId": "8739749420:Daniel 12753 AKV52",
+    "name": "Daniel",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/5eca5a35-9c2c-4f1b-9128-50a1db9c71c7",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/c4e/e59/0a-/regular/F628454C-A800-4F6E-8B2D-737892E47448?1795506106",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "01d01ebcb44abad5348a2860b23b4ea8b8c7acd85efa16a61c96f144d9593e50",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      86,
+      70,
+      453,
+      437
+    ],
+    "outputSha256": "ee299e43bbea1b30ce113920f41269e0ecab5e73449e5a580950807687fa4fe8",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/ee299e43bbea1b30ce11.webp"
+  },
+  {
+    "birdId": "8702046608:Maja 12322 AKN32",
+    "name": "Maja (12322)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/ecc849ad-62ae-4e39-9b64-530b204b12a9",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/636/296/54-/regular/7fb3b6ff-810e-436e-ae83-5c11693668ee_android-sighting.JPEG?1784698021",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "98ec5fad2a15ff18f6c702c7a43933c505aef3534c879f6c3ef93add098dbc63",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      353,
+      0,
+      787,
+      434
+    ],
+    "outputSha256": "ce335fb6301e3a0793cb13d1dff91fe78e9a32cc214f36b4f4fc8e0af6a6f73f",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/ce335fb6301e3a0793cb.webp"
+  },
+  {
+    "birdId": "3883692006:10152 (30CF0AA) E0727",
+    "name": "Pip (10152)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/fb9f6acf-0bbb-4eb3-9f78-641345cd7b2c",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/d43/40f/cd-/regular/032c0bbf-f7f7-4bbb-b984-1f86bbba53ce_android-sighting.JPEG?1774023810",
+    "photographer": "Suzanna",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "19af52f12fff5bc7271989a1d6d011c8432aaf732aff9f2fdfe0ac93c1311b03",
+    "originalSize": [
+      1000,
+      666
+    ],
+    "cropBox": [
+      187,
+      237,
+      553,
+      603
+    ],
+    "outputSha256": "5c97ea41c4b22b4eb6da7a38b7925efa750bcae7e463d44bdf1d3cd30fdbe051",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/5c97ea41c4b22b4eb6da.webp"
+  },
+  {
+    "birdId": "3883692006:Chuchu AHA16 10138 (30CF095)",
+    "name": "Chuchu",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/20cd680f-7db7-4aa3-bc42-6129a5fd026f",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/9b6/243/4e-/regular/1c88ef6d-9e48-4066-9ee7-90c16b8d2d40_android-sighting.JPEG?1779306650",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "7f5ba32d6cdbb7e3058a5eb9919849b506f9ff60143520ec8ab1dea902d28863",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      436,
+      0,
+      924,
+      488
+    ],
+    "outputSha256": "32b4de1195c8d8dbf378b153dbee0cfaa6a51b98a32913122a8e67b006c61fb2",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/32b4de1195c8d8dbf378.webp"
+  },
+  {
+    "birdId": "3883692006:Eddi 12373 ABT98",
+    "name": "Eddi",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/fa75eea3-32db-4638-b63a-312cebca4ec2",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/984/9d6/80-/regular/3a2fc6f7-94a7-4623-b72e-b7e21449c106_android-sighting.JPEG?1778615055",
+    "photographer": "Suzanna",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "3a8ead24e5e6bbba052c75907878f79cd1de3dd1813bd527b8186ba3d8ae220c",
+    "originalSize": [
+      1000,
+      666
+    ],
+    "cropBox": [
+      94,
+      50,
+      527,
+      483
+    ],
+    "outputSha256": "6b4417325aed0510f8daf788cab349ba6fca71df7e8891e01789d1ce1f981427",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/6b4417325aed0510f8da.webp"
+  },
+  {
+    "birdId": "3883692006:Klaus AJR50 10175 (30CE1E5)",
+    "name": "Klaus",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/c2d2a9f4-311f-44bb-ad63-1cf5dcd593d3",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/db6/a5d/45-/regular/43d95ecf-49c3-4a03-8661-14be571c86e3_android-sighting.JPEG?1755201134",
+    "photographer": "S. Sandmann",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "60d5f5a9c8e3ca27f38557a6f8c2ce62b54eaf3cd470c3adecd7928996ca04f6",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      8,
+      20,
+      368,
+      380
+    ],
+    "outputSha256": "991dc6138b11d313163f87ee631e527f1f05346ee4f0d674da60e5779ec693ea",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/991dc6138b11d313163f.webp"
+  },
+  {
+    "birdId": "3883692006:Lou AFV93 10122 (30CF09C)",
+    "name": "Lou",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/58821346-8c49-47e0-a998-22633e690972",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/723/367/7a-/regular/54316129-eff1-478e-a975-7c361f8163ac_android-sighting.JPEG?1775990664",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "c5dd761e11d17832ff604919d21f8393e390059abcb6e9b4d7281800c47ddf10",
+    "originalSize": [
+      1000,
+      663
+    ],
+    "cropBox": [
+      324,
+      179,
+      656,
+      511
+    ],
+    "outputSha256": "24d416a977b8e84bf80ebd6c0e031e3e0541af9eb647dce2de7ce4b3df277b87",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/24d416a977b8e84bf80e.webp"
+  },
+  {
+    "birdId": "3883692006:Smaragd AJP92 10199 (30CF09B)",
+    "name": "Smaragd",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/25f64c28-064a-46a9-bf6f-40fd118074b5",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/277/4d8/f9-/regular/a5a1ebfb-0478-4133-b060-969284f28f85_android-sighting.JPEG?1754836445",
+    "photographer": "Weißstorch Breisgau e. V. (Isi)",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "8f61aa54d5803d02bccde4e9c73fed9bf2df73a3d74e61df4522c7982cd03c9a",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      336,
+      4,
+      824,
+      492
+    ],
+    "outputSha256": "805f66a630acb4749bc8d2dbf7c53cd3491e64f1226cace88a21e43b86eca5e8",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/805f66a630acb4749bc8.webp"
+  },
+  {
+    "birdId": "1176017658:Aki 11882 AEE53",
+    "name": "Aki",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/b659df85-5893-47dc-914b-7c2966ead25e",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/778/95b/0b-/regular/1520EBED-C0F5-439B-9A66-DF83B84AB56A?1746259769",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "7b08908bbe11cd93b9d4e112d26d4fc405a9820b75cb56a45f85e0e985779084",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      206,
+      56,
+      694,
+      544
+    ],
+    "outputSha256": "27a075fc47395b647b1542b7def9b8952fb5bb545972bd71f5f9dd04cbcf57ed",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/27a075fc47395b647b15.webp"
+  },
+  {
+    "birdId": "1176017658:Brigitte 7967 A9W77",
+    "name": "Brigitte",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/7ff952d5-009d-496f-a5d5-11ad1c3f55bc",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/c53/532/20-/regular/6487392E-B153-4D65-986F-0112870608B4?1743349943",
+    "photographer": "AJ",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "72e5c9aacc7419be9967889aad88e291b3a1e43af6576f60a4595affec769b08",
+    "originalSize": [
+      765,
+      1000
+    ],
+    "cropBox": [
+      61,
+      4,
+      673,
+      616
+    ],
+    "outputSha256": "c422c9f6c3696f6ef4de6dbcd2489aed60b1d5983f1dc56747ba15fdc3db63bc",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/c422c9f6c3696f6ef4de.webp"
+  },
+  {
+    "birdId": "1176017658:Elke 9678 ABX83",
+    "name": "Elke",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/b377418d-fd47-45a0-8cfe-afc19aa0560a",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/3e3/245/3c-/regular/c74c4211-1f22-4a1f-8e99-0c1619f3e7e4_android-sighting.JPEG?1700086928",
+    "photographer": "Suzanna",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "45de0ecbcdbd1804760f3708542fd848e2e4c2f805c2154e5dece23eaee7002b",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      260,
+      137,
+      560,
+      437
+    ],
+    "outputSha256": "85b2255b8684c6481b152016aae12e9eaa9d4b40d615362d865ea64f448a0948",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/85b2255b8684c6481b15.webp"
+  },
+  {
+    "birdId": "1176017658:Fly 8023 A4N72",
+    "name": "Fly",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/6f72c46c-92e6-4618-a8e5-c2b5cec0cf7a",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/e84/80b/51-/regular/13B1B70F-5DA8-43FC-AB2C-1034E8CB6DF9?1678635776",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "c66a3c556a729398cd6e8fccd03b51ca557cbc963cc9aa300c5c804b81f37c80",
+    "originalSize": [
+      951,
+      1000
+    ],
+    "cropBox": [
+      24,
+      181,
+      642,
+      799
+    ],
+    "outputSha256": "cade90d1afd998686820361426898da7c2d395675985b7b4fa7a31b62d29760c",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/cade90d1afd998686820.webp"
+  },
+  {
+    "birdId": "1176017658:Hubertus 9673 ABU19",
+    "name": "Hubertus",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/9ece8278-c04f-4a6b-9e9a-a4433db62ab5",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/661/554/8b-/regular/2b7e18dc-5e9d-4b44-8a60-6d361cf0c6dd_android-sighting.JPEG?1687198219",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "6a27b3e5a39b4da521a4a5e4791d439fe78f999ceb1491556b53f95c62a6b0c9",
+    "originalSize": [
+      1000,
+      844
+    ],
+    "cropBox": [
+      206,
+      38,
+      755,
+      587
+    ],
+    "outputSha256": "1c7bc83891f02a3b37a055df2a9a7e9a6fcb0c98193fd6eb57590ba8678d8d54",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/1c7bc83891f02a3b37a0.webp"
+  },
+  {
+    "birdId": "1176017658:Jonathan 8013 A5W55",
+    "name": "Jonathan",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/40564d88-3107-4281-8268-88766cf3b770",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/f85/e96/a2-/regular/5c7b8ab4-92cc-420a-8884-7ca6640ff225_android-sighting.JPEG?1659370459",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "dae3c6a91ca1cc0340c7d10e57f79d8f0ac6b6c75e893bda6217d5710646a7da",
+    "originalSize": [
+      979,
+      1000
+    ],
+    "cropBox": [
+      318,
+      0,
+      954,
+      636
+    ],
+    "outputSha256": "9bce8c456ebf9fd2a61ba7a0548b33a6823b14c8caef28f6e416206094d0ed61",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/9bce8c456ebf9fd2a61b.webp"
+  },
+  {
+    "birdId": "1176017658:Kassanova A6W33 (eobs 8007)",
+    "name": "Kassanova",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/22a6439f-5186-47bb-a5fc-7760c30deb13",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/b2e/5ac/84-/regular/48ec7ac7-7c99-45a1-a47e-96be0ce86ee8_android-sighting.JPEG?1778968082",
+    "photographer": "Suzanna",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "09ebc695b66aac3ef3184771aecf8c827b9c274a4312a277031f7321510aed1e",
+    "originalSize": [
+      1000,
+      666
+    ],
+    "cropBox": [
+      114,
+      30,
+      547,
+      463
+    ],
+    "outputSha256": "4ffecfbb910ee054cf27977736ba0f201488addabdc4b2cf4bbc082aa69026bc",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/4ffecfbb910ee054cf27.webp"
+  },
+  {
+    "birdId": "1176017658:Lena (Zoo KA) 12169 AEL08",
+    "name": "Lena (Zoo Ka)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/d0144e55-11af-41c0-b3bc-d6e625295a67",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/768/bbe/67-/regular/E85F6147-1851-4A37-9FBC-38AC6A5241EC?1749895862",
+    "photographer": "AJ",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "af05bda4457c9ffedfe7bb8fb575597f2e5edcf279b9120942520418bfa0e323",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      220,
+      0,
+      760,
+      540
+    ],
+    "outputSha256": "fad024abef62aa1b5049df71936c90d62291c329415d40e952cb1f3a8956088a",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/fad024abef62aa1b5049.webp"
+  },
+  {
+    "birdId": "1176017658:Lina ABA63 (ebos 9679)",
+    "name": "Lina",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/288a9605-4ed6-4399-8aef-24bba21da154",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/f5a/48f/0e-/regular/72d4a281-b814-4f9d-901f-6b324fd1944f_android-sighting.PNG?1711205688",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "6a481ada9682f920986805acd32da2d6e66ed7855fe520714ff89e6372666ab1",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      135,
+      0,
+      585,
+      450
+    ],
+    "outputSha256": "005198b86ab5475a1eea31a3540e92eeb499f895f51df4552d6d874671cb152d",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/005198b86ab5475a1eea.webp"
+  },
+  {
+    "birdId": "1176017658:Mathilde A6X89 8635",
+    "name": "Mathilde",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/efa9380c-f120-475d-8799-023f9aa80a64",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/2f5/b94/ac-/regular/4de0046b-e502-4d8a-a6af-949f18c4e9f0_android-sighting.JPEG?1753297711",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "0847e4a9f29956018b6233263141b1e04baa27fab74aba3045057db74ef78abd",
+    "originalSize": [
+      744,
+      1000
+    ],
+    "cropBox": [
+      156,
+      50,
+      677,
+      571
+    ],
+    "outputSha256": "4172ff021f497f30c6a5cdadbac37be88dcb6a5258c2b377072d5a73e7126c33",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/4172ff021f497f30c6a5.webp"
+  },
+  {
+    "birdId": "1176017658:Silvi A6R72 8018",
+    "name": "Silvi",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/f1095295-2e83-4d95-93ef-2c0d34540574",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/290/b8c/d1-/regular/9320820c-666e-4094-aaa3-133390cc8c8a_android-sighting.JPEG?1681536791",
+    "photographer": "AJ",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "96d07f1ec9b924e5faf99e7a2060faabefa65f96730c0b43eb8207d5518a3d6c",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      234,
+      0,
+      946,
+      712
+    ],
+    "outputSha256": "e7ca41afa640d52f1497b68ce7db55e7a9df11b624393ac65540d72f6fe6016b",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/e7ca41afa640d52f1497.webp"
+  },
+  {
+    "birdId": "1176017658:Unzhurst2 9796 AEM10",
+    "name": "Unzhurst 2",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/f5fb4783-e4d2-4474-a45d-13dbc1e61a6e",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/568/789/bf-/regular/bed79e66-1417-4b2e-980a-c449ca158524_android-sighting.JPEG?1753820396",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "771fd8c691e552aef8b6cbe86a01fd4f4958d83c7226faa3400451326e26b0d5",
+    "originalSize": [
+      793,
+      1000
+    ],
+    "cropBox": [
+      83,
+      13,
+      757,
+      687
+    ],
+    "outputSha256": "1561f48052f90f05e562b13189d020125ed1bb368fcd7bc26dacb00213d7f1a8",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/1561f48052f90f05e562.webp"
+  },
+  {
+    "birdId": "1176017658:Wendelin A6Y46 7998",
+    "name": "Wendelin",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/9654c00e-99e9-4560-953f-04b9b3690569",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/9df/db8/05-/regular/D9A18308-2450-48D8-B62B-8BA81A2C9F96?1680868051",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "06a82e5b9c183a94210c49335010bb3fe72644492d2cb55ab982a3ce86b26640",
+    "originalSize": [
+      753,
+      1000
+    ],
+    "cropBox": [
+      192,
+      46,
+      681,
+      535
+    ],
+    "outputSha256": "7379161415a6ff987a513d252d7faadb3814a68c34a95170f7e768e0ad14a4a3",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/7379161415a6ff987a51.webp"
+  },
+  {
+    "birdId": "1176017658:Wiesenmann A6R70 8027",
+    "name": "Wiesenmann",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/a30acb17-3a9b-4dcf-8bfd-db62d0a43b24",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/e9e/05e/94-/regular/9e8de11e-d3d0-45f5-9121-07bbdb4e9cf8_android-sighting.JPEG?1629668008",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "8aa65573e9dcb3e4f963bf569dd3afb49cb742eaca4fe9afa5d2e5ccce035551",
+    "originalSize": [
+      1000,
+      664
+    ],
+    "cropBox": [
+      248,
+      80,
+      713,
+      545
+    ],
+    "outputSha256": "0cd9da233d17c6dbc3863e0746a13735ee8e79dd4f3bef23b5393f025fae3a09",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/0cd9da233d17c6dbc386.webp"
+  },
+  {
+    "birdId": "8732924035:Geisi 12506 ALJ48",
+    "name": "Geisi",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/90808314-a441-43d7-ad49-a87dac229572",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/917/5e0/10-/regular/8183981d-f24e-4096-a30d-296c6136d7b1_android-sighting.JPEG?1786871515",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "368ec346c11ad15dcf858005531758bf2d39675b0ac1c7ca2f0d9ff36fac3125",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      350,
+      127,
+      750,
+      527
+    ],
+    "outputSha256": "7c1d409f8f27b09b02ed95fe49786c2347fc35b1ad008dc8a92b49cf9f9036ba",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/7c1d409f8f27b09b02ed.webp"
+  },
+  {
+    "birdId": "8732924035:Lisa 12651 ALF55",
+    "name": "Lisa",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/46544308-4f57-417f-90ac-d3cf0f231e5e",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/840/118/07-/regular/D816C78B-FA91-45EC-BDE1-36E7C5A29160?1783231457",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "cc054ff64d5e7f9d84020703b222111fdccda02273609661c843efdec87c266d",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      185,
+      0,
+      635,
+      450
+    ],
+    "outputSha256": "b9c9a2853fe329df8c9abcbc4d0bf2eb508c673c7479e99fa8613c50b07c1728",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/b9c9a2853fe329df8c9a.webp"
+  },
+  {
+    "birdId": "8732924035:Uli 12773 AKT03",
+    "name": "Uli (12773)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/8edb3e5f-dde9-4e7d-a840-32c83e5c360a",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/548/0a9/e8-/regular/7abe2826-d38a-43f9-9122-61911e3cbe27_android-sighting.JPEG?1787507446",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "19dcbf805ce42c6b04bb7670d045467db45136ba98cb28ba19374edd73fa099b",
+    "originalSize": [
+      1000,
+      563
+    ],
+    "cropBox": [
+      484,
+      65,
+      737,
+      318
+    ],
+    "outputSha256": "e4c6dea029dc4683dd6e5786c864a5c1aa09a36d12cc8021a444973b9dac7064",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/e4c6dea029dc4683dd6e.webp"
+  },
+  {
+    "birdId": "2204484313:Basuto 2023 Mahlsdorf BA046621 colour ring X52K6 (e-obs7962)",
+    "name": "Basuto",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/f57e8e59-5b00-4d18-8919-0a502c4d0440",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/40c/5e2/d1-/regular/4099455f-5be9-410e-8a9a-95d496f2d62e_android-sighting.JPEG?1704923901",
+    "photographer": "Lale Aktay Sözüer",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "3d226895077ae0d649141a492f7044037761895e0ee2831575e5915c5d477d73",
+    "originalSize": [
+      1000,
+      661
+    ],
+    "cropBox": [
+      285,
+      122,
+      715,
+      552
+    ],
+    "outputSha256": "da10a832f7218d3ed364093677ea2317b3a95a4ca322e2525f122bc24a33beca",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/da10a832f7218d3ed364.webp"
+  },
+  {
+    "birdId": "2204484313:Seppl 2023 Siedenlangenbeck2 BA047430 colour Ring X04P2 (e-obs7019)",
+    "name": "Seppl",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/d6ac3730-4794-491c-b88f-0f2bc3c5c7b7",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/473/ade/f2-/regular/0b91052a-daa6-40f2-8a77-f1c2caee6e94_android-sighting.JPEG?1723123481",
+    "photographer": "Herr Seidel",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "dee61ea2a32242a32b566f8753c933ca66aa47fd5560d72f1364e0796db57cd3",
+    "originalSize": [
+      1000,
+      834
+    ],
+    "cropBox": [
+      409,
+      0,
+      951,
+      542
+    ],
+    "outputSha256": "f1e3db72d783d9b039cf7cd498fda629f3862cea1157871f001c33c19087165e",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/f1e3db72d783d9b039cf.webp"
+  },
+  {
+    "birdId": "1176017658:Staks 9898 ALH85",
+    "name": "Staks",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/97ae5047-6641-459d-839f-6930c9ce9d1d",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/f1a/46d/26-/regular/9ebc0399-a8f6-48c0-b4f1-adc6ec0ba4e3_android-sighting.JPEG?1789631738",
+    "photographer": "Weißstorch Breisgau e. V.",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "bfd95f6a2d3ca5c2f5ab87b93b8929d3b355a94f6b55ed31f19448763e8843a8",
+    "originalSize": [
+      1000,
+      563
+    ],
+    "cropBox": [
+      455,
+      233,
+      765,
+      543
+    ],
+    "outputSha256": "b03ca8af6ab08e83bb6c1e7813d353d5df2d04278000f24e3cf0444da0969c34",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/b03ca8af6ab08e83bb6c.webp"
+  },
+  {
+    "birdId": "8732924035:Mailo 12648 ALH61",
+    "name": "Mailo",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/b3c3ff2f-0683-46c1-b0fb-7b23d672e4c0",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/11f/a29/1d-/regular/c741bd03-1437-453a-8c4c-feb60e45ea49_android-sighting.JPEG?1789415112",
+    "photographer": "Weißstorch Breisgau e. V.",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "fec3ad3f2fbd4e365993b0a588a1c87ebb130ce7ee29c2bf686df42aa80d7488",
+    "originalSize": [
+      1000,
+      738
+    ],
+    "cropBox": [
+      137,
+      225,
+      543,
+      631
+    ],
+    "outputSha256": "68fe25b083c827948eefe38aefaadf409195416a52083ee3def02dda9d257b64",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/68fe25b083c827948eef.webp"
+  },
+  {
+    "birdId": "8732924035:Rubin 12721 AKW81",
+    "name": "Rubin",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/4b0db819-834b-4099-b765-b155d25d38d8",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/e07/820/50-/regular/4b63a290-7b35-4bcb-884d-57762784d3d8_android-sighting.JPEG?1781099702",
+    "photographer": "C. Martin",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "12fc328744c9addcf51229be4ea4039ae3c7928a59556afd9876fa3498ab3547",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      342,
+      172,
+      717,
+      547
+    ],
+    "outputSha256": "741f529588e517e1cc5f21e0a731861a727d66be19ec0a6850fd8b2ad4e0bf89",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/741f529588e517e1cc5f.webp"
+  },
+  {
+    "birdId": "173641633:Schweizerried 2 / DER AU831 (eobs3984)",
+    "name": "Schweizerried 2",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/7102d43e-86c0-4263-bff8-83cea6f58bb5",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/2c7/d50/b5-/regular/f4800d15-0014-4f03-9ed5-6f4f8fa8ac90_android-sighting.JPEG?1717864940",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "c9abb2093e5e02485ebcd91292be828dff63bb2cf1b14ae2c84e44a29699e6a1",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      368,
+      101,
+      856,
+      589
+    ],
+    "outputSha256": "62073b62b1da9fa1bbc60edcdca6607a7a21b0e35403d5e08f21d1c12968b2c9",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/62073b62b1da9fa1bbc6.webp",
+    "selectionNote": "Owner specifically accepted this profile submission; caption describes offspring. Focused on clearest visible chick without claiming verified target identity."
+  },
+  {
+    "birdId": "24442409:Pettstadt2 (AHH17, 14054)",
+    "name": "Pettstadt 2",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/f63c07df-4590-4a31-8cd6-309245fd242b",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/3dd/093/c9-/regular/747b3370-8147-4b3f-a0bb-60a5a5408359_android-sighting.JPEG?1722191482",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "0b018fbeca7ea72ff0265f244f934ae6e0b494aa1baf17c8adeca38940f33a39",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      282,
+      0,
+      957,
+      675
+    ],
+    "outputSha256": "7c3e04cc920f5d840dcf60df802aeaf93bd09e63196ebbb5863bf422fb74328a",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/7c3e04cc920f5d840dcf.webp",
+    "selectionNote": "Additional crop visually reviewed and approved by the project owner on 2026-12-02 under the expanded group-photo, partial-head, and distance criteria."
+  },
+  {
+    "birdId": "247772625:OLIVIER (www.cigognesdesaintonge)",
+    "name": "Olivier",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/f5f5e21e-0842-42e9-a486-5cc62b34b27b",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/880/38e/bb-/regular/ef3ba163-5837-4725-94b5-953327ccefda_android-sighting.JPEG?1763734455",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "5fc00766a1f72939f5bb4aa2ceff3090e5443f41fc1373e3042e5c72c5ee1499",
+    "originalSize": [
+      563,
+      1000
+    ],
+    "cropBox": [
+      157,
+      139,
+      531,
+      513
+    ],
+    "outputSha256": "ad9dc8b9ca4f78a2cc69bb063f07e226105bad02c2dc69efdb712c783dffbb17",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/ad9dc8b9ca4f78a2cc69.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8739749420:Pingu 12746 AKV54",
+    "name": "Pingu",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/5d91f08a-d7f9-4100-8246-134aad221f7b",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/945/081/e9-/regular/d9820a1b-5680-402d-9617-4024a2da6ebe_android-sighting.JPEG?1787247738",
+    "photographer": "Suzanna",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "e57157fd552cbdf2b814eb8605d5e349ad950bb77685f8f0df5daaf9d478a0bf",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      339,
+      263,
+      578,
+      502
+    ],
+    "outputSha256": "54b56348f1d2f5eb1c0b58726c950da9df45e20d21697a64fd3dd028ef9e7e8e",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/54b56348f1d2f5eb1c0b.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8739749420:Raisting 12741 AKV11",
+    "name": "Raisting (12741)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/ae597f68-e3c0-4da8-ab39-72c32c312ca4",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/0a9/672/0e-/regular/1D73C462-8192-4A6B-A52D-23CAE5855C13?1786462835",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "ce8d86a42aee19743b4ed4db6e61a4a3bf2816c4ce536252ae005b7915e7ed58",
+    "originalSize": [
+      719,
+      1000
+    ],
+    "cropBox": [
+      4,
+      6,
+      471,
+      473
+    ],
+    "outputSha256": "f733ef426c20bd0ae75cb6cd4ff171f8cf4d4309d8be43e65baeb3e74db8b119",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/f733ef426c20bd0ae75c.webp",
+    "selectionNote": "Additional crop visually reviewed and approved by the project owner on 2026-12-02 under the expanded group-photo, partial-head, and distance criteria."
+  },
+  {
+    "birdId": "8702046608:Heidi 12317 AKM80",
+    "name": "Heidi (12317)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/4c1ed35f-d3d5-44b3-b6bb-61214c2063df",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/7cf/eb9/26-/regular/ecf76d38-97cb-4587-8280-3780128701b7_android-sighting.JPEG?1787389082",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "38dc9a767c66500e996d174332aa9d36a78a2f7a8403add0469bd3f4ca5e3410",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      415,
+      62,
+      827,
+      474
+    ],
+    "outputSha256": "102d2fcb59518f5159aa2e6f72f7aaec81b46c7f21709d50681441c409acfac0",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/102d2fcb59518f5159aa.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8702046608:Lola-Marie 12326 AKN38",
+    "name": "Lola-Marie",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/466867bc-385f-4d0f-a605-6df808cfd781",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/6c0/cef/c8-/regular/E255ADEC-C303-49A8-8582-FDD08CE59F94?1786732749",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "078a7da6a6c865fccad81a8fe308732189412f5af358d3b3db160b3a181c9fff",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      191,
+      94,
+      604,
+      507
+    ],
+    "outputSha256": "88c36979389b7d8813683541373dc8ca6e559579af0cff5f9dcd40a134ba8fc7",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/88c36979389b7d881368.webp",
+    "selectionNote": "Additional crop visually reviewed and approved by the project owner on 2026-12-02 under the expanded group-photo, partial-head, and distance criteria."
+  },
+  {
+    "birdId": "8702046608:Minna 12183 AHE88",
+    "name": "Minna",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/48a5666b-20aa-4acc-9f31-62105247d658",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/e89/832/3f-/regular/E717EF33-9A96-402F-8C71-4BDD25E7B146?1785155057",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "9d1e197157903201c9d5d7c718e5b856cdcb675c97004ad26c86e8ffff824d45",
+    "originalSize": [
+      1000,
+      667
+    ],
+    "cropBox": [
+      186,
+      63,
+      620,
+      497
+    ],
+    "outputSha256": "12b19ea64323890aa094523af2b38e2e4744f84963de3b46f2c05a2cdaf23d0b",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/12b19ea64323890aa094.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "3883692006:AJR38 (10171, 30D1560)",
+    "name": "Ajr 38",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/af25dea7-54ff-43ad-9329-1f8200fe56fd",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/5ac/20f/88-/regular/22D7DBB5-69FD-45B6-8DC7-5DD9B9033214?1793633834",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "75d388b4beffeebfd1f188a7f7a88a5e4a008f7ef10227f3e5cfe768194aaa82",
+    "originalSize": [
+      667,
+      1000
+    ],
+    "cropBox": [
+      122,
+      276,
+      519,
+      673
+    ],
+    "outputSha256": "fc3fd0a37fe36765553082d4c025a5ac522de3830b04867b7cb4eb9e108ab85a",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/fc3fd0a37fe367655530.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "3883692006:Gudrun AKL13 10187 (30CF0AE)",
+    "name": "Gudrun",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/338423ba-f2fe-4ade-a311-4eae6ef71192",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/959/390/9b-/regular/E341E7E0-5484-48C0-B871-DEE1F38B82BD?1752511782",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "0594a29b012c6f5009c55d186e0dcd963eecb98cba2203c42be03be34fb8e2e1",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      76,
+      262,
+      564,
+      750
+    ],
+    "outputSha256": "cb271554be3fdb47f6426a959832365c2cc0a6cfe90bc6c927937f5fc6be289f",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/cb271554be3fdb47f642.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "1176017658:Forchheimer Griesbauch 9675 ALE14",
+    "name": "Forchheimer Griesbauch",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/6a9bdeab-9536-44c8-81e7-015ae524ce39",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/9a1/d42/f2-/regular/B99E2A55-FD60-4BB9-8524-6C67566C4F19?1795259478",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "40dfd564179cb54fbd41dc5e4fd5148038feb0404b0df9d1e195fd634540b59b",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      248,
+      345,
+      698,
+      795
+    ],
+    "outputSha256": "8e8a77146b6dcb94a6ea8d24a1fd0264a1d76ad7ecd927158451137872736c8e",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/8e8a77146b6dcb94a6ea.webp",
+    "selectionNote": "Additional crop visually reviewed and approved by the project owner on 2026-12-02 under the expanded group-photo, partial-head, and distance criteria."
+  },
+  {
+    "birdId": "1176017658:Maja ABU51 eobs (12163)",
+    "name": "Maja (12163)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/359016cf-2f4b-426b-b23d-d007c5af9971",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/ffa/037/9f-/regular/58d7ca32-2e9a-449f-ac47-c49fbfc3ff2b_android-sighting.JPEG?1714501326",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "6dc5998ef6fca0c036ab1e4ac4bdadd59285db70aca375bc05f9cc7b1de4dfbf",
+    "originalSize": [
+      461,
+      1000
+    ],
+    "cropBox": [
+      48,
+      244,
+      440,
+      636
+    ],
+    "outputSha256": "d7d1d2367718085f2974c92799cad1dcbc8213d2a1f622c3a39882190747caca",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/d7d1d2367718085f2974.webp",
+    "selectionNote": "Additional crop visually reviewed and approved by the project owner on 2026-12-02 under the expanded group-photo, partial-head, and distance criteria."
+  },
+  {
+    "birdId": "1176017658:Nia 12178 ALH89",
+    "name": "Nia",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/d38b6523-0436-4ff0-b899-e0e7a4a13de5",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/865/f47/1d-/regular/df37e27d-5d9f-451c-b932-b3b485303cfe_android-sighting.JPEG?1790242043",
+    "photographer": "Weißstorch Breisgau e. V.",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "dbccfe8a117f3f48744cb62a0f44269a3730e5287a2ea524d93af28dd47af045",
+    "originalSize": [
+      754,
+      662
+    ],
+    "cropBox": [
+      195,
+      209,
+      559,
+      573
+    ],
+    "outputSha256": "a13ec960a60116ff545660ee58f67a3dea52a64a047942f861af7724a01670d1",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/a13ec960a60116ff5456.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "1176017658:Thekla A6Y51 7968",
+    "name": "Thekla",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/c6cff9c7-b0e8-48a2-b458-42cbd83cc501",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/c4a/14b/63-/regular/22ABB535-2BF6-4BD8-805D-0908BAF2F368?1772042463",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "89d585a86462ae2b515aa43464503e9c0da43459301b941c0488ea9808ea007c",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      292,
+      218,
+      667,
+      593
+    ],
+    "outputSha256": "ce687cea46461d9773f819cf664d4907a11db9046c36b9d9eadd223cbfb22d1e",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/ce687cea46461d9773f8.webp",
+    "selectionNote": "Additional crop visually reviewed and approved by the project owner on 2026-12-02 under the expanded group-photo, partial-head, and distance criteria."
+  },
+  {
+    "birdId": "8732924035:Arthur 12776 AKT19",
+    "name": "Arthur",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/0e407dd4-9e45-4369-b30e-fb27a3d6a63e",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/e12/0de/5c-/regular/3c611f54-feab-4db2-ab16-11bc39c7bd5e_android-sighting.JPEG?1786200393",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "82039fbf5780a7d205ffc061336cfeda8e57f4f8ffd24477f6f41243cf4d4edd",
+    "originalSize": [
+      700,
+      525
+    ],
+    "cropBox": [
+      80,
+      50,
+      421,
+      391
+    ],
+    "outputSha256": "12f229c2bceb2206e76978f78f8ddf8993c243f6af52cc173ddbc461e0412513",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/12f229c2bceb2206e769.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8732924035:Christine 12726 AKW86",
+    "name": "Christine",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/b6b66074-f0e1-4ca1-8b3d-eecf4c50beda",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/700/bba/bf-/regular/7A6DFA6F-3CEE-43CB-93B8-B44621ED903A?1779973078",
+    "photographer": "A. Wochner",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "cf95078dfd18e3928fedc44bbc951795778ec5d7f0eefb5c7442c1964b7a10e1",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      254,
+      388,
+      619,
+      753
+    ],
+    "outputSha256": "97228643f917edb568d138de5be6cf497a727b1ffd04182f6077bceb5f6f0091",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/97228643f917edb568d1.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8732924035:Dürbi 12502 ALJ40",
+    "name": "Dürbi",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/8e0137fe-64ae-436d-ad34-20b15bf81ddd",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/d1e/dae/ef-/regular/2D33EBBB-F28C-4210-8948-EE3246C92115?1781433312",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "5a00b908c237636dd0f3ab5d5373e7f7ac2680b40bae4b7170355654fb903e2d",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      259,
+      288,
+      625,
+      654
+    ],
+    "outputSha256": "01024011eb564fb788f3d32e454e389045fd8fbf444c49066e78599d6b05e7fd",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/01024011eb564fb788f3.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8732924035:Marie + 12725 AKW85",
+    "name": "Marie",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/2c9428e6-dac1-4614-a51f-bfdff99304d7",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/07f/f80/07-/regular/E22601A2-94B5-454F-8990-DC29CA02AC04?1780069985",
+    "photographer": "A. Wochner",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "6e4699866caf053da5e6dbe20d09482d158e7d451052594c03341cee53c55c57",
+    "originalSize": [
+      750,
+      1000
+    ],
+    "cropBox": [
+      188,
+      202,
+      713,
+      727
+    ],
+    "outputSha256": "53a11fde51db7689b0489f83f8b86113c1fa89ce1b4f0d07b57502d5d0a3480b",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/53a11fde51db7689b048.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8732924035:Niko 12649 ALF11",
+    "name": "Niko",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/85421f3f-a473-401f-a621-e80110351f9e",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/af5/16c/53-/regular/ccb439ec-ecb4-414b-9b7b-764fec528deb_android-sighting.JPEG?1788948697",
+    "photographer": "Weißstorch Breisgau e. V.",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "bd4426bbd5fe712db435dcbb3fa733a78c8a29a5055362d542ec667bbfec53de",
+    "originalSize": [
+      1000,
+      666
+    ],
+    "cropBox": [
+      233,
+      18,
+      601,
+      386
+    ],
+    "outputSha256": "eb07ec7e702287e9ea31371d204259ab75bf0e132e07c3a9d879c4c10e3ea81d",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/eb07ec7e702287e9ea31.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8732924035:Paul 12659 ALH48",
+    "name": "Paul",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/a4a69072-1b55-4877-95b0-d581421abf54",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/d20/e0d/de-/regular/b4578b5a-e098-46c1-8149-ff7a95c29010_android-sighting.JPEG?1789310978",
+    "photographer": "Weißstorch Breisgau e. V.",
+    "reviewDate": "2026-12-02",
+    "originalSha256": "fad9b39b9a7265b5d35a730270b21eed5d5c9c95d7c5dfa3ab9101dff3f61783",
+    "originalSize": [
+      693,
+      1000
+    ],
+    "cropBox": [
+      173,
+      38,
+      693,
+      558
+    ],
+    "outputSha256": "a2c355fff3c7501b86826c07ce2704d725bbea7bc5418cc5827c5ba463d30ca7",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/a2c355fff3c7501b8682.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "8732924035:Tip 12378 AJA41",
+    "name": "Tip",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/3e0ebb7c-8a1a-481c-a4c6-701098446120",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/a58/6eb/96-/regular/ff516c4a-2e8c-4dd9-a25f-533c2ef649b5_android-sighting.JPEG?1782139755",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "f57324ebdf3403b29d032a7b291c2abc4cc0a96163dc17dd9020e37369788390",
+    "originalSize": [
+      1000,
+      669
+    ],
+    "cropBox": [
+      400,
+      227,
+      813,
+      640
+    ],
+    "outputSha256": "331e02d256c0debd8bf86ae01793bcaf48c5a98540e9ade75c99e78ce3053fa3",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/331e02d256c0debd8bf8.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  },
+  {
+    "birdId": "2204484313:2023 Cheine2 BA047441 colour ring X1K19 (e-obs7986)",
+    "name": "Cheine 2",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/238b610c-0033-4995-8634-bd645efca905",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/775/384/84-/regular/57554954-c322-4e3a-b6f1-2861d5226010_android-sighting.JPEG?1776863225",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "bfeea86873fdf24cfaea4067b4ed4b5674685bf325edc163ec35d7bf6317da96",
+    "originalSize": [
+      1000,
+      751
+    ],
+    "cropBox": [
+      412,
+      241,
+      727,
+      556
+    ],
+    "outputSha256": "0ee34427f572add728a6da85a193aa63e43d93a85d8f666ade0a6fc903a7912a",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/0ee34427f572add728a6.webp",
+    "selectionNote": "Observer explicitly could not identify which stork was the target; owner accepted group-identity uncertainty."
+  },
+  {
+    "birdId": "24442409:Alex 10195 ACW90",
+    "name": "Alex (10195)",
+    "sourceProfile": "https://www.animaltracker.app/map/animals/d01edfed-eb40-48ef-b655-c14fad6cccbe",
+    "sourceImage": "https://prod-animaltracker.s3.amazonaws.com/sighting_images/images/085/b5b/c9-/regular/774c46af-4d17-4ef4-ae49-1d008844f8bd_android-sighting.JPEG?1750395316",
+    "photographer": null,
+    "reviewDate": "2026-12-02",
+    "originalSha256": "986b76ccda78e62ce45178cd0bbf290b0f1a86c1c8ca63d687ba088890a9c236",
+    "originalSize": [
+      1000,
+      750
+    ],
+    "cropBox": [
+      222,
+      38,
+      747,
+      563
+    ],
+    "outputSha256": "dc269aee07cbcdb8d53a74f564dfe75c3d42a274a302e67289bc79ae0600a49e",
+    "outputSize": [
+      384,
+      384
+    ],
+    "src": "/stork-photos/dc269aee07cbcdb8d53a.webp",
+    "selectionNote": "Focused on the clearest bird in the submitted group photo, per owner direction; individual identity within the group is not independently confirmed."
+  }
+]
