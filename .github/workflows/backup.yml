@@ -1,6 +1,11 @@
 name: Private encrypted backups
 on:
   workflow_dispatch:
+    inputs:
+      authorization_only:
+        description: Check Google authorization only; no capture, upload or retention
+        type: boolean
+        default: false
   schedule:
     - cron: '38 9 * * *'
 permissions:
@@ -23,8 +28,15 @@ jobs:
       - name: Verify isolated encryption tests
         run: |
           node --test tests/backup-crypto.test.mjs
+          node --test tests/drive-authorization.test.mjs
           node tests/drive-backup-flow.mjs
+      - name: Check Drive authorization only
+        if: ${{ inputs.authorization_only == true }}
+        run: node scripts/check-drive-authorization.mjs
+        env:
+          DRIVE_BACKUP_CONFIG: ${{ secrets.DRIVE_BACKUP_CONFIG }}
       - name: Capture, restore-check, encrypt and upload privately
+        if: ${{ inputs.authorization_only != true }}
         run: node scripts/drive-backup.mjs
         env:
           BACKUP_CF_TOKEN: ${{ secrets.BACKUP_CF_TOKEN }}

@@ -13,7 +13,7 @@ cp.execFileSync=(cmd,args,opts)=>{
 };syncBuiltinESMExports();
 const j=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers});
 globalThis.fetch=async(input,opts={})=>{const u=new URL(input),method=opts.method||'GET';
- if(u.hostname==='oauth2.googleapis.com')return j({access_token:'fake'});
+ if(u.hostname==='oauth2.googleapis.com')return process.env.SCENARIO==='auth-failed'?j({error:'invalid_grant',error_description:'private-refresh-token' },400):j({access_token:'fake'});
  assert.equal(opts.headers.Authorization,'Bearer fake');
  if(u.pathname.endsWith('/permissions'))return j({permissions:process.env.SCENARIO==='shared'?[{role:'reader'}]:[{role:'owner'}]});
  if(u.pathname.endsWith('/about'))return j({storageQuota:{limit:'15000000000',usage:process.env.SCENARIO==='quota'?'14999999999':'0'}});
@@ -36,11 +36,12 @@ process.on('exit',()=>{fs.writeFileSync('observed.json',JSON.stringify({restored
 `;
 try{
  const hook=path.join(dir,'mock.mjs');fs.writeFileSync(hook,preload);
- for(const scenario of ['success','retry','shared','quota','corrupt']){
+ for(const scenario of ['success','retry','shared','quota','corrupt','auth-failed']){
   const cwd=path.join(dir,scenario);fs.mkdirSync(cwd);
   const r=spawnSync(process.execPath,['--import',pathToFileURL(hook).href,path.resolve('scripts/drive-backup.mjs')],{cwd,encoding:'utf8',env:{...process.env,SCENARIO:scenario,BACKUP_CF_TOKEN:'fake',BACKUP_PUBLIC_KEY:key,DRIVE_BACKUP_CONFIG:JSON.stringify({clientId:'fake',clientSecret:'fake',refreshToken:'fake',folderId:'folder'})}});
   const o=JSON.parse(fs.readFileSync(path.join(cwd,'observed.json')));
   if(['success','retry'].includes(scenario)){assert.equal(r.status,0,r.stderr);assert.equal(o.verified,true);assert.equal(o.deletes,24);}else{assert.equal(r.status,1);assert.equal(o.verified,false);assert.equal(o.deletes,0);}
+  if(scenario==='auth-failed'){assert.ok(r.stderr.includes('invalid_grant'));assert.equal(o.uploadCalls,0);assert.ok(!r.stderr.includes('private-refresh-token'));}
   assert.ok(!r.stdout.includes('fake'));console.log(scenario+': passed');
  }
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
