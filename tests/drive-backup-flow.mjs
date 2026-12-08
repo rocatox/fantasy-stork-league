@@ -4,16 +4,21 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fsl-backup-flow-'));
 const key=generateKeyPairSync('rsa',{modulusLength:2048}).publicKey.export({type:'spki',format:'pem'});
 const preload=`
 import fs from 'node:fs';import path from 'node:path';import cp from 'node:child_process';import {syncBuiltinESMExports} from 'node:module';import assert from 'node:assert/strict';
-const root=path.resolve('.wrangler/private-backups');let restored=false,uploaded=Buffer.alloc(0),verified=false,deletes=0,uploadCalls=0;
+const root=path.resolve('.wrangler/private-backups');let restored=false,captured=false,authCalls=0,uploaded=Buffer.alloc(0),verified=false,deletes=0,uploadCalls=0;
 cp.execFileSync=(cmd,args,opts)=>{
- if(args[0]==='scripts/backup-drill.mjs'){const d=path.join(root,'fixture');fs.mkdirSync(d,{recursive:true});fs.writeFileSync(opts.env.BACKUP_RESULT_FILE,JSON.stringify({directory:d}));fs.writeFileSync(path.join(d,'report.json'),JSON.stringify({capturedAt:'2026-11-07T09:38:00.000Z',revision:'synthetic',capture:{main:{},archive:{},archive2:{}},databases:{main:{allRowsMatch:true,allSchemaMatches:true}},safety:{archiveTwoPassMatch:true}}));}
+ if(args[0]==='scripts/backup-drill.mjs'){assert.ok(authCalls>0);captured=true;const d=path.join(root,'fixture');fs.mkdirSync(d,{recursive:true});fs.writeFileSync(opts.env.BACKUP_RESULT_FILE,JSON.stringify({directory:d}));fs.writeFileSync(path.join(d,'report.json'),JSON.stringify({capturedAt:'2026-11-07T09:38:00.000Z',revision:'synthetic',capture:{main:{},archive:{},archive2:{}},databases:{main:{allRowsMatch:true,allSchemaMatches:true}},safety:{archiveTwoPassMatch:true}}));}
  else if(args[0]==='scripts/restore-smoke.mjs'){restored=true;}
  else if(cmd==='tar'){assert.ok(restored);fs.writeFileSync(args[1],Buffer.alloc(5000000,42));}
  else throw Error('Unexpected subprocess');
 };syncBuiltinESMExports();
 const j=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers});
 globalThis.fetch=async(input,opts={})=>{const u=new URL(input),method=opts.method||'GET';
- if(u.hostname==='oauth2.googleapis.com')return process.env.SCENARIO==='auth-failed'?j({error:'invalid_grant',error_description:'private-refresh-token' },400):j({access_token:'fake'});
+ if(u.hostname==='oauth2.googleapis.com'){
+  authCalls++;
+  if(process.env.SCENARIO==='auth-failed'||process.env.SCENARIO==='refresh-failed'&&authCalls===2)return j({error:'invalid_grant',error_description:'private-refresh-token'},400);
+  if(process.env.SCENARIO==='auth-retry'&&authCalls===1)return j({error:'server_error'},503);
+  return j({access_token:'fake',...(['refresh','refresh-failed'].includes(process.env.SCENARIO)?{expires_in:60}:process.env.SCENARIO==='unknown-expiry'?{}:{expires_in:3600})});
+ }
  assert.equal(opts.headers.Authorization,'Bearer fake');
  if(u.pathname.endsWith('/permissions'))return j({permissions:process.env.SCENARIO==='shared'?[{role:'reader'}]:[{role:'owner'}]});
  if(u.pathname.endsWith('/about'))return j({storageQuota:{limit:'15000000000',usage:process.env.SCENARIO==='quota'?'14999999999':'0'}});
@@ -32,15 +37,19 @@ globalThis.fetch=async(input,opts={})=>{const u=new URL(input),method=opts.metho
  if(method==='DELETE'){assert.ok(verified);assert.notEqual(u.pathname.split('/').at(-1),'personal');deletes++;return new Response(null,{status:204});}
  throw Error('Unexpected request');
 };
-process.on('exit',()=>{fs.writeFileSync('observed.json',JSON.stringify({restored,verified,deletes,uploadCalls}));});
+process.on('exit',()=>{fs.writeFileSync('observed.json',JSON.stringify({captured,authCalls,restored,verified,deletes,uploadCalls}));});
 `;
 try{
  const hook=path.join(dir,'mock.mjs');fs.writeFileSync(hook,preload);
- for(const scenario of ['success','retry','shared','quota','corrupt','auth-failed']){
+ for(const scenario of ['success','retry','shared','quota','corrupt','auth-failed','auth-retry','refresh','refresh-failed','unknown-expiry']){
   const cwd=path.join(dir,scenario);fs.mkdirSync(cwd);
   const r=spawnSync(process.execPath,['--import',pathToFileURL(hook).href,path.resolve('scripts/drive-backup.mjs')],{cwd,encoding:'utf8',env:{...process.env,SCENARIO:scenario,BACKUP_CF_TOKEN:'fake',BACKUP_PUBLIC_KEY:key,DRIVE_BACKUP_CONFIG:JSON.stringify({clientId:'fake',clientSecret:'fake',refreshToken:'fake',folderId:'folder'})}});
   const o=JSON.parse(fs.readFileSync(path.join(cwd,'observed.json')));
-  if(['success','retry'].includes(scenario)){assert.equal(r.status,0,r.stderr);assert.equal(o.verified,true);assert.equal(o.deletes,24);}else{assert.equal(r.status,1);assert.equal(o.verified,false);assert.equal(o.deletes,0);}
+  if(['success','retry','auth-retry','refresh','unknown-expiry'].includes(scenario)){assert.equal(r.status,0,r.stderr);assert.equal(o.verified,true);assert.equal(o.deletes,24);}else{assert.equal(r.status,1);assert.equal(o.verified,false);assert.equal(o.deletes,0);}
+  if(scenario==='auth-failed'){assert.equal(o.captured,false);assert.equal(o.authCalls,1);}
+  if(['refresh','refresh-failed','unknown-expiry','auth-retry'].includes(scenario))assert.equal(o.authCalls,2);
+  if(scenario==='success')assert.equal(o.authCalls,1);
+  if(scenario==='refresh-failed'){assert.equal(o.captured,true);assert.equal(o.uploadCalls,0);}
   if(scenario==='auth-failed'){assert.ok(r.stderr.includes('invalid_grant'));assert.equal(o.uploadCalls,0);assert.ok(!r.stderr.includes('private-refresh-token'));}
   assert.ok(!r.stdout.includes('fake'));console.log(scenario+': passed');
  }
