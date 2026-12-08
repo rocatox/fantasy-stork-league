@@ -1,6 +1,7 @@
 // CI orchestration. Never writes backup contents to stdout or public artifacts.
 import fs from 'node:fs';import path from 'node:path';import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';
 import {encrypt,retention} from './backup-crypto.mjs';
+import {authorizeDrive,authorizationSummary} from './drive-authorization.mjs';
 const root=path.resolve('.wrangler/private-backups');
 let stage='configuration';
 try{
@@ -24,9 +25,9 @@ try{
  execFileSync('tar',['-czf',archive,'-C',dir,'report.json','source.zip',...Object.keys(report.capture).map(n=>n+'.sql')],{stdio:'pipe'});
  const file=archive+'.enc',encrypted=await encrypt(archive,file,process.env.BACKUP_PUBLIC_KEY);
  stage='Drive authorization';
- const auth=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id:cfg.clientId,client_secret:cfg.clientSecret,refresh_token:cfg.refreshToken,grant_type:'refresh_token'}),signal:AbortSignal.timeout(30000)});
- const t=await auth.json();if(!auth.ok||!t.access_token)throw Error('Drive authorization failed');
- const headers={Authorization:'Bearer '+t.access_token};
+ const auth=await authorizeDrive(cfg);
+ if(!auth.ok){console.error(JSON.stringify(authorizationSummary(auth)));throw Error('Drive authorization failed');}
+ const headers={Authorization:'Bearer '+auth.accessToken};
  async function request(url,options={}){const r=await fetch(url,{...options,headers:{...headers,...options.headers},signal:AbortSignal.timeout(120000)});if(!r.ok)throw Error('Drive request failed');return r;}
  async function json(url,options){return (await request(url,options)).json();}
  stage='private folder and quota checks';
