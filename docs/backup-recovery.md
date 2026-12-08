@@ -130,3 +130,19 @@ Workflow run 42428420981 completed successfully in 3m13s at source revision 6d65
 Independent local download/decryption/restore completed using the operator's private recovery key. All SQL checksums, restored integrity/foreign keys and row counts passed. Offline application verification read 36 profiles, all 36 rankings and standings for four leagues; the recovered league-write/notification trigger passed in a disposable copy and was rolled back. Network attempts were zero and email was not configured. Private evidence remains under .wrangler/private-backups/drive-restore-1794104671708; no raw locations or private records were committed.
 
 The operator confirmed a separately saved recovery key. BACKUP_SCHEDULE_ENABLED is now true and was read back from GitHub. The daily 09:38 UTC schedule is enabled (04:38 Eastern standard / 05:38 Eastern daylight time); only the initial workflow_dispatch run has been observed, not a scheduled run. GitHub schedules may be delayed. No Worker deployment, production database write, scoring change or test email was performed for activation. The existing live app and all free-plan choices remain unchanged. Earlier setup-in-progress notes above describe the preparation stage and are superseded by this verified activation record.
+
+### Drive authorization resilience
+
+Authorization is checked before capture. Transient network failures, timeouts,
+HTTP 429/5xx responses, and OAuth `temporarily_unavailable`/`server_error` responses
+receive at most three attempts per authorization exchange. Permanent OAuth errors
+(including `invalid_grant` and `invalid_client`) fail immediately. Delays are two
+then four seconds plus up to one second of jitter. Retry-After is respected;
+requested waits over 60 seconds end the exchange rather than retrying too early.
+Each request has a 30-second timeout. Diagnostics expose only attempt counts,
+allowlisted error classifications, HTTP status, and retry delay.
+
+After capture and encryption, authorization is refreshed if the token expiry is
+unknown or less than ten minutes away. An authorization failure prevents upload
+and retention. The authorization-only check uses the same bounded retry policy.
+These retries do not change Movebank retries or backup retention rules.

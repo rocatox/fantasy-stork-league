@@ -8,6 +8,14 @@ try{
  if(!process.env.BACKUP_CF_TOKEN||!process.env.BACKUP_PUBLIC_KEY)throw Error('Missing backup credentials');
  const cfg=JSON.parse(process.env.DRIVE_BACKUP_CONFIG||'null');
  if(!cfg?.clientId||!cfg?.clientSecret||!cfg?.refreshToken||!/^[\w-]+$/.test(cfg.folderId))throw Error('Missing Drive configuration');
+ async function authorization(){
+  stage='Drive authorization';
+  const result=await authorizeDrive(cfg,fetch,{onRetry:notice=>console.error(JSON.stringify(notice))});
+  if(!result.ok){console.error(JSON.stringify(authorizationSummary(result)));throw Error('Drive authorization failed');}
+  return result;
+ }
+ // Reject unusable credentials before spending time on capture and restoration.
+ let auth=await authorization();
  fs.mkdirSync(root,{recursive:true,mode:0o700});
  const result=path.join(root,'capture-result.json'),log=fs.openSync(path.join(root,'private-run.log'),'a',0o600);
  stage='capture and local restoration';
@@ -24,9 +32,9 @@ try{
  const archive=path.join(dir,'backup.tar.gz');
  execFileSync('tar',['-czf',archive,'-C',dir,'report.json','source.zip',...Object.keys(report.capture).map(n=>n+'.sql')],{stdio:'pipe'});
  const file=archive+'.enc',encrypted=await encrypt(archive,file,process.env.BACKUP_PUBLIC_KEY);
- stage='Drive authorization';
- const auth=await authorizeDrive(cfg);
- if(!auth.ok){console.error(JSON.stringify(authorizationSummary(auth)));throw Error('Drive authorization failed');}
+ // Capture can take nearly an hour. Keep at least ten minutes of token lifetime
+ // for upload and verification; unknown expiry also requires a fresh token.
+ if(!auth.expiresAt||auth.expiresAt-Date.now()<10*60*1000)auth=await authorization();
  const headers={Authorization:'Bearer '+auth.accessToken};
  async function request(url,options={}){const r=await fetch(url,{...options,headers:{...headers,...options.headers},signal:AbortSignal.timeout(120000)});if(!r.ok)throw Error('Drive request failed');return r;}
  async function json(url,options){return (await request(url,options)).json();}
