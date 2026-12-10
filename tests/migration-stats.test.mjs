@@ -21,7 +21,7 @@ test('arrival spread uses median absolute calendar-day deviation; insufficient a
  const s=migrationSeasons([season('2020','03-01'),season('2021','03-05'),season('2022','03-09'),season('2023',null)]);
  assert.equal(s.typicalArrival,'03-05');assert.equal(s.arrivalSpreadDays,4);
  const even=migrationSeasons([season('2020','03-01'),season('2021','03-10')]);
- assert.equal(even.typicalArrival,'03-01');assert.equal(even.arrivalSpreadDays,4.5);
+ assert.equal(even.typicalArrival,'03-06');assert.equal(even.arrivalSpreadDays,4.5);
  assert.equal(migrationSeasons([season('2020','02-28'),season('2021','03-01')]).arrivalSpreadDays,1);
 });
 
@@ -46,6 +46,14 @@ test('typical date includes late arrivals, but race success counts remain on-tim
  const single=migrationSeasons([season('2020','03-11')]);
  assert.equal(single.typicalArrival,'03-11');assert.equal(single.arrivalSpreadDays,null);
  const mixed=migrationSeasons([season('2020','03-11'),season('2021','08-10'),season('2022','09-10'),season('2023',null)]);
- assert.equal(mixed.typicalArrival,'08-10');assert.equal(mixed.successes,1);assert.equal(mixed.attempts,4);
+ assert.equal(mixed.typicalArrival,'07-01');assert.equal(mixed.successes,1);assert.equal(mixed.attempts,4);
  assert.equal(mixed.arrivalSpreadDays,31);
+});
+
+test('typical arrival is a mean date while spread retains its median reference',()=>{
+ const season=(year,date)=>({month:year+'-01',migration:{version:4,first:{at:year+'-01-01',position:'outside'},inside:{at:year+'-'+date}}});
+ const stats=migrationSeasons([season('2020','03-01'),season('2021','03-02'),season('2022','03-12')]);
+ assert.equal(stats.typicalArrival,'03-05');assert.equal(stats.arrivalSpreadDays,1);
+ assert.equal(migrationSeasons([]).typicalArrival,null);
+ assert.equal(migrationSeasons([season('2020','02-28'),season('2021','03-01')]).typicalArrival,'02-29');
 });

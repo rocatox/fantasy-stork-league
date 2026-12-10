@@ -4,7 +4,7 @@ import {database} from './store';
 import {keepBird} from './bird-lifecycle.mjs';
 import {migrationSeasons,MIGRATION_STATS_VERSION} from './migration-stats.mjs';
 export const rankingKey=(birdId:string)=>'ranking:'+birdId;
-export const RANKING_VERSION=1;
+export const RANKING_VERSION=2;
 export async function invalidateRanking(birdId:string){await database().prepare('DELETE FROM sync_state WHERE id=?').bind(rankingKey(birdId)).run();}
 export async function rebuildRanking(birdId:string,lease:string,now=Date.now()){
  const db=database();
