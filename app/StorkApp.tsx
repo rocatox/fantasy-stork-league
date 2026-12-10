@@ -132,7 +132,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   if(!r){text=rankingsError?tr("Unavailable"):tr("Loading…");label=tr("Migration statistic ")+text.toLowerCase();}
   else if(r.pendingYears){text=tr("Pending");label=tr("Historical migration analysis is incomplete");}
   else if(sort==='success'&&r.attempts>0){text=Math.round(100*r.successes/r.attempts)+'% · '+r.successes+'/'+r.attempts;label=r.successes+tr(" confirmed spring arrivals from ")+r.attempts+tr(" recorded attempts");}
-  else if(sort==='arrival'&&r.typicalArrival){text=new Date('2000-'+r.typicalArrival+'T12:00:00Z').toLocaleDateString(currentLocale(),{month:'short',day:'numeric',timeZone:'UTC'});label=tr("Typical arrival: ")+text+tr(" (median recorded date)");}
+  else if(sort==='arrival'&&r.typicalArrival){text=new Date('2000-'+r.typicalArrival+'T12:00:00Z').toLocaleDateString(currentLocale(),{month:'short',day:'numeric',timeZone:'UTC'});label=tr("Typical arrival: ")+text+tr(" (mean recorded date)");}
   else{text=sort==='success'?tr("No attempts"):tr("No typical date");label=sort==='success'?tr("No recorded spring migration attempts"):tr("Not enough confirmed arrivals for a typical date");}
   return <span className="scouting-stat" title={label} aria-label={label}>{text}</span>;
  }

@@ -695,12 +695,6 @@
     "fr": "arrivées confirmées / tentatives",
     "ar": "الوصول المؤكد / المحاولات"
   },
-  "typical arrival · median date": {
-    "es": "llegada habitual · fecha mediana",
-    "de": "typische Ankunft · Mediandatum",
-    "fr": "arrivée habituelle · date médiane",
-    "ar": "الوصول المعتاد · التاريخ الوسيط"
-  },
   "arrival spread · median deviation": {
     "es": "dispersión de llegadas · desviación mediana",
     "de": "Ankunftsstreuung · mediane Abweichung",
@@ -736,18 +730,6 @@
     "de": "Historischer Import ausstehend.",
     "fr": "Importation de l’historique en attente.",
     "ar": "استيراد السجل قيد الانتظار."
-  },
-  "Median of confirmed arrival dates, including late arrivals.": {
-    "es": "Mediana de las fechas de llegada confirmadas, incluidas las tardías.",
-    "de": "Median der bestätigten Ankunftsdaten, einschließlich verspäteter Ankünfte.",
-    "fr": "Médiane des dates d’arrivée confirmées, y compris les arrivées tardives.",
-    "ar": "وسيط تواريخ الوصول المؤكدة، بما فيها الوصول المتأخر."
-  },
-  "Median absolute difference from the typical arrival date, in days. Includes late arrivals. At least two confirmed arrivals are needed.": {
-    "es": "Diferencia absoluta mediana respecto a la fecha de llegada habitual, en días. Incluye llegadas tardías. Se necesitan al menos dos llegadas confirmadas.",
-    "de": "Mediane absolute Abweichung vom typischen Ankunftsdatum in Tagen. Einschließlich verspäteter Ankünfte. Mindestens zwei bestätigte Ankünfte sind nötig.",
-    "fr": "Écart absolu médian par rapport à la date d’arrivée habituelle, en jours. Inclut les arrivées tardives. Au moins deux arrivées confirmées sont nécessaires.",
-    "ar": "وسيط الفرق المطلق عن تاريخ الوصول المعتاد بالأيام. يشمل الوصول المتأخر. يتطلب وصولين مؤكدين على الأقل."
   },
   "Arrived late on ": {
     "es": "Llegó tarde el ",
@@ -3077,23 +3059,11 @@
     "fr": "Arrivée habituelle",
     "ar": "الوصول المعتاد"
   },
-  "This is the median calendar date among confirmed on-time and late arrivals. One arrival is enough to display a typical date. With an even number of arrivals, the earlier of the two middle dates is used; dates are compared in a common leap year, independent of the original year. Historical dates are based on UTC observation dates.": {
-    "es": "Es la fecha mediana entre llegadas confirmadas a tiempo y tardías. Basta una llegada. Con un número par se usa la primera de las dos fechas centrales; se comparan en un año bisiesto común, sin importar el año original. Las fechas históricas usan observaciones UTC.",
-    "de": "Dies ist das Mediandatum bestätigter rechtzeitiger und verspäteter Ankünfte. Eine Ankunft genügt. Bei gerader Anzahl wird das frühere der beiden mittleren Daten verwendet; der Vergleich erfolgt in einem gemeinsamen Schaltjahr unabhängig vom Originaljahr. Historische Daten beruhen auf UTC-Beobachtungen.",
-    "fr": "C’est la date médiane des arrivées confirmées à temps et tardives. Une arrivée suffit. Pour un nombre pair, la plus précoce des deux dates centrales est utilisée ; elles sont comparées dans une année bissextile commune, indépendamment de l’année d’origine. Les dates historiques utilisent les observations UTC.",
-    "ar": "هو وسيط التاريخ التقويمي للوصول المؤكد في الموعد أو بعده. يكفي وصول واحد لعرض تاريخ معتاد. عند وجود عدد زوجي يُستخدم الأسبق من التاريخين الأوسطين؛ وتُقارن التواريخ في سنة كبيسة مشتركة بصرف النظر عن سنة الرصد الأصلية. تستند التواريخ التاريخية إلى تواريخ الرصد بتوقيت UTC."
-  },
   "Arrival spread": {
     "es": "Dispersión de llegadas",
     "de": "Ankunftsstreuung",
     "fr": "Dispersion des arrivées",
     "ar": "تفاوت الوصول"
-  },
-  "Spread is the median absolute distance in days from the typical arrival date, not the full range between earliest and latest arrivals. It needs at least two arrival dates and can include half-days. An extreme outlier may have less influence than several moderately spread dates, so a bird with a wider overall range can still have a smaller spread score.": {
-    "es": "Es la mediana de la distancia absoluta en días respecto a la fecha habitual, no el intervalo total entre primera y última llegada. Requiere dos fechas como mínimo y puede incluir medios días. Un valor extremo puede influir menos que varias fechas moderadamente dispersas, por lo que un intervalo total mayor puede tener menor dispersión.",
-    "de": "Die Streuung ist die mediane absolute Abweichung in Tagen vom typischen Datum, nicht die gesamte Spannweite. Sie benötigt mindestens zwei Daten und kann halbe Tage enthalten. Ein extremer Ausreißer kann weniger Einfluss haben als mehrere mäßig verteilte Daten; eine größere Gesamtspanne kann daher eine kleinere Streuung ergeben.",
-    "fr": "C’est l’écart absolu médian en jours par rapport à la date habituelle, pas l’étendue entre première et dernière arrivée. Il faut au moins deux dates ; des demi-journées sont possibles. Un cas extrême peut peser moins que plusieurs dates modérément dispersées : une plus grande étendue peut donc avoir une dispersion plus faible.",
-    "ar": "التفاوت هو وسيط المسافة المطلقة بالأيام عن تاريخ الوصول المعتاد، وليس النطاق بين أبكر وصول وآخره. يتطلب تاريخي وصول على الأقل وقد يشمل أنصاف أيام. قد يكون لقيمة متطرفة أثر أقل من عدة تواريخ متفاوتة باعتدال؛ لذا قد يملك طائر ذو نطاق أوسع درجة تفاوت أصغر."
   },
   "Age and missing data": {
     "es": "Edad y datos ausentes",
@@ -3773,12 +3743,6 @@
     "fr": "Arrivée habituelle : ",
     "ar": "الوصول المعتاد: "
   },
-  " (median recorded date)": {
-    "es": " (fecha mediana registrada)",
-    "de": " (erfasstes Mediandatum)",
-    "fr": " (date médiane enregistrée)",
-    "ar": " (وسيط التاريخ المسجّل)"
-  },
   "Oldest source check: ": {
     "es": "Comprobación de fuente más antigua: ",
     "de": "Älteste Quellenprüfung: ",
@@ -4402,5 +4366,41 @@
     "es": "Fotógrafo no indicado",
     "fr": "Photographe non mentionné",
     "ar": "لم يُذكر اسم المصور"
+  },
+  "typical arrival · mean date": {
+    "es": "llegada habitual · fecha media",
+    "de": "typische Ankunft · Durchschnittsdatum",
+    "fr": "arrivée habituelle · date moyenne",
+    "ar": "الوصول المعتاد · متوسط التاريخ"
+  },
+  "Mean of confirmed arrival dates, including late arrivals, rounded to the nearest day.": {
+    "es": "Media de las fechas de llegada confirmadas, incluidas las tardías, redondeada al día más cercano.",
+    "de": "Durchschnitt bestätigter Ankunftsdaten einschließlich verspäteter Ankünfte, auf den nächsten Tag gerundet.",
+    "fr": "Moyenne des dates d’arrivée confirmées, y compris tardives, arrondie au jour le plus proche.",
+    "ar": "متوسط تواريخ الوصول المؤكدة، بما فيها المتأخرة، مقربًا إلى أقرب يوم."
+  },
+  " (mean recorded date)": {
+    "es": " (fecha media registrada)",
+    "de": " (durchschnittliches erfasstes Datum)",
+    "fr": " (date moyenne enregistrée)",
+    "ar": " (متوسط التاريخ المسجّل)"
+  },
+  "This is the mean calendar date among confirmed on-time and late arrivals, rounded to the nearest day (half-days round later). One arrival is enough. Dates are compared in a common leap year using UTC observation dates.": {
+    "es": "Es la fecha media de las llegadas confirmadas a tiempo y tardías, redondeada al día más cercano (los medios días al posterior). Basta una llegada. Las fechas UTC se comparan en un año bisiesto común.",
+    "de": "Dies ist das durchschnittliche Datum bestätigter rechtzeitiger und verspäteter Ankünfte, auf den nächsten Tag gerundet (halbe Tage zum späteren Tag). Eine Ankunft genügt. UTC-Daten werden in einem gemeinsamen Schaltjahr verglichen.",
+    "fr": "C’est la date moyenne des arrivées confirmées à temps et tardives, arrondie au jour le plus proche (les demi-journées vers le jour suivant). Une arrivée suffit. Les dates UTC sont comparées dans une année bissextile commune.",
+    "ar": "هذا متوسط تواريخ الوصول المؤكدة في الوقت المحدد والمتأخرة، مقربًا إلى أقرب يوم (نصف اليوم إلى اليوم التالي). يكفي وصول واحد. تقارن تواريخ UTC في سنة كبيسة مشتركة."
+  },
+  "Median absolute difference from the median arrival date, in days. Includes late arrivals. At least two confirmed arrivals are needed.": {
+    "es": "Diferencia absoluta mediana respecto a la fecha mediana de llegada, en días. Incluye llegadas tardías. Se necesitan al menos dos llegadas confirmadas.",
+    "de": "Mediane absolute Abweichung vom Median-Ankunftsdatum in Tagen. Einschließlich verspäteter Ankünfte. Mindestens zwei bestätigte Ankünfte sind nötig.",
+    "fr": "Écart absolu médian par rapport à la date médiane d’arrivée, en jours. Inclut les arrivées tardives. Au moins deux arrivées confirmées sont nécessaires.",
+    "ar": "وسيط الفرق المطلق عن تاريخ الوصول الوسيط بالأيام. يشمل الوصول المتأخر. يتطلب وصولين مؤكدين على الأقل."
+  },
+  "Spread is the median absolute distance in days from the median arrival date, not the full range between earliest and latest arrivals. It needs at least two arrival dates and can include half-days. An extreme outlier may have less influence than several moderately spread dates, so a bird with a wider overall range can still have a smaller spread score.": {
+    "es": "Es la mediana de la distancia absoluta en días respecto a la fecha mediana, no el intervalo total entre primera y última llegada. Requiere dos fechas como mínimo y puede incluir medios días. Un valor extremo puede influir menos que varias fechas moderadamente dispersas, por lo que un intervalo total mayor puede tener menor dispersión.",
+    "de": "Die Streuung ist die mediane absolute Abweichung in Tagen vom Mediandatum, nicht die gesamte Spannweite. Sie benötigt mindestens zwei Daten und kann halbe Tage enthalten. Ein extremer Ausreißer kann weniger Einfluss haben als mehrere mäßig verteilte Daten; eine größere Gesamtspanne kann daher eine kleinere Streuung ergeben.",
+    "fr": "C’est l’écart absolu médian en jours par rapport à la date médiane, pas l’étendue entre première et dernière arrivée. Il faut au moins deux dates ; des demi-journées sont possibles. Un cas extrême peut peser moins que plusieurs dates modérément dispersées : une plus grande étendue peut donc avoir une dispersion plus faible.",
+    "ar": "التفاوت هو وسيط المسافة المطلقة بالأيام عن تاريخ الوصول الوسيط، وليس النطاق بين أبكر وصول وآخره. يتطلب تاريخي وصول على الأقل وقد يشمل أنصاف أيام. قد يكون لقيمة متطرفة أثر أقل من عدة تواريخ متفاوتة باعتدال؛ لذا قد يملك طائر ذو نطاق أوسع درجة تفاوت أصغر."
   }
 }
