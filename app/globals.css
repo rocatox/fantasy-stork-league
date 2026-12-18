@@ -187,8 +187,12 @@ header nav{gap:8px;padding:7px;background:#202b4d;border:1px solid #202b4d;borde
  .timeline-compact{display:grid;grid-template-columns:auto auto minmax(160px,1fr) auto;align-items:center;gap:0 12px}
  .timeline-compact .playback-controls{display:contents}
  .timeline-compact .playback-controls>.primary{grid-column:1;grid-row:1;width:auto}
- .timeline-compact .playback-controls>label{grid-column:2;grid-row:1;margin:0}
- .timeline-compact .speed-label{display:none}
+ .timeline-compact .playback-speed{grid-column:2;grid-row:1}
+ .timeline-compact:has(.map-options){grid-template-columns:auto auto auto minmax(160px,1fr) auto}
+ .timeline-compact .playback-controls>.map-options{grid-column:3;grid-row:1;margin:0}
+ .timeline-compact .map-options span{display:none}
+ .timeline-compact:has(.map-options) :is(.timeline-dial,.timeline-dates){grid-column:4}
+ .timeline-compact:has(.map-options) .replay-date-actions{grid-column:5}
  .timeline-compact select{min-width:112px;max-width:140px}
  .timeline-compact .replay-date-actions{grid-column:4;grid-row:1;margin:0}
  .timeline-compact .playback-time{font-size:11px;white-space:normal}
@@ -326,12 +330,13 @@ html[data-theme=light] header nav button:hover{color:#202b4d}
 /* Migration explorer. Keep the profile adjacent to the map on phones. */
 .interactive-explorer>.profile-with-timeline{grid-column:1/-1;grid-row:2;margin:0;border-radius:0;border-inline:0}
 .interactive-explorer>.birdlist{grid-column:2;grid-row:1}
-.map-options{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.map-options{padding:5px 10px;font-size:12px;border-top:1px solid var(--line);line-height:1.35}
+.playback-controls button.playback-speed{min-width:60px;font-variant-numeric:tabular-nums;font-weight:700}
+label.map-options{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.migration-map>.map-options{padding:5px 10px;font-size:12px;border-top:1px solid var(--line);line-height:1.35}
+.migration-map>.map-options select{max-width:55%;flex:none;margin-inline-start:auto}
+:root[data-theme=dark] .migration-map>.map-options{background:#19223a;color:white}
 .map-options span{min-width:0;overflow-wrap:anywhere}
 .map-options select,.profile-disclosure{min-height:44px;padding:6px 10px;font-size:14px}
-.map-options select{max-width:55%;flex:none;margin-inline-start:auto}
-:root[data-theme=dark] .map-options{background:#19223a;color:white}
 .profile-disclosure,.fix-summary{display:none}
 @media(max-width:650px){
  .interactive-explorer .map.mercator-map:not([data-selected-bird=""]){height:clamp(240px,46dvh,410px)}
@@ -346,5 +351,6 @@ html[data-theme=light] header nav button:hover{color:#202b4d}
  .interactive-explorer .profile-timeline .timeline-dates{font-size:11px}
  .profile-disclosure{display:flex;align-items:center;justify-content:space-between;grid-area:disclosure;width:100%}
  .fix-summary{display:block;font-size:13px;margin-top:6px;line-height:1.4}
- .map-options select{font-size:16px}
+ .migration-map>.map-options select{font-size:16px}
+ .timeline-compact .playback-controls{grid-template-columns:minmax(0,1fr) 72px}
 }

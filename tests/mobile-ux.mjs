@@ -28,17 +28,8 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
    await inspect(`${width} ${theme} ${stage}`);
   }
   await page.goto('http://127.0.0.1:4197/?view=map');await page.locator('.birdrow').first().waitFor();
-  if(width===390&&theme==='light'){
-   assert.equal(await page.locator('.map-options').count(),0);
-   const layer=page.locator('.map-interaction-layer');
-   await page.locator('.bird-cluster').first().waitFor();
-   await page.getByRole('button',{name:'Reset view',exact:true}).waitFor({state:'hidden',timeout:5000});
-   const units=Number((await layer.getAttribute('data-camera')).split(' ')[2]);
-   await page.locator('.bird-cluster').first().tap();
-   await page.waitForFunction(before=>Number(document.querySelector('.map-interaction-layer').dataset.camera.split(' ')[2])<=before*.31,units,{timeout:5000});
-   assert.equal(await page.locator('dialog[open],.profile-with-timeline').count(),0);
-   await page.reload();await page.locator('.birdrow').first().waitFor();
-  }
+  const markers=page.locator('.map-interaction-layer [data-bird]');
+  assert.equal(await markers.count(),birds.length,'each stork has an individual marker');
   const map=page.locator('.map-interaction-layer');await map.scrollIntoViewIfNeeded();
   if(context.browser().browserType().name()==='chromium'){
    const cdp=await context.newCDPSession(page),r=await map.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2,before=await map.getAttribute('data-camera');
@@ -56,7 +47,7 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
   await panel.locator('.profile-disclosure').tap();
   assert.ok(await details.isVisible());
   await panel.locator('.profile-disclosure').tap();
-  assert.equal(await page.locator('.map-options span').innerText(),'Playback range');
+  assert.equal(await page.locator('.migration-map > .map-options span').innerText(),'Playback range');
   await page.getByRole('combobox',{name:'Playback range'}).selectOption('days7');
   await inspect(`${width} ${theme} profile`);
   await page.getByRole('button',{name:/Manage lists for/}).tap();await page.locator('.lists-dialog').waitFor();await page.locator('.list-create-disclosure summary').tap();await inspect(`${width} ${theme} lists`);await page.getByRole('button',{name:'Close lists',exact:true}).tap();
@@ -69,7 +60,17 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
   assert.equal(await range.inputValue(),await range.getAttribute('max'));
   await range.scrollIntoViewIfNeeded();const box=await range.boundingBox();await page.touchscreen.tap(box.x+box.width*.35,box.y+box.height/2);
   assert.ok(Number(await range.inputValue())<Number(await range.getAttribute('max')),'tap scrubber changes replay time');
-  await page.getByRole('combobox',{name:'Playback speed'}).selectOption('1');await page.getByRole('button',{name:'Play migration playback',exact:true}).tap();await page.getByRole('button',{name:'Pause migration playback',exact:true}).tap();
+  assert.ok(await markers.evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).opacity==='1')));
+  const speed=page.getByRole('button',{name:/Playback speed/});
+  assert.equal(await speed.innerText(),'7x');
+  for(const expected of ['30x','90x','1x','7x','30x','90x','1x']){
+   await speed.tap();
+   assert.equal(await speed.innerText(),expected);
+  }
+  await page.getByRole('button',{name:'Play migration playback',exact:true}).tap();
+  const pause=page.getByRole('button',{name:'Pause migration playback',exact:true});
+  assert.equal(await pause.locator('svg').count(),1);
+  await pause.tap();
   await page.getByRole('button',{name:'Follow bird',exact:true}).tap();assert.equal(await page.getByRole('button',{name:'Follow bird',exact:true}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button',{name:'Close bird profile',exact:true}).tap();assert.equal(await page.locator('.profile-inline').count(),0);
   await page.goto('http://127.0.0.1:4197/?view=settings');await page.locator('.account-privacy summary').tap();await page.getByText('Report a bug',{exact:true}).tap();await inspect(`${width} ${theme} expanded-settings`);
