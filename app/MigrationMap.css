@@ -35,7 +35,6 @@
  .playback-controls{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px 10px}
  .playback-controls>button{width:100%;min-width:0}
  .playback-controls label{min-width:0;display:block}
- .playback-controls .speed-label{display:none}
  .playback-controls select{width:100%;min-width:0;font-size:16px;padding:6px}
  .playback-time,.tracking-gap{grid-column:1/-1}
  .timeline-dial input::-webkit-slider-thumb{width:24px;height:24px}

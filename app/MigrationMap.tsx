@@ -7,7 +7,7 @@ import GeographyCanvas from './GeographyCanvas';
 import TrailCanvas from './TrailCanvas';
 import {birdName} from '../lib/bird-name.mjs';
 import {createPortal} from 'react-dom';
-import {clusterMarkers,playbackRanges} from '../lib/map-explorer.mjs';
+import {playbackRanges} from '../lib/map-explorer.mjs';
 import {nearbyMarkers} from '../lib/marker-hit.mjs';
 import {useEffect,useMemo,useRef,useState,useId,memo} from 'react';
 import countries from '../data/map.json';
@@ -79,8 +79,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const teamSegments=useMemo(()=>(leagueTracks||(trail?.id?[]:backgroundTracks)).map(t=>({...t,segments:t.segments||trailSegments(t.points)})),[leagueTracks,backgroundTracks,trail?.id,replay]);
  const fadingCursor=group?cursor:Infinity;
  const displayedBirds=useMemo(()=>group?leagueTracks!.flatMap(t=>{if(!t.points.length||cursor<Date.parse(t.points[0][2]))return [];const p=replayPosition(t.points,cursor);return p?[{...t.bird,longitude:p.longitude,latitude:p.latitude,replayGap:p.gap}]:[];}).concat(trail?.id?birds.filter(b=>b.id!==trail.id):[]):birds.filter(b=>!replay||b.id!==trail?.id),[group,leagueTracks,cursor,trail?.id,birds,replay]);
- const individualMarkers=useMemo(()=>displayedBirds.map(bird=>{const [x,y]=mercator([bird.longitude,bird.latitude]);return {bird,x,y};}),[displayedBirds]);
- const markers=useMemo(()=>externalTimeline&&!trail?.id?clusterMarkers(individualMarkers,camera.units*34):individualMarkers,[individualMarkers,externalTimeline,trail?.id,camera.units]);
+ const markers=useMemo(()=>displayedBirds.map(bird=>{const [x,y]=mercator([bird.longitude,bird.latitude]);return {bird,x,y};}),[displayedBirds]);
  const anyGap=group?displayedBirds.some(b=>b.replayGap):position?.gap;
  const segments=useMemo(()=>group?[]:prepared?.segments||trailSegments(points),[points,group,prepared]);
  const routeBounds=useMemo(()=>group?[...(!trail?.id?germany:[]),...leagueTracks!.flatMap(t=>t.bounds||t.points)]:prepared?.bounds||points,[leagueTracks,trail?.id,points,group,prepared]);
@@ -158,11 +157,6 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  },[prefs.reduced]);
  function startGesture(){const p=[...pointers.current.values()];gesture.current={camera:pendingPan.current||camera,center:p.length===2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2}:p[0],distance:p.length===2?Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y):0};}
  function chooseMarker(b:any){
-  if(b.members){
-   manualView.current=true;
-   animateCamera({x:b.x,y:b.y,units:Math.max(.00001,camera.units*.3)});
-   return;
-  }
   mapPriority.hold();
   onBird(birds.find(original=>original.id===b.id)||b);}
  function birdAt(clientX:number,clientY:number,radius=hitRadius){
@@ -172,7 +166,6 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  }
  function selectAt(x:number,y:number,radius=hitRadius){
   const choices=birdAt(x,y,radius);if(!choices.length)return;
-  if(choices[0].members){chooseMarker(choices[0]);return;}
   if(choices.length>1&&camera.units>.00001){
    const rect=svg.current!.getBoundingClientRect();setFollow(false);setPlaying(false);
    animateCamera({x:camera.x+(x-rect.left-size.w/2)*camera.units,y:camera.y+(y-rect.top-size.h/2)*camera.units,units:Math.max(.00001,camera.units*.3)});
@@ -201,38 +194,45 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const scaleLabel=scale?scaleFormat.format(scale.distance)+' '+scale.units:'';
  function step(delta:number){if(!points.length)return;const candidates=[first,last];for(const track of group?leagueTracks!:[{points}]){const p=track.points,i=observationIndex(p,cursor);if(i<0)continue;for(const j of [i-1,i,i+1])if(p[j])candidates.push(Date.parse(p[j][2]));}seek(delta<0?Math.max(first,...candidates.filter(t=>t<cursor)):Math.min(last,...candidates.filter(t=>t>cursor)));}
 
+ const speeds=[1,7,30,90];
+ const speedLabel=tr("Playback speed")+" · "+speed+"x";
+ const [wideTimeline,setWideTimeline]=useState(()=>window.matchMedia('(min-width:901px)').matches);
+ useEffect(()=>{
+  const media=window.matchMedia('(min-width:901px)');
+  const update=()=>setWideTimeline(media.matches);
+  media.addEventListener('change',update);
+  return()=>media.removeEventListener('change',update);
+ },[]);
+ const rangeControl=externalTimeline&&trail?.id&&ranges.length>0&&<label className="map-options">
+  <span>{tr("Playback range")}</span>
+  <select aria-label={tr("Playback range")} value={range?.id||''} onChange={e=>{setPlaying(false);setFollow(false);setWindowId(e.target.value);}}>
+    <option value="">{tr("Full history")}</option>
+    {ranges.map(r=><option key={r.id} value={r.id}>{r.kind==='days'?(r.value===7?tr("Last 7 days"):tr("Last 30 days")):r.value}</option>)}
+   </select>
+ </label>;
  const timeline=<>
  {!group&&trail?.replay&&!replay&&<div className="migration-timeline replay-load" role="status" aria-live="polite" aria-busy={!replayStatus||sourceMessage(replayStatus).startsWith('Loading')}>
  {(!replayStatus||sourceMessage(replayStatus).startsWith('Loading'))&&<span className="replay-spinner" aria-hidden="true"/>}
  <span>{storedMessage(replayStatus)||tr("Loading migration timeline…")}</span>
  {sourceMessage(replayStatus).startsWith('Could not')&&<button onClick={onRetry}>{tr("Retry timeline")}</button>}
  </div>}
- {replay&&<div className="migration-timeline timeline-compact"><div className="playback-controls"><button className="primary" onClick={togglePlay} disabled={points.length<2} aria-label={playing?tr("Pause migration playback"):tr("Play migration playback")}>{playing?tr("Ⅱ Pause"):tr("▶ Play")}</button><label><span className="speed-label">{tr("Playback speed")}</span><select aria-label={tr("Playback speed")} value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value="1">{tr("1 day/sec")}</option><option value="7">{tr("1 week/sec")}</option><option value="30">{tr("30 days/sec")}</option><option value="90">{tr("90 days/sec")}</option></select></label><div className="replay-date-actions"><time className="playback-time" dateTime={new Date(cursor).toISOString()}>{date(cursor)}</time></div>{anyGap&&<span className="tracking-gap">{tr("Tracking gap — holding position")}</span>}</div><div className="timeline-dial"><input dir="ltr" type="range" aria-label={tr("Migration timeline")} aria-valuetext={tr("Timeline ")+date(cursor)+(anyGap?tr(". Tracking gap."):'')} min={first} max={Math.max(first+1,last)} step="1" value={cursor} disabled={points.length<2} onChange={e=>seek(Number(e.target.value))} onPointerDown={()=>setPlaying(false)} onKeyDown={e=>{setPlaying(false);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}}}/></div><div className="timeline-dates"><span>{new Date(first).toISOString().slice(0,10)}</span><span>{new Date(last).toISOString().slice(0,10)}</span></div></div>}
+ {replay&&<div className="migration-timeline timeline-compact"><div className="playback-controls"><button className="primary" onClick={togglePlay} disabled={points.length<2} aria-label={playing?tr("Pause migration playback"):tr("Play migration playback")}>{playing?<span><svg aria-hidden="true" width="10" height="12" viewBox="0 0 10 12" fill="currentColor" style={{verticalAlign:"-1px"}}><path d="M0 0h3.5v12H0zM6.5 0H10v12H6.5z"/></svg> {tr("Pause")}</span>:tr("▶ Play")}</button>
+ <button type="button" className="playback-speed" aria-label={speedLabel} title={speedLabel} onClick={()=>setSpeed(current=>speeds[(speeds.indexOf(current)+1)%speeds.length])}><bdi dir="ltr">{speed}x</bdi></button>
+ {wideTimeline&&rangeControl}
+ <div className="replay-date-actions"><time className="playback-time" dateTime={new Date(cursor).toISOString()}>{date(cursor)}</time></div>{anyGap&&<span className="tracking-gap">{tr("Tracking gap — holding position")}</span>}</div><div className="timeline-dial"><input dir="ltr" type="range" aria-label={tr("Migration timeline")} aria-valuetext={tr("Timeline ")+date(cursor)+(anyGap?tr(". Tracking gap."):'')} min={first} max={Math.max(first+1,last)} step="1" value={cursor} disabled={points.length<2} onChange={e=>seek(Number(e.target.value))} onPointerDown={()=>setPlaying(false)} onKeyDown={e=>{setPlaying(false);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}}}/></div><div className="timeline-dates"><span>{new Date(first).toISOString().slice(0,10)}</span><span>{new Date(last).toISOString().slice(0,10)}</span></div></div>}
  </>;
  return <section className={'migration-map'+((group||trail?.replay)&&!externalTimeline?' has-replay':'')} aria-label={tr("Interactive migration map")}>
  <div ref={host} className="map mercator-map" data-background-trails={teamSegments.filter(t=>t.points.length>1).length} data-selected-bird={trail?.id||''}><GeographyCanvas camera={camera} size={size} dark={prefs.dark}/><TrailCanvas camera={camera} size={size} segments={segments} prepared={prepared} points={points} index={index} replay={!group&&replay} position={position} tracks={teamSegments} cursor={fadingCursor} color={color}/><svg className="map-interaction-layer" ref={svg} viewBox={box} data-camera={[camera.x,camera.y,camera.units].join(' ')} aria-label={tr("Migration map. Drag to pan; scroll or pinch to zoom. Use arrow keys to pan and plus or minus to zoom.")} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={e=>{if(e.target!==e.currentTarget)return;const shifts:any={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]};if(shifts[e.key]){manualView.current=true;mapPriority.hold();e.preventDefault();stopZoom();setFollow(false);setPlaying(false);const [x,y]=shifts[e.key];setCamera(c=>({...c,x:c.x+x*c.units,y:c.y+y*c.units}));}else if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.7);}else if(e.key==='-'){e.preventDefault();zoom(1.4);}}}>
  <text x={screenX(mercator([10.5,53.8])[0])} y={screenY(mercator([10.5,53.8])[1])} textAnchor="middle" fontSize={10} fill={prefs.dark?'#e3c771':'#202b4d'} fontWeight="bold">{tr("GERMANY · FINISH")}</text>
 
  {markers.map(({bird:b,x:worldX,y:worldY})=>{const x=screenX(worldX),y=screenY(worldY);
- if(b.members)return <g key={b.id} data-bird={b.id} className="bird-cluster" role="button" tabIndex={0} aria-label={tr("Zoom in")+" · "+b.members.length+' '+tr("birds")}
-  onClick={e=>{if(e.detail===0||(!didDrag.current&&!suppressClick.current))chooseMarker(b);}}
-  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseMarker(b);}}}>
-  <circle cx={x} cy={y} r={16} stroke="#f4d681" strokeWidth="2" fill="#202b4d"/>
-  <text x={x} y={y+4} textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">{b.members.length}</text>
- </g>;
- return <g opacity={externalTimeline&&trail?.id&&trail.id!==b.id ? 0.45 : 1} data-bird={b.id} key={b.id} role="button" tabIndex={0} aria-label={tr("View ")+birdName(b)} onClick={e=>{if(!didDrag.current&&!suppressClick.current){if(e.detail===0)chooseMarker(b);else selectAt(e.clientX,e.clientY);}}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseMarker(b);}}}><title>{birdName(b)}</title><circle className="bird-hit-target" cx={x} cy={y} r={hitRadius} fill="transparent"/>{b.id===trail?.id?<SelectedMarker bird={b} x={x} y={y}/>:(<circle cx={x} cy={y} r={markerRadius} fill={color(b)} stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}</g>;})}
+ return <g data-bird={b.id} key={b.id} role="button" tabIndex={0} aria-label={tr("View ")+birdName(b)} onClick={e=>{if(!didDrag.current&&!suppressClick.current){if(e.detail===0)chooseMarker(b);else selectAt(e.clientX,e.clientY);}}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseMarker(b);}}}><title>{birdName(b)}</title><circle className="bird-hit-target" cx={x} cy={y} r={hitRadius} fill="transparent"/>{b.id===trail?.id?<SelectedMarker bird={b} x={x} y={y}/>:(<circle cx={x} cy={y} r={markerRadius} fill={color(b)} stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}</g>;})}
  {!group&&replay&&point&&<g aria-label={birdName(trail)+(position?.estimated?tr(" estimated location: "):tr(" recorded location: "))+date(position?.estimated?time:point[2])}><SelectedMarker bird={trail} x={screenX(position!.xy[0])} y={screenY(position!.xy[1])}/><title>{birdName(trail)} · {position?.estimated?tr("Estimated position · "):''}{date(position?.estimated?time:point[2])}</title></g>}
  </svg>{scale&&<div className="map-distance-scale" style={{width:scale.pixels}} title={tr("Approximate ground distance at the scale bar's latitude")} aria-label={tr("Map scale: ")+scaleLabel}><span>{scaleLabel}</span><i aria-hidden="true"/></div>}<div className="maptools"><button aria-label={tr("Zoom in")} onClick={()=>zoom(.7)}>+</button><button aria-label={tr("Zoom out")} onClick={()=>zoom(1.4)}>−</button>{(trail?.id||!atResetView)&&<button onClick={reset}>{trail?.id?tr("Fit route"):tr("Reset view")}</button>}{trail?.id&&<button type="button" className="follow-bird" aria-pressed={follow} disabled={!trail?.id||!selectedPoints.length} onClick={()=>{mapPriority.hold(2200);setFollow(v=>!v);}}>{tr("Follow bird")}</button>}</div>
  {group&&(leagueLoading||leagueFailed||!points.length)&&<div className="map-trail-status" role="status">{leagueLoading?tr("Loading flock trails…"):leagueFailed?tr("Some trails could not load."):tr("No observations in this window.")}{leagueFailed&&<button onClick={onRetry}>{tr("Retry trails")}</button>}</div>}
  {!group&&!trail?.id&&backgroundStatus&&<div className="map-trail-status" role="status">{backgroundStatus}{backgroundFailed&&<button onClick={onRetryBackground}>{tr("Retry trails")}</button>}</div>}
  </div>
- {externalTimeline&&trail?.id&&ranges.length>0&&<label className="map-options">
-  <span>{tr("Playback range")}</span>
-  <select value={range?.id||''} onChange={e=>{setPlaying(false);setFollow(false);setWindowId(e.target.value);}}>
-    <option value="">{tr("Full history")}</option>
-    {ranges.map(r=><option key={r.id} value={r.id}>{r.kind==='days'?(r.value===7?tr("Last 7 days"):tr("Last 30 days")):r.kind==='season'?tr("Race season")+' '+r.value:r.value}</option>)}
-   </select>
- </label>}
+ {!wideTimeline&&rangeControl}
  {externalTimeline?(timelineTarget?createPortal(timeline,timelineTarget):null):timeline}
  </section>;
 }

@@ -1481,11 +1481,11 @@
     "fr": "Lire la migration",
     "ar": "تشغيل الهجرة"
   },
-  "Ⅱ Pause": {
-    "es": "Ⅱ Pausa",
-    "de": "Ⅱ Pause",
-    "fr": "Ⅱ Pause",
-    "ar": "Ⅱ إيقاف مؤقت"
+  "Pause": {
+    "es": "Pausa",
+    "de": "Pause",
+    "fr": "Pause",
+    "ar": "إيقاف مؤقت"
   },
   "▶ Play": {
     "es": "▶ Reproducir",
