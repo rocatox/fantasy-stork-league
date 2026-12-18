@@ -342,7 +342,7 @@ html[data-theme=light] header nav button:hover{color:#202b4d}
  .interactive-explorer .profile-name-row{margin-inline-end:44px}
  .interactive-explorer .profile-timeline .playback-controls{margin:0;padding:0;border:0}
  .interactive-explorer .profile-timeline .timeline-dial{margin:0}
- .interactive-explorer .profile-timeline .playback-time{block-size:auto;min-height:22px;font-size:12px;inline-size:auto}
+ .interactive-explorer .profile-timeline .playback-time{font-size:12px;inline-size:100%}
  .interactive-explorer .profile-timeline .timeline-dates{font-size:11px}
  .profile-disclosure{display:flex;align-items:center;justify-content:space-between;grid-area:disclosure;width:100%}
  .fix-summary{display:block;font-size:13px;margin-top:6px;line-height:1.4}
