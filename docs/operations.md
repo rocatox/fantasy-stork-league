@@ -33,6 +33,12 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 - The dispatcher checks active runs, uses a lease and 30-minute cooldown, and allows at most three attempts per slot. A successful GitHub dispatch response only means accepted, not imported.
 - Imports are hourly during racing and every six hours otherwise, in Eastern-time slots. Discovery is daily within approved studies. Slot checks may skip sources already imported by another trigger.
 
+### Deferred migration statistics
+
+When another process holds a bird’s history lease, the statistics runner logs `statistics-lock-deferred` and continues with the next bird. The next statistics pass retries automatically. A conflict at least 20 minutes after the first deferral fails the workflow with `STATISTICS_LOCK_PERSISTENT`, even if the lease changed owners. Other unexpected claim or write failures still fail the workflow.
+
+The operational monitor warns after 90 minutes without a successful statistics publication for a deferred bird. Email follows two consecutive abnormal checks. Look for the bird ID in the sync logs and confirm a later `statistics-complete` with `rankingPublished: true`. Leave active leases in place.
+
 ## Read-only health checks
 
 1. `/api/health`: inspect `ok`, configuration booleans, `timer.lastCheckedAt`, `timer.status`, `timer.lastAcceptedAt`, notification processor status/queue depth and email processor state. These show different stages; none alone proves all imports succeeded.

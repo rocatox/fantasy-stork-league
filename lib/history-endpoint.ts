@@ -12,6 +12,7 @@ import {keepBird} from './bird-lifecycle.mjs';
 
 
 export {GET} from './history-read';
+const leaseMs=20*60000;
 
 export async function POST(req:Request){
  const secret=(env as any).SYNC_SECRET;
@@ -50,10 +51,22 @@ export async function POST(req:Request){
   if(!prior&&!(await getBirds()).some(b=>b.id===birdId&&archiveCandidate(b,now)))return json({error:'Bird does not qualify for its first research backfill'},400);
   const lease=input.lease||crypto.randomUUID(),id='history-lock:'+birdId;
   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.expiresAt')<?").bind(id,now).run();
-  const result=await db.prepare('INSERT OR IGNORE INTO sync_state(id,payload) VALUES(?,?)').bind(id,JSON.stringify({lease,expiresAt:now+20*60000})).run();
+  const result=await db.prepare('INSERT OR IGNORE INTO sync_state(id,payload) VALUES(?,?)').bind(id,JSON.stringify({lease,expiresAt:now+leaseMs})).run();
   if(!result.meta.changes){
    const existing=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(id).first();
-   if(!existing||JSON.parse(existing.payload).lease!==lease)return json({error:'History is already running'},409);
+   if(!existing)return json({error:'History is already running'},409);
+   const owner=JSON.parse(existing.payload);
+   if(owner.lease!==lease){
+    const error='History is already running';
+    if(input.purpose!=='statistics'||!owner.lease||!Number.isFinite(owner.expiresAt)||owner.expiresAt<=now||owner.expiresAt>now+leaseMs)return json({error},409);
+    // Preserve the first conflict across workflow runs and lock renewals.
+    const key='statistics-blocked:'+birdId;
+    await db.prepare("INSERT OR IGNORE INTO sync_state(id,payload) SELECT ?,? WHERE EXISTS (SELECT 1 FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?)").bind(key,JSON.stringify({since:now}),id,owner.lease).run();
+    const marker=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(key).first();
+    const since=marker&&JSON.parse(marker.payload).since;
+    const temporary=Number.isFinite(since)&&since<=now&&now-since<leaseMs;
+    return json({error,code:temporary?'STATISTICS_LOCK_BUSY':'STATISTICS_LOCK_PERSISTENT'},409);
+   }
   }
   if(!prior)await db.prepare('INSERT OR IGNORE INTO history_state(bird_id,payload) VALUES(?,?)').bind(birdId,JSON.stringify({version:1,complete:false,queuedAt:new Date(now).toISOString()})).run();
   const existing=[{results:await historyRows(birdId,'summary')}];
@@ -62,10 +75,16 @@ export async function POST(req:Request){
   return json({lease,state:prior?JSON.parse(prior.payload):null,months:Object.keys(summaries),summaries,legacyMonths:legacy.results.map((r:any)=>r.month)});
  }
  const lockId='history-lock:'+birdId;
- const lock=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(lockId).first();
+ const lock=input.action==='rankings'
+  ?await db.prepare('SELECT payload, EXISTS(SELECT 1 FROM sync_state WHERE id=?) blocked FROM sync_state WHERE id=?').bind('statistics-blocked:'+birdId,lockId).first()
+  :await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(lockId).first();
  const owner=lock?JSON.parse(lock.payload):null;
  if(!owner||owner.lease!==input.lease||owner.expiresAt<now)return json({error:'Invalid history lease'},409);
- if(input.action==='rankings'){return json({ranking:await rebuildRanking(birdId,input.lease)});}
+ if(input.action==='rankings'){
+  const ranking=await rebuildRanking(birdId,input.lease);
+  if(lock.blocked)await db.prepare('DELETE FROM sync_state WHERE id=?').bind('statistics-blocked:'+birdId).run();
+  return json({ranking});
+ }
  if(input.action==='migrationSummary'){
   if(!/^\d{4}-\d{2}$/.test(input.month)||input.migration?.version!==MIGRATION_STATS_VERSION||!Number.isInteger(input.migration.valid)||input.migration.valid<0)return json({error:'Invalid migration summary'},400);
   const {store,row}=await archiveRow(birdId,input.month,true);
@@ -73,7 +92,7 @@ export async function POST(req:Request){
   await invalidateRanking(birdId);
   const summary={...JSON.parse(row.summary),migration:input.migration};
   await store.prepare('UPDATE history_chunks SET summary=? WHERE bird_id=? AND month=? AND summary=?').bind(JSON.stringify(summary),birdId,input.month,row.summary).run();
-  await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+20*60000}),lockId).run();
+  await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+leaseMs}),lockId).run();
   return json({stored:true});
  }
  if(input.action==='pruneLegacy'){
@@ -107,7 +126,7 @@ export async function POST(req:Request){
   if(!/^\d{4}-\d{2}$/.test(input.month)||!Number.isInteger(input.part)||input.part<0||input.part>999||typeof input.data!=='string'||input.data.length>500000)return json({error:'Invalid archive part'},400);
   const archive=await archiveWriteStore(birdId,input.month,input.lease);await checkArchiveHeadroom(archive);
   await archive.prepare('INSERT INTO history_parts(bird_id,month,generation,part,data) VALUES(?,?,?,?,?) ON CONFLICT(bird_id,month,generation,part) DO UPDATE SET data=excluded.data').bind(birdId,input.month,input.lease,input.part,storageData(input.data,input.binary===true)).run();
-  await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+20*60000}),lockId).run();return json({stored:true});
+  await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+leaseMs}),lockId).run();return json({stored:true});
  }
  if(input.action==='chunk'||input.action==='chunks'){
   const chunks=input.action==='chunk'?[input]:input.chunks;
@@ -132,7 +151,7 @@ export async function POST(req:Request){
   for(const [archive,writes] of groups)await archive.batch(writes);
   // Recheck spring evidence only when relevant; later updates also invalidate late-arrival evidence.
   for(const store of archiveStores())for(const chunk of chunks)await store.prepare("UPDATE history_chunks SET summary=json_remove(summary,'$.migration') WHERE bird_id=? AND (substr(month,1,4)=substr(?,1,4) AND (substr(month,6,2)>='07' OR substr(?,6,2)<='07') OR (substr(?,6,2)='01' AND month=strftime('%Y-%m',?,'-1 month')) OR (substr(?,6,2)='12' AND substr(month,6,2)<='06' AND substr(month,1,4)=strftime('%Y',?,'+1 month')))").bind(birdId,chunk.month,chunk.month,chunk.month,chunk.month+'-01',chunk.month,chunk.month+'-01').run();
-  await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+20*60000}),lockId).run();return json({stored:true});
+  await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+leaseMs}),lockId).run();return json({stored:true});
  }
  if(input.action==='complete'){
   if(!Number.isFinite(Date.parse(input.startedAt))||Date.parse(input.startedAt)>now)return json({error:'Invalid cursor'},400);
