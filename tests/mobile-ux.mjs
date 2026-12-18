@@ -28,6 +28,17 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
    await inspect(`${width} ${theme} ${stage}`);
   }
   await page.goto('http://127.0.0.1:4197/?view=map');await page.locator('.birdrow').first().waitFor();
+  if(width===390&&theme==='light'){
+   assert.equal(await page.locator('.map-options').count(),0);
+   const layer=page.locator('.map-interaction-layer');
+   await page.locator('.bird-cluster').first().waitFor();
+   await page.getByRole('button',{name:'Reset view',exact:true}).waitFor({state:'hidden',timeout:5000});
+   const units=Number((await layer.getAttribute('data-camera')).split(' ')[2]);
+   await page.locator('.bird-cluster').first().tap();
+   await page.waitForFunction(before=>Number(document.querySelector('.map-interaction-layer').dataset.camera.split(' ')[2])<=before*.31,units,{timeout:5000});
+   assert.equal(await page.locator('dialog[open],.profile-with-timeline').count(),0);
+   await page.reload();await page.locator('.birdrow').first().waitFor();
+  }
   const map=page.locator('.map-interaction-layer');await map.scrollIntoViewIfNeeded();
   if(context.browser().browserType().name()==='chromium'){
    const cdp=await context.newCDPSession(page),r=await map.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2,before=await map.getAttribute('data-camera');
@@ -38,9 +49,25 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
   }
   await page.getByRole('button',{name:'Zoom out',exact:true}).tap();
   await page.locator('.birdrow').first().tap();await page.locator('.profile-timeline input[type=range]').waitFor();
+  const panel=page.locator('.profile-with-timeline'),details=panel.locator('.spring-scouting');
+  assert.equal(await details.isVisible(),false);
+  assert.ok((await panel.locator('.timeline-dial').boundingBox()).width>width*.7);
+  assert.ok((await panel.boundingBox()).y<(await page.locator('.birdlist').boundingBox()).y);
+  await panel.locator('.profile-disclosure').tap();
+  assert.ok(await details.isVisible());
+  await panel.locator('.profile-disclosure').tap();
+  assert.equal(await page.locator('.map-options span').innerText(),'Playback range');
+  await page.getByRole('combobox',{name:'Playback range'}).selectOption('days7');
   await inspect(`${width} ${theme} profile`);
   await page.getByRole('button',{name:/Manage lists for/}).tap();await page.locator('.lists-dialog').waitFor();await page.locator('.list-create-disclosure summary').tap();await inspect(`${width} ${theme} lists`);await page.getByRole('button',{name:'Close lists',exact:true}).tap();
-  const range=page.locator('.profile-timeline input[type=range]');await range.scrollIntoViewIfNeeded();const box=await range.boundingBox();await page.touchscreen.tap(box.x+box.width*.35,box.y+box.height/2);
+  const range=page.locator('.profile-timeline input[type=range]');
+  assert.equal(await panel.locator('.timeline-dial button').count(),0);
+  assert.ok((await range.boundingBox()).width>width*.7);
+  await range.press('ArrowLeft');
+  assert.equal(await range.inputValue(),await range.getAttribute('min'));
+  await range.press('ArrowRight');
+  assert.equal(await range.inputValue(),await range.getAttribute('max'));
+  await range.scrollIntoViewIfNeeded();const box=await range.boundingBox();await page.touchscreen.tap(box.x+box.width*.35,box.y+box.height/2);
   assert.ok(Number(await range.inputValue())<Number(await range.getAttribute('max')),'tap scrubber changes replay time');
   await page.getByRole('combobox',{name:'Playback speed'}).selectOption('1');await page.getByRole('button',{name:'Play migration playback',exact:true}).tap();await page.getByRole('button',{name:'Pause migration playback',exact:true}).tap();
   await page.getByRole('button',{name:'Follow bird',exact:true}).tap();assert.equal(await page.getByRole('button',{name:'Follow bird',exact:true}).getAttribute('aria-pressed'),'true');
