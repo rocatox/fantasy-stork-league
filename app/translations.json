@@ -1313,6 +1313,12 @@
     "fr": "Cigognes disponibles",
     "ar": "اللقالق المتاحة"
   },
+  "Select a stork above to enable drafting.": {
+    "es": "Selecciona una cigüeña arriba para poder ficharla.",
+    "de": "Wähle oben einen Storch aus, um ihn zu draften.",
+    "fr": "Sélectionnez une cigogne ci-dessus pour pouvoir la recruter.",
+    "ar": "اختر لقلقًا من الأعلى لتتمكن من ضمه إلى فريقك."
+  },
   "Draft this stork": {
     "es": "Seleccionar esta cigüeña",
     "de": "Diesen Storch auswählen",
@@ -3556,6 +3562,12 @@
     "de": "Klicken oder Alle als gelesen markieren entfernt Meldungen aus dem ungelesenen Eingang. Gelesene anzeigen und Ältere laden zeigen jeweils zehn gespeicherte Meldungen. Aufbewahrung: höchstens 90 Tage oder 200 Ereignisse pro Konto, je nachdem, was zuerst erreicht wird. E-Mail ist optional und kann durch Versandgrenzen verzögert werden; Abschalten deaktiviert keine In-App-Meldungen. Push-Mitteilungen sind nicht aktiviert.",
     "fr": "Cliquer une notification ou Tout marquer comme lu la retire des non lues. Afficher les notifications lues et Charger les précédentes montrent dix messages conservés à la fois. Conservation : 90 jours ou 200 événements par compte, selon la première limite atteinte. L’e-mail est facultatif et peut être retardé par les limites d’envoi ; le désactiver n’arrête pas les notifications dans l’application. Les notifications push ne sont pas activées.",
     "ar": "يزيل النقر على إشعار أو «وضع علامة مقروء على الكل» الإشعار من الوارد الافتراضي. تعرض «عرض المقروءة» و«تحميل الأقدم» الرسائل المحتفظ بها عشرًا كل مرة. الاحتفاظ حتى 90 يومًا و200 حدث لكل حساب، أي الحدين أسبق. البريد اختياري وقد يتأخر بسبب حدود الإرسال؛ إيقافه لا يعطّل إشعارات التطبيق. الإشعارات الفورية غير مفعّلة."
+  },
+  "1 year of recorded movement to scout": {
+    "es": "1 año de movimientos registrados para explorar",
+    "de": "1 Jahr mit aufgezeichneten Bewegungen",
+    "fr": "1 an de déplacements enregistrés à explorer",
+    "ar": "سنة واحدة من الحركات المسجلة للاستكشاف"
   },
   "{0} years of recorded movement to scout": {
     "es": "{0} años de movimientos registrados para explorar",

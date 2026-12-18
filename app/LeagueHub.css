@@ -178,3 +178,16 @@ html[data-theme=dark] .league-hub .bird-select-menu [aria-selected=true]{backgro
 .invite-code-row{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.league-hub .invite-code{width:160px;font-size:24px;letter-spacing:.18em;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}.invite-code-row button{margin:0}
 
 .league-hub .invite-code{height:44px;min-height:44px;padding:4px 10px;font-size:24px}.league-hub .invite-copy{width:44px;height:44px;min-height:44px;padding:10px;display:grid;place-items:center;background:transparent;border-color:transparent;color:var(--muted)}.invite-copy svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.league-hub .invite-copy:hover{color:var(--gold);background:transparent}
+
+.league-meta, .league-chip span, .league-chip small, .draft-turn-heading > span,
+.draft-bird small {font-size: 12px; line-height: 1.4}
+@media (max-width:650px) {
+  .league-panel .league-title h3 {font-size: 23px; letter-spacing: -.4px}
+  .league-panel {padding: 12px}
+  .league-meta {padding-bottom: 8px}
+}
+
+@media (max-width:370px) {
+  .league-hub :is(.undrafted-bank,.draft-turn) .draft-filters.draft-filters {grid-template-columns: minmax(0,1fr) 44px}
+  .league-hub .draft-filters > .sort-filter-trigger {grid-column: 1 / -1}
+}

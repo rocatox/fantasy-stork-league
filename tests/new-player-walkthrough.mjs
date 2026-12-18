@@ -49,11 +49,11 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  league.status='draft';league.members=[league.members[1],league.members[0]];
  items=[{id:'turn-1',title:'Your turn to draft',body:'Choose a stork for your first flock.',leagueName:league.name,leagueId:league.id,createdAt:now,read:false,active:true,actionable:true}];
  // Simulate the host starting the draft while the new player is on another tab.
- await page.getByRole('button',{name:'How to play',exact:true}).click();await page.getByRole('button',{name:'Notifications',exact:true}).click();await page.getByRole('button',{name:/Your turn to draft/}).click();
+ await page.getByRole('button',{name:'How to play',exact:true}).click();await page.getByRole('button',{name:/^Notifications(?:, \d+ unread)?$/}).click();await page.getByRole('button',{name:/Your turn to draft/}).click();
  // The regular league refresh picks up the host change; no player write is needed.
  await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));});
  await page.getByRole('heading',{name:'You’re on the clock.',exact:true}).waitFor();
- const draft=page.getByRole('button',{name:'Draft this stork',exact:true});assert.ok(await draft.isDisabled());await page.getByRole('searchbox',{name:'Search draftable storks'}).fill('Éloïse');await page.locator('.draft-bird').first().click();assert.ok(await draft.isEnabled());await layout('draft');await draft.click();
+ const draft=page.getByRole('button',{name:'Draft this stork',exact:true});assert.ok(await draft.isDisabled());await page.getByRole('searchbox',{name:'Search draftable storks'}).fill('  eloise  ');assert.equal(await page.locator('.draft-bird').count(),1);assert.match(await page.locator('.draft-bird').innerText(),/Éloïse/);await page.locator('.draft-bird').first().click();assert.ok(await draft.isEnabled());await layout('draft');await draft.click();
  await page.getByRole('button',{name:'Waiting for your turn',exact:true}).waitFor();assert.equal(pickAttempts,1);assert.equal(league.picks.length,1);await layout('picked');
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('checkbox',{name:'Draft & league stages — In-app',exact:true}).waitFor();
  for(const box of await page.getByRole('checkbox',{name:/— In-app$/}).all())assert.ok(await box.isChecked());for(const box of await page.getByRole('checkbox',{name:/— Email$/}).all())assert.equal(await box.isChecked(),false);await layout('settings');

@@ -266,3 +266,59 @@ html[data-theme=light] header nav button:hover{color:#202b4d}
 
 /* Readable touch form fields also avoid iOS focus zoom on small text. */
 @media(max-width:900px){html .toolbar input:not([type=checkbox]),html .settings-page :is(input:not([type=checkbox]),select,textarea),html .lists-dialog input,html .bird-select-menu input,html .migration-timeline select{font-size:16px}}
+
+/* Keep supporting information readable alongside the primary statistics. */
+.listhead span, .birdrow small, .toolbar .deadline-time, .deadline-time,
+.profile .history-coverage, .profile .migration-highlights > div > span,
+.notification-title-row time, .profile .profile-data-list dt {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.toolbar .deadline-label {font-size: 11px}
+.listhead {font-size: 11px; letter-spacing: 1px}
+
+@media (max-width:650px) {
+  header {padding-block: 6px 8px; row-gap: 5px}
+  header > nav {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 4px;
+    padding: 0;
+    border: 0;
+  }
+  header nav button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 5px 2px;
+    font-size: 12px;
+    line-height: 1.25;
+    letter-spacing: 0;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  main {padding-top: 10px}
+  main > .season-deadline, .toolbar.toolbar > .season-deadline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 1px 8px;
+    margin: 0;
+    padding-block: 2px;
+    padding-inline: 9px 0;
+    text-align: start;
+  }
+  .season-deadline .deadline-label {flex-basis: 100%; line-height: 1.35; letter-spacing: .4px; font-size: 11px}
+  .season-deadline strong {font-size: 16px}
+  .season-deadline .deadline-time {line-height: 1.35}
+  .toolbar .scouting-filters .check {font-size: 13px}
+  .toolbar.toolbar {margin: 0 0 8px; gap: 8px}
+  .listhead {padding-block: 14px}
+}
+
+/* Keep longer navigation words intact at narrow translated breakpoints. */
+@media (max-width:490px) {
+  header:lang(de) > nav {grid-template-columns: repeat(2,minmax(0,1fr))}
+}
+@media (max-width:370px) {
+  header:is(:lang(es),:lang(fr)) > nav {grid-template-columns: repeat(2,minmax(0,1fr))}
+}
