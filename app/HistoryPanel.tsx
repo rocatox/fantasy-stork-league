@@ -10,7 +10,7 @@ export default function HistoryPanel({bird,onHistory,defer=false,suppliedInfo,un
   fetchWithTimeout('/api/history?bird='+encodeURIComponent(bird.id)).then(async r=>{if(!r.ok)throw Error(tr("History is temporarily unavailable."));return r.json();}).then((d:any)=>{if(active){setInfo(d);onHistory?.({id:bird.id,first:d.first});}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};
  },[bird.id,ready,suppliedInfo,retry]);
  return <section ref={panelRef} className={"spring-scouting"+(defer?" stable-scout-history":"")} aria-label={tr("Migration history")}><h3>{tr("Spring migration record")}</h3>{error&&<p role="alert">{storedMessage(error)} <button type="button" onClick={()=>setRetry(v=>v+1)}>{tr("Retry history")}</button></p>}{!info&&!error&&<p>{tr("Fetching the scouting tape…")}</p>}{info&&<>
-  <p className="history-coverage">{unavailable?tr("Statistics are unavailable."):info.records?tr("{0} years of recorded movement to scout",[info.years.length]):tr("Historical import pending.")}</p>
+  <p className="history-coverage">{unavailable?tr("Statistics are unavailable."):info.records?tr(info.years.length===1?"1 year of recorded movement to scout":"{0} years of recorded movement to scout",[info.years.length]):tr("Historical import pending.")}</p>
   <div className="history-status-notes">{info.records>0&&!info.state?.complete&&<p>{tr("Backfill in progress; coverage is incomplete.")}</p>}{info.migration?.pendingYears>0&&<p role="status">{tr("Analyzing")} {info.migration.pendingYears} {tr("historical seasons…")}</p>}</div>
 
  {info.migration&&<div className="migration-record">

@@ -31,3 +31,21 @@
 .list-filter-menu .filter-option-label{display:flex;align-items:center;gap:6px;min-width:0;flex:1}.filter-option-label>span{min-width:0;overflow-wrap:anywhere}.filter-option-count{flex-shrink:0;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--muted)}
 
 .lists-existing-row:last-child{border-bottom:0}
+
+/* Long translated labels must remain readable even inside a narrow league panel. */
+@media (max-width:650px) {
+  .toolbar.toolbar > .search-controls {row-gap: 5px}
+  .league-hub .draft-filters.draft-filters > .list-filter-trigger,
+  .toolbar.toolbar .search-controls > .list-filter-trigger {
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .list-filter-trigger > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+}

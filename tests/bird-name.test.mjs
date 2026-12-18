@@ -84,3 +84,12 @@ test('identical missing tags and literal alias collisions still produce unique n
  assert.equal(new Set(result.map(b=>birdName(b).toLowerCase())).size,raw.length);
  assert.deepEqual(assignDisplayNames([...raw].reverse()).reverse(),result);
 });
+
+test('bird search folds accents, case and spaces without changing bird identity',()=>{
+ const bird={id:'test',displayName:'Éloïse-Anne',name:'Zürich  3',country:'España',ringId:'ABC123'};
+ for(const query of ['  eloise-ANNE ', 'E\u0301loi\u0308se', ' zurich 3 ', 'ESPANA', ' ABC123 ', '   ']){
+  assert.equal(explorerBirds([bird],{only:false,query})[0],bird);
+ }
+ assert.deepEqual(explorerBirds([{id:'b',name:'Bob'}],{only:false,query:'undefined'}),[]);
+ assert.equal(bird.displayName,'Éloïse-Anne');
+});

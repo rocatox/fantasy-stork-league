@@ -1,10 +1,12 @@
+import {birdSearchKey} from '../lib/bird-search.mjs';
 import {t as tr,useLocale} from './locale';
 import {useEffect,useId,useRef,useState} from 'react';
 type Option={value:string,label:string,search?:string};
 export default function SearchableBirdSelect({label,fieldLabel,value,options,onChange,placeholder,disabled=false,searchable=true}:{label:string,fieldLabel:string,value:string,options:Option[],onChange:(value:string)=>void,placeholder:string,disabled?:boolean,searchable?:boolean}){useLocale();
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(-1);
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),input=useRef<HTMLInputElement>(null),list=useRef<HTMLDivElement>(null),id=useId();
- const filtered=options.filter(o=>(o.label+' '+(o.search||'')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+ const term=birdSearchKey(query);
+ const filtered=options.filter(o=>!term||birdSearchKey(o.label+' '+(o.search||'')).includes(term));
  const current=options.find(o=>o.value===value),index=Math.min(active,Math.max(0,filtered.length-1));
  function close(focus=true){setOpen(false);if(focus)trigger.current?.focus();}
  function show(){if(disabled)return;setQuery('');setActive(-1);setOpen(true);}

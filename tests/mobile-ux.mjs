@@ -7,11 +7,22 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
   await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme,forcedColors:'none'});
   for(const view of ['map','birds','rules','settings','leagues']){
    await page.goto('http://127.0.0.1:4197/?view='+view);await page.waitForTimeout(500);await inspect(`${width} ${theme} ${view}`);
+   if(view==='map'){
+    const nav=await page.locator('header nav button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
+    assert.equal(nav.length,4);
+    assert.ok(nav.every(r=>r.top===nav[0].top&&r.height>=44),'navigation stays on one touch-friendly row');
+    assert.ok((await page.locator('.map-interaction-layer').boundingBox()).y<360,'keep the map visible on phones');
+   }
   }
   for(const stage of ['lobby','draft','ready','race']){
    league.status=stage==='race'?'ready':stage;league.year=stage==='race'?2026:2027;league.picks=stage==='draft'||stage==='lobby'?[]:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'}));
    league.standings=stage==='race'?{year:2026,status:'complete',teams:league.members.map((m,i)=>({userId:m.id,name:m.name,rank:1,arrivals:1,points:5.5})),birds:league.picks.map((p,i)=>({...p,rank:i<2?1:null,points:i<2?5.5:0,status:i<2?'arrived':'nonfinisher',arrival:i<2?{observedAt:'2026-03-03T12:00:00Z'}:null}))}:undefined;
    await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(500);
+   assert.equal(await page.locator('.season-deadline').count(),stage==='race'?0:1,'hide current deadlines in past leagues');
+   if(stage==='draft'){
+    const label=page.locator('.draft-filters .sort-filter-trigger > span').first();
+    assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth),'show the full draft sort label');
+   }
    if(stage==='ready'){await page.getByRole('button',{name:/Trade with:/}).click();await page.getByRole('listbox',{name:'Trade with'}).getByRole('option',{name:'Bob',exact:true}).click();}
    if(stage==='race'){const summary=page.locator('.race-disclosure summary').filter({hasText:'Bird arrivals'});await summary.click();}
    await inspect(`${width} ${theme} ${stage}`);
