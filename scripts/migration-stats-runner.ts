@@ -29,6 +29,7 @@ for(const bird of queue.birds.filter((b:any)=>!process.env.MIGRATION_BIRD_ID||b.
   await api({action:'rankings',birdId:bird.id,lease});
   console.log(JSON.stringify({birdId:bird.id,analyzedMonths:analyzed,status:'statistics-complete',rankingPublished:true}));
   },{deadline,onRetry:r=>console.log(JSON.stringify({birdId:bird.id,status:'statistics-retry',...r}))});
+  if(result?.deferred)console.log(JSON.stringify({birdId:bird.id,status:'statistics-lock-deferred',action:'claim',httpStatus:409,code:result.code}));
   if(result?.skipped)console.log(JSON.stringify({birdId:bird.id,status:'statistics-skipped',code:result.code,reason:'Bird no longer eligible'}));
  }catch(e:any){failed=true;console.error(JSON.stringify({birdId:bird.id,status:'statistics-deferred',action:e.action,httpStatus:e.status,code:e.code,reason:String(e.message).replaceAll(secret,'[redacted]').replace(/https?:\/\/\S+/g,'[URL redacted]').slice(0,240)}));}
 }
