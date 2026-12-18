@@ -80,7 +80,7 @@ try{
      assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
      assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).textAlign),'right');
      await page.locator('.timeline-dial').first().waitFor();
-     assert.equal(await page.locator('.timeline-dial button').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
+     assert.equal(await page.locator('.timeline-dial input').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
      const columns=await page.locator('.team-standings-table thead th').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().x));assert.ok(columns[0]>columns.at(-1));
     }
    }

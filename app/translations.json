@@ -1,4 +1,46 @@
 {
+  "Close": {
+    "es": "Cerrar",
+    "de": "Schließen",
+    "fr": "Fermer",
+    "ar": "إغلاق"
+  },
+  "Playback range": {
+    "es": "Intervalo de reproducción",
+    "de": "Wiedergabezeitraum",
+    "fr": "Période de lecture",
+    "ar": "فترة العرض"
+  },
+  "Full history": {
+    "es": "Todo el historial",
+    "de": "Gesamter Verlauf",
+    "fr": "Tout l’historique",
+    "ar": "السجل الكامل"
+  },
+  "Last 7 days": {
+    "es": "Últimos 7 días",
+    "de": "Letzte 7 Tage",
+    "fr": "7 derniers jours",
+    "ar": "آخر 7 أيام"
+  },
+  "Last 30 days": {
+    "es": "Últimos 30 días",
+    "de": "Letzte 30 Tage",
+    "fr": "30 derniers jours",
+    "ar": "آخر 30 يومًا"
+  },
+  "Race season": {
+    "es": "Temporada",
+    "de": "Rennsaison",
+    "fr": "Saison de course",
+    "ar": "موسم السباق"
+  },
+  "Show details": {
+    "es": "Ver detalles",
+    "de": "Details anzeigen",
+    "fr": "Voir les détails",
+    "ar": "عرض التفاصيل"
+  },
   "This stork is no longer available.": {
     "es": "Esta cigüeña ya no está disponible.",
     "de": "Dieser Storch ist nicht mehr verfügbar.",
@@ -1481,23 +1523,11 @@
     "fr": "90 jours/s",
     "ar": "90 يومًا/ثانية"
   },
-  "Previous recorded position": {
-    "es": "Posición registrada anterior",
-    "de": "Vorherige erfasste Position",
-    "fr": "Position enregistrée précédente",
-    "ar": "الموقع المسجّل السابق"
-  },
   "Migration timeline": {
     "es": "Cronología de migración",
     "de": "Zugzeitleiste",
     "fr": "Chronologie de migration",
     "ar": "الخط الزمني للهجرة"
-  },
-  "Next recorded position": {
-    "es": "Posición registrada siguiente",
-    "de": "Nächste erfasste Position",
-    "fr": "Position enregistrée suivante",
-    "ar": "الموقع المسجّل التالي"
   },
   "Tracking gap — holding position": {
     "es": "Sin datos de seguimiento — manteniendo posición",

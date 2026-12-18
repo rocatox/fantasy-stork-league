@@ -193,7 +193,7 @@ header nav{gap:8px;padding:7px;background:#202b4d;border:1px solid #202b4d;borde
  .timeline-compact .replay-date-actions{grid-column:4;grid-row:1;margin:0}
  .timeline-compact .playback-time{font-size:11px;white-space:normal}
  .timeline-compact .timeline-dial{grid-column:3;grid-row:1;margin:0;gap:8px;min-width:0}
- .timeline-compact .timeline-dates{grid-column:3;grid-row:2;margin:0 52px;font-size:10px}
+ .timeline-compact .timeline-dates{grid-column:3;grid-row:2;margin:0;font-size:10px}
  .timeline-compact .tracking-gap{grid-column:1/-1;grid-row:3;margin-top:5px}
 }
 
@@ -321,4 +321,30 @@ html[data-theme=light] header nav button:hover{color:#202b4d}
 }
 @media (max-width:370px) {
   header:is(:lang(es),:lang(fr)) > nav {grid-template-columns: repeat(2,minmax(0,1fr))}
+}
+
+/* Migration explorer. Keep the profile adjacent to the map on phones. */
+.interactive-explorer>.profile-with-timeline{grid-column:1/-1;grid-row:2;margin:0;border-radius:0;border-inline:0}
+.interactive-explorer>.birdlist{grid-column:2;grid-row:1}
+.map-options{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.map-options{padding:5px 10px;font-size:12px;border-top:1px solid var(--line);line-height:1.35}
+.map-options span{min-width:0;overflow-wrap:anywhere}
+.map-options select,.profile-disclosure{min-height:44px;padding:6px 10px;font-size:14px}
+.map-options select{max-width:55%;flex:none;margin-inline-start:auto}
+:root[data-theme=dark] .map-options{background:#19223a;color:white}
+.profile-disclosure,.fix-summary{display:none}
+@media(max-width:650px){
+ .interactive-explorer .map.mercator-map:not([data-selected-bird=""]){height:clamp(240px,46dvh,410px)}
+ .interactive-explorer .profile.profile-expanded.profile-with-timeline{grid-template-areas:"identity" "timeline" "disclosure" "migration" "metrics" "facts" "source";padding:12px;gap:8px;grid-template-columns:minmax(0,1fr)}
+ .interactive-explorer .profile.profile-expanded.profile-with-timeline:not(.details-open){grid-template-areas:"identity" "timeline" "disclosure"}
+ .interactive-explorer .profile-with-timeline:not(.details-open) :is(.spring-scouting,.profilemetrics,.profile-facts,.source){display:none}
+ .interactive-explorer .profile-timeline{padding:0;margin:0}
+ .interactive-explorer .profile-name-row{margin-inline-end:44px}
+ .interactive-explorer .profile-timeline .playback-controls{margin:0;padding:0;border:0}
+ .interactive-explorer .profile-timeline .timeline-dial{margin:0}
+ .interactive-explorer .profile-timeline .playback-time{block-size:auto;min-height:22px;font-size:12px;inline-size:auto}
+ .interactive-explorer .profile-timeline .timeline-dates{font-size:11px}
+ .profile-disclosure{display:flex;align-items:center;justify-content:space-between;grid-area:disclosure;width:100%}
+ .fix-summary{display:block;font-size:13px;margin-top:6px;line-height:1.4}
+ .map-options select{font-size:16px}
 }
