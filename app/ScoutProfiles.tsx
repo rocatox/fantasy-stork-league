@@ -11,7 +11,7 @@ import {eligible} from '../lib/rules.mjs';
 import './ScoutProfiles.css';
 
 const placeholder={records:1,years:[],first:'2000-01-01',state:{complete:true},migration:{successes:0,attempts:0,typicalArrival:null,arrivalSpreadDays:null,pendingYears:0,seasons:[{attempt:true,year:2026}]}};
-function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocale();
+export function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocale();
  const ref=useRef<HTMLDivElement>(null),[near,setNear]=useState(false);
  const [info,setInfo]=useState<any>(()=>scoutProfileCache.peek(bird.id)),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  useEffect(()=>{const observer=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setNear(true);observer.disconnect();}},{rootMargin:'400px'});if(ref.current)observer.observe(ref.current);return()=>observer.disconnect();},[]);

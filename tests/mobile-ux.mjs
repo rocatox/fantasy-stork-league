@@ -36,12 +36,43 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
     assert.ok((await page.locator('.map-interaction-layer').boundingBox()).y<360,'keep the map visible on phones');
    }
   }
+  if(width===390&&theme==='light'){
+   assert.equal(await page.locator('.availability-filter').count(),0);
+   league.status='draft';league.picks=league.picks.slice(0,1);
+   await page.goto('http://127.0.0.1:4197/?view=birds');
+   await page.locator('.availability-filter').click();
+   await page.getByRole('menuitemcheckbox',{name:league.name}).click();
+   await page.keyboard.press('Escape');
+   assert.equal(await page.locator('.scout-summary').count(),birds.length-1);
+   await page.getByRole('button',{name:'Migration map',exact:true}).click();
+   await page.locator('.birdrow').first().waitFor();
+   assert.equal(await page.locator('.birdrow').count(),birds.length-1);
+   await page.locator('.availability-filter').click();
+   await page.getByRole('menuitem',{name:'Clear',exact:true}).click();
+   assert.equal(await page.locator('.birdrow').count(),birds.length);
+  }
   for(const stage of ['lobby','draft','ready','race']){
    league.status=stage==='race'?'ready':stage;league.year=stage==='race'?2026:2027;league.picks=stage==='draft'||stage==='lobby'?[]:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'}));
    league.standings=stage==='race'?{year:2026,status:'complete',teams:league.members.map((m,i)=>({userId:m.id,name:m.name,rank:1,arrivals:1,points:5.5})),birds:league.picks.map((p,i)=>({...p,rank:i<2?1:null,points:i<2?5.5:0,status:i<2?'arrived':'nonfinisher',arrival:i<2?{observedAt:'2026-03-03T12:00:00Z'}:null}))}:undefined;
    await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(500);
    assert.equal(await page.locator('.season-deadline').count(),stage==='race'?0:1,'hide current deadlines in past leagues');
+   if(stage==='lobby'&&league.owner==='audit-alice'){
+    const response=page.waitForEvent('dialog');
+    const start=page.getByRole('button',{name:'Start draft',exact:true}).click();
+    const dialog=await response;
+    const message=dialog.message();await dialog.dismiss();await start;
+    assert.match(message,/No more players/);
+   }
    if(stage==='draft'){
+    await page.locator('.draft-selection .draft-bird').first().click();
+    assert.match(await page.locator('.pick-review .primary').innerText(),/^Draft Research Stork/);
+    assert.equal(await page.locator('.pick-progress span').count(),league.members.length*league.size);
+    await page.locator('.close-pick').click();
+    assert.equal(await page.locator('.pick-review, .draft-bird[aria-pressed="true"]').count(),0);
+    await page.locator('.draft-selection .draft-bird').first().click();
+    await page.locator('.snake summary').click();
+    assert.equal(await page.locator('.snake td[aria-current]').count(),1);
+
     const label=page.locator('.draft-filters .sort-filter-trigger > span').first();
     assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth),'show the full draft sort label');
    }

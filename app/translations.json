@@ -1,4 +1,82 @@
 {
+  "Available in": {
+    "es": "Disponible en",
+    "de": "Verfügbar in",
+    "fr": "Disponible dans",
+    "ar": "متاح في"
+  },
+  "Clear": {
+    "es": "Limpiar",
+    "de": "Zurücksetzen",
+    "fr": "Effacer",
+    "ar": "مسح"
+  },
+  "Round": {
+    "es": "Ronda",
+    "de": "Runde",
+    "fr": "Tour",
+    "ar": "الجولة"
+  },
+  "Picking now": {
+    "es": "Eligiendo",
+    "de": "Am Zug",
+    "fr": "À son tour",
+    "ar": "يختار الآن"
+  },
+  "View profile": {
+    "es": "Ver perfil",
+    "de": "Profil ansehen",
+    "fr": "Voir le profil",
+    "ar": "عرض الملف"
+  },
+  "Hide profile": {
+    "es": "Ocultar perfil",
+    "de": "Profil ausblenden",
+    "fr": "Masquer le profil",
+    "ar": "إخفاء الملف"
+  },
+  "Draft {0}": {
+    "es": "Elegir a {0}",
+    "de": "{0} wählen",
+    "fr": "Choisir {0}",
+    "ar": "اختيار {0}"
+  },
+  "Ready to start": {
+    "es": "Listo para empezar",
+    "de": "Startbereit",
+    "fr": "Prêt à commencer",
+    "ar": "جاهز للبدء"
+  },
+  "Review trades": {
+    "es": "Revisar intercambios",
+    "de": "Angebote prüfen",
+    "fr": "Examiner les offres",
+    "ar": "مراجعة العروض"
+  },
+  "{0} players · {1} each · {2} picks": {
+    "es": "{0} jugadores · {1} por persona · {2} elecciones",
+    "de": "{0} Spieler · je {1} · {2} Plätze",
+    "fr": "{0} joueurs · {1} chacun · {2} choix",
+    "ar": "اللاعبون {0} · لكل لاعب {1} · الاختيارات {2}"
+  },
+  "Conflicting proposals will be cancelled.": {
+    "es": "Se cancelarán las propuestas incompatibles.",
+    "de": "Konflikte führen zur Stornierung betroffener Angebote.",
+    "fr": "Les offres incompatibles seront annulées.",
+    "ar": "ستُلغى العروض المتعارضة."
+  },
+  "No more players can join once drafting starts.": {
+    "es": "Una vez iniciada la selección, nadie más podrá unirse.",
+    "de": "Nach Beginn der Auswahl kann niemand mehr beitreten.",
+    "fr": "Aucun autre joueur ne pourra rejoindre la ligue après le début de la sélection.",
+    "ar": "لا يمكن للاعبين الانضمام بعد بدء الاختيار."
+  },
+  "Roster sizes after trade": {
+    "es": "Tamaños de los equipos tras el intercambio",
+    "de": "Teamgrößen nach dem Tausch",
+    "fr": "Effectifs après échange",
+    "ar": "أحجام الفرق بعد التبادل"
+  },
   "Country": {
     "es": "País",
     "de": "Land",
@@ -16,6 +94,12 @@
     "de": "Streuung",
     "fr": "Dispersion",
     "ar": "التشتت"
+  },
+  "Your turn": {
+    "es": "Tu turno",
+    "de": "Du bist dran",
+    "fr": "À votre tour",
+    "ar": "دورك"
   },
   "Close": {
     "es": "Cerrar",

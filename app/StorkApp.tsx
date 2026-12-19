@@ -5,7 +5,7 @@ import {visiblePoll} from '../lib/visible-poll.mjs';
 import HowToPlay from './HowToPlay';
 import {NotificationsProvider,NotificationBell,useNotifications} from './Notifications';
 import Settings,{PreferencesProvider,usePreferences} from './Preferences';
-import {SortFilter} from './FilterMenu';
+import FilterMenu,{SortFilter} from './FilterMenu';
 import {StarSymbol} from './ListIcon';
 'use client';
 import {birdName} from '../lib/bird-name.mjs';
@@ -51,7 +51,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  useEffect(()=>{if(view!=='settings')settingsReturnView.current=view;},[view]);
  useEffect(()=>{try{sessionStorage.setItem('stork-view',view);}catch{}const url=new URL(location.href);url.searchParams.set('view',view);if(view==='leagues'&&leagueId)url.searchParams.set('league',leagueId);else url.searchParams.delete('league');if(view!=='leagues'||leagueId)url.searchParams.delete('invite');history.replaceState(null,'',url.pathname+url.search+url.hash);},[view,leagueId]);
  useEffect(()=>{if(!message)return;const timeout=setTimeout(()=>setMessage(''),10000);return()=>clearTimeout(timeout);},[message]);
- const needsRankings=['success','arrival'].includes(sort)||view==='birds';
+ const needsRankings=['success','arrival'].includes(sort)||view==='birds'||(view==='leagues'&&leagues.some(l=>l.id===leagueId&&l.status==='draft'));
  const [rankings,setRankings]=useState<any>(null),[rankingsLoading,setRankingsLoading]=useState(false),[rankingsError,setRankingsError]=useState(false),[rankingsRetry,setRankingsRetry]=useState(0);
  useEffect(()=>{
   if(!loaded||!needsRankings||(rankings?.asOf===syncInfo.asOf&&(!rankings.pending||Date.now()-rankings.checkedAt<60000)))return;
@@ -63,7 +63,9 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  async function refreshLeagues(){const request=++leagueRequest.current;const current=authRef.current;if(!current?.ready||!current.signedIn){setLeagues([]);setUserId('');setLeagueError('');return;}try{const r=await authFetch('/api/leagues');const d:any=await r.json();if(!r.ok)throw Error(d.error||tr("League access is temporarily unavailable. Please retry."));if(request!==leagueRequest.current||current.userId!==authRef.current?.userId)return;if(!d.signedIn)throw Error(tr("You are signed in, but the server could not verify your session. Sign out and sign in again, then retry."));setLeagues(d.leagues);setLeagueId(previous=>d.leagues.some((l:any)=>l.id===previous&&!['disbanded','abandoned'].includes(l.status))?previous:'');setUserId(d.userId||'');setLeagueError('');}catch(e:any){if(request===leagueRequest.current)setLeagueError(e.message||tr("Could not load leagues. Please retry."));}}
 
  useEffect(()=>{const p=new URLSearchParams(location.search);if(p.get('invite')){setInvite(p.get('invite')!);setView('leagues');}if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
- useEffect(()=>visiblePoll(()=>Promise.all([refresh(),refreshLeagues()]),{interval:()=>syncPolicy().racing||view==='leagues'?60000:300000}),[view]);
+ const [checkedDrafts,setCheckedDrafts]=useState<string[]>([]);
+ const filteringDrafts=(view==='birds'||view==='map')&&checkedDrafts.length>0;
+ useEffect(()=>visiblePoll(()=>Promise.all([refresh(),refreshLeagues()]),{interval:()=>syncPolicy().racing||view==='leagues'||filteringDrafts?60000:300000}),[view,filteringDrafts]);
  useEffect(()=>{if(auth?.ready)refreshLeagues();},[auth?.ready,auth?.signedIn,auth?.userId,auth?.displayName]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))closeProfile();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[leagueId]);
 
@@ -103,7 +105,12 @@ function StorkContent({auth}: {auth?:any}){useLocale();
 
  const racing=syncPolicy(now).racing;const seasonYear=Number(easternParts(now).year)+(Number(easternParts(now).month)>6?1:0);
  const league=leagues.find(l=>l.id===leagueId);
- const filtered=useMemo(()=>view==='leagues'?leagueMapBirds(birds,league,team,now):explorerBirds(birds,{only,study:'all',query,now}).filter((b:any)=>(!starredOnly||starred.includes(b.id))&&scoutLists.matches(b.id)).sort((a:any,b:any)=>compareBirds(a,b,sort,rankings?.values,prefs.locale)),[view,birds,league,team,now,only,query,starredOnly,starred,scoutLists,sort,rankings,prefs.locale]);
+
+ const drafts=useMemo(()=>signedIn&&auth?.userId===userId?leagues.filter(l=>l.status==='draft'&&now<cutoff(l.year)&&l.members.some((m:any)=>m.id===userId)):[],[leagues,now,userId,signedIn,auth?.userId]);
+ useEffect(()=>{setCheckedDrafts(ids=>ids.every(id=>drafts.some(l=>l.id===id))?ids:ids.filter(id=>drafts.some(l=>l.id===id)));},[drafts]);
+ const taken=useMemo(()=>new Set(drafts.filter(l=>checkedDrafts.includes(l.id)).flatMap(l=>l.picks.map((p:any)=>p.birdId))),[drafts,checkedDrafts]);
+ useEffect(()=>{if((view==='map'||view==='birds')&&selected&&taken.has(selected.id))closeProfile();},[view,taken,selected?.id]);
+ const filtered=useMemo(()=>view==='leagues'?leagueMapBirds(birds,league,team,now):explorerBirds(birds,{only,study:'all',query,now}).filter((b:any)=>!taken.has(b.id)&&(!starredOnly||starred.includes(b.id))&&scoutLists.matches(b.id)).sort((a:any,b:any)=>compareBirds(a,b,sort,rankings?.values,prefs.locale)),[view,birds,league,team,now,only,query,taken,starredOnly,starred,scoutLists,sort,rankings,prefs.locale]);
  useEffect(()=>{if(view!=='leagues'||team!=='undrafted')return;if(league&& (league.status!=='ready'||now>=cutoff(league.year))){closeProfile();setTeam('all');}else if(selected&&!filtered.some((b:any)=>b.id===selected.id))closeProfile();},[view,team,league,now,birds,selected?.id]);
  useEffect(()=>{
   const list=scoutingListRef.current,row=list?.querySelector<HTMLElement>('.birdrow-selected');
@@ -121,7 +128,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   if(!bird)throw Error('This stork is no longer available.');
   return ()=>{
   mapPriority.hold();poolReturnTeam.current=null;showMapRef.current=true;
-  setQuery('');setOnly(false);setStarredOnly(false);scoutLists.setFilter('');
+  setQuery('');setOnly(false);setCheckedDrafts([]);setStarredOnly(false);scoutLists.setFilter('');
   setView('map');setSelected(bird);
   const url=new URL(location.href);url.searchParams.set('view','map');url.searchParams.set('bird',id);history.replaceState(null,'',url.pathname+url.search+url.hash);
   requestAnimationFrame(()=>{showMapRef.current=false;profileRef.current?.focus({preventScroll:true});mapExplorerRef.current?.scrollIntoView({behavior:prefs.reduced?'instant':'smooth',block:'start'});});
@@ -150,7 +157,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  {(view==='rules'||(view==='leagues'&&(!league||league.year===seasonYear)))&&deadline}
  {loaded&&!!syncInfo.overdueStudies?.length&&<div className="notice" role="status"><span className="dot"/><div><b>{tr("Some tracking updates are delayed.")}</b><span> {tr("Last known positions remain visible. Check each bird’s observation age before drafting.")}</span></div><button onClick={refresh}>{tr("Check again ↻")}</button></div>}
  {message&&<div key={storedMessage(message)} role="status" className="message"><span>{storedMessage(message)}</span><button aria-label={tr("Dismiss message")} onClick={()=>setMessage('')}>×</button><span className="message-countdown" aria-hidden="true"/></div>}
- {(view==='map'||view==='birds')&&<><div className="toolbar"><div className="search-controls"><input dir="auto" aria-label={tr("Search storks")} placeholder={tr("Search name, ring or country…")} value={query} onChange={e=>setQuery(e.target.value)}/><SortFilter value={sort} onChange={setSort}/><ListFilter/>{needsRankings&&rankingsLoading&&<span className="ranking-status" role="status">{tr("Loading rankings…")}</span>}{needsRankings&&rankingsError&&<button className="ranking-status" onClick={()=>setRankingsRetry(v=>v+1)}>{tr("Retry rankings")}</button>}<div className="scouting-filters"><label className="check"><input dir="auto" type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>{tr("Eligible")}</label><label className="check starred-filter" title={tr("Starred storks")}><input dir="auto" aria-label={tr("Starred storks")} type="checkbox" checked={starredOnly} onChange={e=>setStarredOnly(e.target.checked)}/><StarSymbol/></label></div></div>{deadline}</div>
+ {(view==='map'||view==='birds')&&<><div className="toolbar"><div className="search-controls"><input dir="auto" aria-label={tr("Search storks")} placeholder={tr("Search name, ring or country…")} value={query} onChange={e=>setQuery(e.target.value)}/><SortFilter value={sort} onChange={setSort}/><ListFilter/>{drafts.length>0&&<FilterMenu label={tr("Available in")} className="availability-filter" value="" checked={checkedDrafts} options={drafts.map(l=>({value:l.id,label:l.name}))} onChange={id=>setCheckedDrafts(ids=>ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])} action={{label:tr("Clear"),onClick:()=>setCheckedDrafts([])}}/>}{needsRankings&&rankingsLoading&&<span className="ranking-status" role="status">{tr("Loading rankings…")}</span>}{needsRankings&&rankingsError&&<button className="ranking-status" onClick={()=>setRankingsRetry(v=>v+1)}>{tr("Retry rankings")}</button>}<div className="scouting-filters"><label className="check"><input dir="auto" type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>{tr("Eligible")}</label><label className="check starred-filter" title={tr("Starred storks")}><input dir="auto" aria-label={tr("Starred storks")} type="checkbox" checked={starredOnly} onChange={e=>setStarredOnly(e.target.checked)}/><StarSymbol/></label></div></div>{deadline}</div>
  {view==='map'?<div ref={mapExplorerRef} className="explorer interactive-explorer">{map}{profile}<aside ref={scoutingListRef} className="birdlist"><div className="listhead">{tr("SCOUTING REPORT")} <span>{filtered.length} {tr("birds")}</span></div>{filtered.map(b=><button key={b.id} className={selected?.id===b.id?"birdrow birdrow-selected":"birdrow"} aria-pressed={selected?.id===b.id} onClick={()=>choose(b)}><Portrait bird={b}/><span className="birdrow-content"><span className="birdrow-heading"><b><bdi className="birdrow-name">{short(b)}</bdi>{starred.includes(b.id)&&<span className="scouting-star" aria-label={tr("Starred")}> ★</span>}<BirdListMarks birdId={b.id}/></b>{scoutingStat(b)}</span><small>{birdStatus(b,now)!=='active'?tr(birdStatus(b,now))+' · ':''}{countryName(b.countryCode,b.country)} · {prefs.distance(b.distanceToGermanyMiles)} {prefs.units} {tr("to Germany · Seen")} {ageLabel(b.latestValidFixUtc,now)}</small></span><span>›</span></button>)}{!filtered.length&&<p className="empty">{loaded?tr("No birds on this board. Try another search or turn off a filter."):tr("Loading the scouting board…")}</p>}</aside></div>:<ScoutProfiles rankings={rankings?.values} failed={rankingsError} birds={filtered} now={now} revision={syncInfo.asOf} starred={starred} onStar={toggleStar} onMap={choose} orderKey={JSON.stringify([sort,query,only,starredOnly,scoutLists.filter,rankingsRetry,!!rankings])} orderRef={scoutOrderRef} waiting={['success','arrival'].includes(sort)&&!rankings&&!rankingsError} loaded={loaded}/>}</>}
  {view==='leagues'&&<LeagueHub selectedBirdId={selected?.id} teamColors={colors} starred={starred} sort={sort} setSort={setSort} rankings={rankings?.values} rankingsLoading={rankingsLoading} rankingsError={rankingsError} onRetryRankings={()=>setRankingsRetry(v=>v+1)} scoutingStat={scoutingStat} auth={auth} signedIn={signedIn} busy={busy} name={name} setName={setName} invite={invite} setInvite={setInvite} leagues={leagues} leagueId={leagueId} userId={userId} leagueError={storedMessage(leagueError)} onRetry={refreshLeagues} onSelectLeague={(id:string)=>{closeProfile();setLeagueId(id);setTeam('all');}} action={action} birds={birds} now={now} onBird={choose} team={team} setTeam={(id:string)=>{closeProfile();setTeam(id);}} map={map}/>}
  {view==='leagues'&&profile}
