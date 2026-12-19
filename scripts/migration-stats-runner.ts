@@ -2,7 +2,8 @@ import {readArchive} from '../lib/history-transfer.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
 import {retryStatisticsBird} from '../lib/statistics-retry.mjs';
 import {statisticsResponse} from '../lib/statistics-response.mjs';
-import {migrationMonths,MIGRATION_STATS_VERSION} from '../lib/migration-stats.mjs';
+import {isDeepStrictEqual} from 'node:util';
+import {migrationMonths,currentMigration} from '../lib/migration-stats.mjs';
 import {germanyPosition,germanyInteriorMargin,BOUNDARY_VERSION} from '../lib/geo';
 import {statisticsVersion} from '../lib/statistics-queue.mjs';
 import {reportDiagnostic} from './sync-diagnostic.mjs';
@@ -18,21 +19,44 @@ for(const bird of birds){
  if(!budget.canStart()){limited=true;break;}
  try{
   const result=await retryStatisticsBird(api,bird.id,async(context:any,lease:string)=>{
-  const outdated=context.months.filter((m:string)=>(context.summaries[m].migration?.version!==MIGRATION_STATS_VERSION||context.summaries[m].migration?.boundaryVersion!==BOUNDARY_VERSION));
-  const years=[...new Set(outdated.map((m:string)=>m.slice(0,4)))];let analyzed=0;
-  for(const year of years){
-   const targets=context.months.filter((m:string)=>m.startsWith(year+'-'));
-   const needed=context.months.filter((m:string)=>m===String(Number(year)-1)+'-12'||m.startsWith(year+'-')||m===String(Number(year)+1)+'-01');
-   const byMonth:any={};let index=0;
-   const reads=await Promise.allSettled(Array.from({length:Math.min(3,needed.length)},async()=>{while(index<needed.length){const month=needed[index++];byMonth[month]=await readArchive(api,bird.id,lease,month);}}));
-   const failure=reads.find(r=>r.status==='rejected');if(failure?.status==='rejected')throw failure.reason;
-   const monthRows=Object.fromEntries(targets.map((m:string)=>[m,byMonth[m]]));
-   const adjacent=needed.filter((m:string)=>!targets.includes(m)).flatMap((m:string)=>byMonth[m]);
-   const summaries=migrationMonths(monthRows,germanyPosition,BOUNDARY_VERSION,adjacent,germanyInteriorMargin);
-   for(const month of targets){await api({action:'migrationSummary',birdId:bird.id,lease,month,expectedSummary:JSON.stringify(context.summaries[month]),migration:summaries[month]});analyzed++;}
-  }
-  await api({action:'rankings',birdId:bird.id,lease});
-  console.log(JSON.stringify({birdId:bird.id,analyzedMonths:analyzed,status:'statistics-complete',rankingPublished:true}));
+   const cached=Object.fromEntries(context.months.map((month:string)=>[month,context.summaries[month].migration]));
+   const outdated=context.months.filter((m:string)=>!currentMigration(cached[m],BOUNDARY_VERSION));
+   const years=[...new Set<string>(outdated.map((m:string)=>m.slice(0,4)))].sort();
+   let analyzedMonths=0,reusedMonths=0,monthsRead=0,monthsWritten=0;
+   let overlap=new Map<string,any[]>();
+   for(const year of years){
+    const targets=context.months.filter((m:string)=>m.startsWith(year+'-'));
+    const needed=context.months.filter((m:string)=>m===String(Number(year)-1)+'-12'||m.startsWith(year+'-')||m===String(Number(year)+1)+'-01');
+    const byMonth:any={};let index=0;
+    const reads=await Promise.allSettled(Array.from({length:Math.min(3,needed.length)},async()=>{
+     while(index<needed.length){
+      const month=needed[index++];
+      if(overlap.has(month))byMonth[month]=overlap.get(month);
+      else{byMonth[month]=await readArchive(api,bird.id,lease,month);monthsRead++;}
+     }
+    }));
+    const failure=reads.find(r=>r.status==='rejected');if(failure?.status==='rejected')throw failure.reason;
+    // Only December and January can be needed again in the next year.
+    overlap=new Map();
+    for(const m of [year+'-12',String(Number(year)+1)+'-01'])if(byMonth[m])overlap.set(m,byMonth[m]);
+    const monthRows=Object.fromEntries(targets.map((m:string)=>[m,byMonth[m]]));
+    const adjacent=needed.filter((m:string)=>!targets.includes(m)).flatMap((m:string)=>byMonth[m]);
+    const summaries=migrationMonths(monthRows,germanyPosition,BOUNDARY_VERSION,adjacent,germanyInteriorMargin,cached);
+    // Repair context-dependent changes first. Leave a stale summary outstanding
+    // until the year is safe to certify, even on an interrupted publication.
+    const changed=targets.filter((month:string)=>{
+     if(summaries[month]===cached[month]){reusedMonths++;return false;}
+     analyzedMonths++;
+     return !isDeepStrictEqual(summaries[month],cached[month]);
+    });
+    changed.sort((a:string,b:string)=>Number(currentMigration(cached[b],BOUNDARY_VERSION))-Number(currentMigration(cached[a],BOUNDARY_VERSION)));
+    for(const month of changed){
+     await api({action:'migrationSummary',birdId:bird.id,lease,month,expectedSummary:JSON.stringify(context.summaries[month]),migration:summaries[month]});
+     monthsWritten++;
+    }
+   }
+   await api({action:'rankings',birdId:bird.id,lease});
+   console.log(JSON.stringify({birdId:bird.id,analyzedMonths,reusedMonths,monthsRead,monthsWritten,status:'statistics-complete',rankingPublished:true}));
   },{deadline,onRetry:r=>console.log(JSON.stringify({birdId:bird.id,status:'statistics-retry',...r}))});
   if(!result?.deferred)completed++;
   if(result?.deferred)console.log(JSON.stringify({birdId:bird.id,status:'statistics-lock-deferred',action:'claim',httpStatus:409,code:result.code}));

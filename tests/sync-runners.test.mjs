@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {syncPolicy} from '../lib/sync-policy.mjs';
+import {migrationMonth} from '../lib/migration-stats.mjs';
 import {statisticsVersion} from '../lib/statistics-queue.mjs';
 import {RACE_VERSION} from '../lib/race.mjs';
 import {MIGRATION_START_VERSION} from '../lib/migration-start.mjs';
@@ -151,4 +152,66 @@ test('history skips unchanged overlap, reconciles sampled data and publishes a t
   assert.equal(report.monthsWritten,1);
   assert.equal(report.monthsUnchanged,2);
  }
+});
+test('statistics reuse spring, share year edges and publish only changed summaries',async t=>{
+ const months=Array.from({length:13},(_,i)=>new Date(Date.UTC(2025,i,1)).toISOString().slice(0,7));
+ const summaries={},data={},writes=[],reads=[];
+ for(const [i,month] of months.entries()){
+  const rows=[[month+'-01T12:00:00.000Z','id','2','50','tag','true',true]];
+  // A boundary-adjacent suspect pair must be rechecked even with a current cache.
+  if(i===0)rows[0][0]='2025-01-31T23:59:00.000Z';
+  if(i===1){rows[0][0]='2025-02-01T00:01:00.000Z';rows[0][2]='-10';}
+  data[month]=encodeHistory(rows).toString('base64');
+  summaries[month]=summarizeRecords(rows);
+  if(i<6)summaries[month].migration=migrationMonth(rows,()=> 'outside',boundary.version);
+  if(i<2)summaries[month].migration={version:summaries[month].migration.version,boundaryVersion:boundary.version,valid:0,first:null,last:null,inside:null};
+ }
+ const {logs,summary,calls}=await run(t,'migration-stats',0,body=>{
+  const {action,month}=body;
+  if(action==='queue')return {birds:[bird],maintenanceSlot:'2026-12-19:00'};
+  if(action==='claim')return {months,summaries};
+  if(action==='read'){reads.push(month);return {data:data[month]};}
+  if(action==='migrationSummary'){writes.push(body);return {};}
+  if(action==='rankings'||action==='release')return {};
+  if(action==='finishMaintenance')return {complete:true};
+ });
+ assert.equal(summary.completed,1);
+ assert.deepEqual(calls.slice(-3),['rankings','release','finishMaintenance']);
+ assert.deepEqual(reads.sort(),months);
+ assert.deepEqual(writes.map(w=>w.month),months.slice(6));
+ for(const w of writes)assert.equal(w.expectedSummary,JSON.stringify(summaries[w.month]));
+ const report=logs.find(l=>l.status==='statistics-complete');
+ assert.equal(report.monthsRead,13);
+ assert.equal(report.reusedMonths,4);
+ assert.equal(report.analyzedMonths,9);
+ assert.equal(report.monthsWritten,7);
+});
+test('statistics retry repairs sparse evidence before certifying the year and skips the committed repair',async t=>{
+ const months=['2025-01','2025-06','2025-08'];
+ const rows=months.map((m,i)=>[[m+'-01T00:00:00.000Z','id',i?'10':'2','51','tag','true',true]]);
+ const summaries=Object.fromEntries(months.map((m,i)=>[m,summarizeRecords(rows[i])]));
+ summaries['2025-06'].migration=migrationMonth(rows[1],()=> 'inside',boundary.version);
+ const writes=[],leases=[];
+ const delay=globalThis.setTimeout;
+ t.mock.method(globalThis,'setTimeout',(fn,ms,...args)=>delay(fn,ms===15000?0:ms,...args));
+ const {summary,calls}=await run(t,'migration-stats',0,body=>{
+  const {action,month}=body;
+  if(action==='queue')return {birds:[bird]};
+  if(action==='claim'){leases.push(body.lease);return {months,summaries};}
+  if(action==='read')return {data:encodeHistory(rows[months.indexOf(month)]).toString('base64')};
+  if(action==='migrationSummary'){
+   writes.push(month);
+   assert.equal(body.expectedSummary,JSON.stringify(summaries[month]));
+   summaries[month].migration=body.migration;
+   if(writes.length===1)return Response.json({},{status:503});
+   return {};
+  }
+  if(action==='rankings'||action==='release')return {};
+ });
+ assert.equal(summary.completed,1);
+ assert.deepEqual(writes,['2025-06','2025-01','2025-08']);
+ assert.equal(summaries['2025-06'].migration.inside.confirmedAt,rows[2][0][0]);
+ assert.equal(leases.length,2);
+ assert.equal(new Set(leases).size,1);
+ assert.deepEqual(calls.slice(-2),['rankings','release']);
 });

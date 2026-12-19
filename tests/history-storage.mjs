@@ -80,6 +80,10 @@ const summary={records:1,valid:1,first:'2014-06-01T00:00:00Z',last:'2014-06-01T0
 assert.equal((await post({action:'chunk',birdId:bird.id,lease:'wrong',month:'2014-06',data:'opaque',summary})).status,409);
 assert.equal((await post({action:'chunk',birdId:bird.id,lease,month:'2014-06',data:'opaque',summary})).status,200);
 assert.equal((await statsQueue()).birds.length,1,'archive writes invalidate the statistics shortcut');
+// Repeated invalidation must leave a month with no cached migration untouched.
+sql.exec("CREATE TRIGGER guard_empty BEFORE UPDATE OF summary ON history_chunks WHEN OLD.month='2014-06' BEGIN SELECT RAISE(ABORT,'redundant summary update'); END");
+assert.equal((await post({action:'chunk',birdId:bird.id,lease,month:'2014-07',data:'other',summary})).status,200);
+sql.exec("DROP TRIGGER guard_empty; DELETE FROM history_chunks WHERE month='2014-07'");
 // Recent map windows retain nearby screening context but exclude unrelated years.
 const getWindow=async(start,end)=>GET(new Request('https://example.test/api/history?bird='+encodeURIComponent(bird.id)+'&start='+start+'&end='+end));
 let windowResponse=await getWindow(Date.parse('2014-06-15'),Date.parse('2014-07-15'));assert.equal(windowResponse.status,200);assert.deepEqual((await windowResponse.json()).points,summary.preview);
