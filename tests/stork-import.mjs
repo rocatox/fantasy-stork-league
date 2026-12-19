@@ -8,7 +8,8 @@ sql.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE sync
 sql.exec(readFileSync('drizzle/0020_stork_notifications.sql','utf8'));
 sql.exec('CREATE TABLE leagues(id TEXT PRIMARY KEY,state TEXT);CREATE TABLE notification_outbox(id INTEGER,created_at INTEGER,payload TEXT);');
 for(const m of ['0007_notifications','0010_notification_email','0013_email_digest'])sql.exec(readFileSync('drizzle/'+m+'.sql','utf8'));
-const db={prepare(q){const s=sql.prepare(q),bound=(a=[])=>({run:async()=>({meta:{changes:Number(s.run(...a).changes)}}),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)})});return {...bound(),bind:(...a)=>bound(a)};},async batch(rows){sql.exec('BEGIN');try{const out=[];for(const r of rows)out.push(await r.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+const queries=[];
+const db={prepare(q){queries.push(q);const s=sql.prepare(q),bound=(a=[])=>({run:async()=>({meta:{changes:Number(s.run(...a).changes)}}),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)})});return {...bound(),bind:(...a)=>bound(a)};},async batch(rows){sql.exec('BEGIN');try{const out=[];for(const r of rows)out.push(await r.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 let outboundAttempts=0;globalThis.fetch=async()=>{outboundAttempts++;throw Error('No external requests allowed in the stork notification rehearsal');};
 globalThis.storkEnv={DB:db,SYNC_SECRET:'isolated',EMAIL_ENABLED:'true',BREVO_API_KEY:'synthetic',CLERK_SECRET_KEY:'synthetic',EMAIL_FROM:'updates@notify.storkleague.fans',APP_ORIGIN:'https://storkleague.fans'};
 await build({entryPoints:['lib/snapshot-endpoint.ts','app/api/notifications/route.ts','lib/notification-email.ts'],outdir:'.runner/stork-import',outExtension:{'.js':'.mjs'},bundle:true,platform:'node',format:'esm',plugins:[{name:'isolated',setup(b){
@@ -44,7 +45,11 @@ await account('reader',{action:'read',id:memorial.id});assert.equal((await accou
 assert.equal((await account('opted-out')).items.length,0);
 await account('opted-out',{action:'preferences',preferences:{storks:true}});assert.equal((await account('opted-out')).items.length,0,'no backfill on reenable');
 const bulk=Array.from({length:100},(_,i)=>({...bird('bulk-'+i),id:'bulk:Bird bulk-'+i,studyId:'bulk',distanceToGermanyMiles:i%2?800:10}));
+queries.length=0;
 await commit(bulk,'bulk');await commit(bulk,'bulk');
+assert.equal(queries.filter(q=>q.includes('INTO history_state')).length,2,'one guarded history enqueue statement per batch');
+assert.equal(sql.prepare("SELECT count(*) n FROM history_state WHERE bird_id LIKE 'bulk:%'").get().n,100);
+assert.ok(!queries.some(q=>q.includes('FROM birds')&&!q.includes('WHERE id LIKE')),'silent commits only need study identities');
 assert.equal((await account('reader')).items.length,3,'100 initial study additions and their retry stay silent');
 const discovered={...bird('later'),id:'bulk:Bird later',studyId:'bulk'};
 await commit([...bulk,discovered],'bulk');
@@ -57,3 +62,44 @@ assert.equal(sql.prepare('SELECT count(*) n FROM notification_email_queue').get(
 assert.equal((await deliverEmail()).status,'empty','configured production sender finds no email work');
 assert.equal(sql.prepare('SELECT count(*) n FROM notification_email_batches').get().n,0);assert.equal(outboundAttempts,0);
 console.log(JSON.stringify({mode:'isolated SQLite and synthetic identities; external HTTP blocked',eligibleAndIneligibleDiscovery:true,deathWithDate:true,deathWithoutDate:true,inactivitySilent:true,initialStudyBirdsSuppressed:100,laterDiscoveryNotified:true,offlineRecording:true,readAndPreferencePersistence:true,repeatImportsDeduplicated:true,inboxEvents:5,emailQueue:0,emailBatches:0,outboundAttempts},null,2));
+
+// A study import needs the full cross-study naming context but no unrelated tracks.
+import {studyRoster} from '../lib/study-roster.mjs';
+import {syncPolicy} from '../lib/sync-policy.mjs';
+import {assignDisplayNames} from '../lib/bird-name.mjs';
+import {reviewDuplicateRings} from '../lib/roster-review.mjs';
+import {keepBird} from '../lib/bird-lifecycle.mjs';
+async function snapshot(body){
+ const r=await POST(new Request('https://isolated.test/api/sync',{method:'POST',headers:{authorization:'Bearer isolated'},body:JSON.stringify({studyId:'isolated',...body})}));
+ assert.equal(r.status,200);
+ return r.json();
+}
+const track=Array.from({length:220},(_,i)=>[i/10,50,new Date(Date.now()-i*3600000).toISOString()]);
+const own={...bird('2'),sourceName:'Cleo',ringId:'DER123',individualId:null,history:track};
+const other={...bulk[0],sourceName:'Cleo',ringId:'der-123',history:track};
+for(const b of [own,other,...bulk.slice(1).map(b=>({...b,history:track}))])sql.prepare('UPDATE birds SET payload=? WHERE id=?').run(JSON.stringify(b),b.id);
+sql.prepare("UPDATE history_state SET payload=? WHERE bird_id=?").run(JSON.stringify({individualId:'2'}),own.id);
+sql.prepare("UPDATE sync_state SET payload=? WHERE id='study:isolated'").run(JSON.stringify({lastSuccessAt:new Date().toISOString(),lastSuccessSlot:syncPolicy().slot}));
+queries.length=0;
+const skipped=await snapshot({action:'context',skipCurrent:true,prepareRoster:true});
+assert.equal(skipped.skipped,true);
+assert.ok(!queries.some(q=>/FROM (birds|history_state)/.test(q)));
+await snapshot({action:'release',lease:skipped.lease});
+const compact=await snapshot({action:'context',skipCurrent:false,prepareRoster:true});
+const current=studyRoster('isolated',compact.roster,compact.identities);
+const original=sql.prepare('SELECT payload FROM birds').all().map(r=>JSON.parse(r.payload)).filter(b=>keepBird(b));
+const expected=assignDisplayNames(reviewDuplicateRings(original)).find(b=>b.id===own.id);
+assert.deepEqual(current.find(b=>b.id===own.id),{...expected,individualId:'2'});
+assert.equal(expected.duplicateRingReview,true);
+assert.equal(current.find(b=>b.id===other.id).ringId,other.ringId);
+assert.ok(compact.roster.filter(b=>b.studyId==='bulk').every(b=>!b.fullBird&&!b.history));
+assert.ok(JSON.stringify(compact).length<JSON.stringify(original).length/10);
+await snapshot({action:'release',lease:compact.lease});
+const legacy=await snapshot({action:'context'});
+assert.deepEqual(legacy.current,JSON.parse(JSON.stringify(current)));
+await snapshot({action:'release',lease:legacy.lease});
+const newcomer={...bird('555'),sourceName:'Cleo',ringId:'FS555'};
+await commit([own,newcomer]);
+const discoveredEvent=sql.prepare("SELECT payload FROM stork_notification_events WHERE json_extract(payload,'$.birdId')=?").get(newcomer.id);
+assert.match(JSON.parse(discoveredEvent.payload).body,/Cleo \(555\) has joined/);
+assert.equal(outboundAttempts,0);

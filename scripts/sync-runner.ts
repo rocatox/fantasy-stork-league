@@ -1,3 +1,4 @@
+import {studyRoster} from '../lib/study-roster.mjs';
 import {buildStudy} from './build-study';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {syncBudget} from './sync-budget.mjs';
@@ -12,9 +13,11 @@ let failed=false,completed=0,limited=false;
 studies: for(const studyId of ids){
  if(!budget.canStart()){limited=true;break;}
  let done=false;for(let attempt=0;attempt<2&&!done;attempt++){let lease;try{
- const context=await api({action:'context',studyId});lease=context.lease;
- if(context.state?.lastSuccessSlot===syncPolicy().slot&&process.env.FORCE_RECONCILE!=='true'){console.log(JSON.stringify({studyId,status:'skipped'}));done=true;continue;}
- const snapshot=await buildStudy({...context,token,budget,force:process.env.FORCE_RECONCILE==='true'});
+ const force=process.env.FORCE_RECONCILE==='true';
+ const context=await api({action:'context',studyId,skipCurrent:!force,prepareRoster:true});lease=context.lease;
+ if(!force&&(context.skipped||context.state?.lastSuccessSlot===syncPolicy().slot)){console.log(JSON.stringify({studyId,status:'skipped'}));done=true;continue;}
+ const current=context.roster?studyRoster(studyId,context.roster,context.identities):context.current;
+ const snapshot=await buildStudy({...context,current,token,budget,force});
  const result=await api({...snapshot,action:'commit',lease});lease=null;
  console.log(JSON.stringify({...result,discovered:snapshot.report.discovered,eventRows:snapshot.report.eventRows}));done=true;
  }catch(error){

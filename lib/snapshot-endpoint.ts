@@ -1,13 +1,28 @@
+import {syncPolicy} from './sync-policy.mjs';
+import {studyRoster} from './study-roster.mjs';
 import {assignDisplayNames} from './bird-name.mjs';
 import {refreshReplacements} from './replacements';
 import {env} from 'cloudflare:workers';
-import {database,getBirds,json} from './store';
+import {database,json} from './store';
 import {disbandExpired} from './disband';
 import {validateSnapshot} from './snapshot.mjs';
 import seed from '../data/seed.json';
 import {keepBird,rosterMetadata} from './bird-lifecycle.mjs';
 import {archiveCandidate} from './rules.mjs';
 import {storkImportEvents} from './stork-notifications.mjs';
+// Names and ring review span studies, but only the importing study needs tracks.
+// Project in D1 so unrelated history never crosses the Worker boundary.
+const identityFields=`json_extract(payload,'$.studyId') studyId,json_extract(payload,'$.individualId') individualId,
+ json_extract(payload,'$.recordedDead') recordedDead`;
+async function importRoster(db:any,studyId:string,now:number,includeStudy:boolean){
+ const selection=includeStudy?"CASE WHEN json_extract(payload,'$.studyId')=? THEN payload END fullBird":"NULL fullBird";
+ const query=db.prepare(`SELECT id,${identityFields},json_extract(payload,'$.name') name,
+  json_extract(payload,'$.sourceName') sourceName,json_extract(payload,'$.ringId') ringId,
+  json_extract(payload,'$.latestValidFixUtc') latestValidFixUtc,${selection} FROM birds${includeStudy?'':' WHERE id NOT LIKE ?'}`);
+ const rows=await query.bind(includeStudy?studyId:studyId+':%').all();
+ return rows.results.filter((b:any)=>keepBird(b,now));
+}
+
 export async function POST(req:Request){
  const secret=(env as any).SYNC_SECRET;if(!secret||req.headers.get('authorization')!==`Bearer ${secret}`)return json({error:'Unauthorized'},401);
  const raw=await req.text();if(raw.length>2000000)return json({error:'Payload too large'},413);
@@ -21,10 +36,15 @@ export async function POST(req:Request){
   if(!claim.meta.changes)return json({error:'Sync already running'},409);
   const rows=await db.prepare('SELECT id,payload FROM sync_state WHERE id IN (?,?)').bind('study:'+study.studyId,'metadata:'+study.studyId).all();
   const state=rows.results.find((r:any)=>r.id==='study:'+study.studyId),metadata=rows.results.find((r:any)=>r.id==='metadata:'+study.studyId);
-  const identities=await db.prepare('SELECT bird_id,payload FROM history_state WHERE bird_id LIKE ?').bind(study.studyId+':%').all();
-  const archivedIds=new Map(identities.results.map((r:any)=>[r.bird_id,JSON.parse(r.payload).individualId]));
-  const current=(await getBirds()).map(b=>b.studyId===study.studyId?{...b,individualId:(b as any).individualId||archivedIds.get(b.id)}:b);
-  return json({lease,study,current,state:state?JSON.parse(state.payload):null,metadata:metadata?JSON.parse(metadata.payload):null});
+  const previous=state?JSON.parse(state.payload):null;
+  if(input.skipCurrent===true&&previous?.lastSuccessSlot===syncPolicy(now).slot)return json({lease,state:previous,skipped:true});
+  const identities=await db.prepare("SELECT bird_id,json_extract(payload,'$.individualId') individualId FROM history_state WHERE bird_id LIKE ?").bind(study.studyId+':%').all();
+  const roster=await importRoster(db,study.studyId,now,true);
+  const context={lease,study,state:previous,metadata:metadata?JSON.parse(metadata.payload):null};
+  // Allow older runners to finish during a rolling deployment. New runners
+  // decode tracks and resolve display names on GitHub instead of the Worker.
+  if(input.prepareRoster===true)return json({...context,roster,identities:identities.results});
+  return json({...context,current:studyRoster(study.studyId,roster,identities.results)});
  }
  const lock=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(lockId).first();const owner=lock?JSON.parse(lock.payload):null;
  if(!owner||owner.lease!==input.lease||owner.studyId!==study.studyId||owner.expiresAt<now)return json({error:'Sync lease expired or invalid'},409);
@@ -32,12 +52,18 @@ export async function POST(req:Request){
   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease).run();return json({released:true});
  }
  if(input.action!=='commit'||!validateSnapshot(input,now))return json({error:'Invalid snapshot'},400);
- const oldBirds=(await db.prepare('SELECT payload FROM birds WHERE id LIKE ?').bind(study.studyId+':%').all()).results.map((r:any)=>JSON.parse(r.payload));
+ const oldBirds=(await db.prepare(`SELECT id,${identityFields} FROM birds WHERE id LIKE ?`).bind(study.studyId+':%').all()).results;
  const priorStates=await db.prepare('SELECT id,payload FROM sync_state WHERE id IN (?,?)').bind('study:'+study.studyId,'stork-seen:'+study.studyId).all();
  const established=priorStates.results.some((r:any)=>r.id==='study:'+study.studyId&&JSON.parse(r.payload).lastSuccessAt);
  const seenRow=priorStates.results.find((r:any)=>r.id==='stork-seen:'+study.studyId);
- const namedIncoming=assignDisplayNames([...(await getBirds()).filter(b=>b.studyId!==study.studyId),...input.birds]).filter(b=>b.studyId===study.studyId);
- const updates=storkImportEvents(oldBirds,namedIncoming,seenRow?JSON.parse(seenRow.payload):[],established,now);
+ const seen=seenRow?JSON.parse(seenRow.payload):[];
+ let updates=storkImportEvents(oldBirds,input.birds,seen,established,now);
+ // Only a discovery or a death needs a roster-wide display label.
+ if(updates.events.length){
+  const others=await importRoster(db,study.studyId,now,false);
+  const named=assignDisplayNames([...others,...input.birds]).slice(others.length);
+  updates=storkImportEvents(oldBirds,named,seen,established,now);
+ }
  input.metadata=rosterMetadata(input.metadata,input.birds.filter((b:any)=>keepBird(b,now)));
  const guard="EXISTS (SELECT 1 FROM sync_state WHERE id='external-sync-lock' AND json_extract(payload,'$.lease')=?)";
  const rows=[db.prepare(`INSERT INTO birds(id,payload) SELECT json_extract(value,'$.id'),value FROM json_each(?) WHERE ${guard} ON CONFLICT(id) DO UPDATE SET payload=excluded.payload`).bind(JSON.stringify(input.birds),input.lease)];
@@ -48,7 +74,8 @@ export async function POST(req:Request){
  rows.push(db.prepare(`INSERT INTO sync_runs(id,payload) SELECT ?,? WHERE ${guard} ON CONFLICT(id) DO NOTHING`).bind(input.state.lastSuccessAt+':'+study.studyId,JSON.stringify(input.report),input.lease));
  // Persist first-eligibility backfills in the same transaction as the new birds.
  // A later stale fix must not cause a queued archive to disappear.
- for(const bird of input.birds.filter((b:any)=>archiveCandidate(b,now)))rows.push(db.prepare(`INSERT OR IGNORE INTO history_state(bird_id,payload) SELECT ?,? WHERE ${guard}`).bind(bird.id,JSON.stringify({version:1,complete:false,queuedAt:new Date(now).toISOString()}),input.lease));
+ const candidates=input.birds.filter((b:any)=>archiveCandidate(b,now)).map((b:any)=>b.id);
+ if(candidates.length)rows.push(db.prepare(`INSERT OR IGNORE INTO history_state(bird_id,payload) SELECT value,? FROM json_each(?) WHERE ${guard}`).bind(JSON.stringify({version:1,complete:false,queuedAt:new Date(now).toISOString()}),JSON.stringify(candidates),input.lease));
  rows.push(db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease));
  const results=await db.batch(rows);if(!results[2].meta.changes)return json({error:'Snapshot was not committed'},409);
  await refreshReplacements(now);

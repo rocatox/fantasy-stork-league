@@ -215,3 +215,28 @@ test('statistics retry repairs sparse evidence before certifying the year and sk
  assert.equal(new Set(leases).size,1);
  assert.deepEqual(calls.slice(-2),['rankings','release']);
 });
+test('live runner decodes study tracks and checks cross-study rings before committing',async t=>{
+ const previous={...bird,individualId:null,history:[[2,50,'2026-12-18T00:00:00Z']],ringId:'DER123',boundaryVersion:boundary.version,distanceToGermanyMiles:800};
+ let committed,contextRequest;
+ const {calls,summary}=await run(t,'sync',41,(request,advance)=>{
+  if(request.action==='context'){
+   contextRequest=request;
+   return {lease:'held',study:{studyId},state:{lastSuccessAt:new Date(start).toISOString()},metadata:{importerVersion:2,day:syncPolicy(start).discoveryDay,
+    individuals:[{id:'7',local_identifier:'renamed',taxon_canonical_name:'Ciconia ciconia'}],deployments:[{individual_id:'7',deploy_on_timestamp:'2025-01-01'}]},
+    roster:[{fullBird:JSON.stringify(previous)},{studyId:'other',id:'other:bird',name:'other',ringId:'der-123'}],identities:[{bird_id:bird.id,individualId:'7'}]};
+  }
+  if(request.action==='event')return new Response('timestamp,individual_local_identifier\n');
+  if(request.action==='commit'){committed=request;advance(35000);return {status:'succeeded'};}
+  if(request.action==='release')return {};
+ });
+ assert.deepEqual(calls,['context','event','commit']);
+ assert.ok(contextRequest.prepareRoster&&contextRequest.skipCurrent);
+ assert.equal(summary.completed,1);
+ assert.equal(committed.birds.length,1);
+ const [updated]=committed.birds;
+ assert.equal(updated.id,bird.id);
+ assert.equal(updated.sourceName,'renamed');
+ assert.equal(updated.duplicateRingReview,true);
+ assert.equal(updated.reviewRequired,true);
+ assert.deepEqual(updated.history,previous.history);
+});
