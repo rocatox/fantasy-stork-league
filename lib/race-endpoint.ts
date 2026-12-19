@@ -6,18 +6,19 @@ import {refreshReplacements} from './replacements';
 import {env} from 'cloudflare:workers';
 import {database,json} from './store';
 import {seasonWindow,reconcileResult,validArrival,RACE_VERSION} from './race.mjs';
+import {raceQueue} from './race-queue.mjs';
 import {syncPolicy} from './sync-policy.mjs';
 import source from '../data/boundary-source.json';
 import seed from '../data/seed.json';
 
-async function targets(db:any,now:number){
+async function targets(db:any,now:number,states:Map<string,any>,force:boolean){
  await refreshReplacements(now);
  const rows=await db.prepare("SELECT state FROM leagues WHERE json_extract(state,'$.status')='ready'").all();
- const targets=new Map<string,any>();
- for(const row of rows.results){const l=JSON.parse(row.state);if(!l.size||l.picks.length!==l.members.length*l.size||seasonWindow(l.year).start>now)continue;
-  for(const p of l.picks){const study=seed.studies.find(s=>p.birdId.startsWith(s.studyId+':'));if(study)targets.set(l.year+':'+p.birdId,{birdId:p.birdId,year:l.year,study,individualId:p.individualId||null,name:p.birdId.slice(study.studyId.length+1)});}
- }
- return [...targets.values()];
+ const leagues=rows.results.map((row:any)=>JSON.parse(row.state));
+ return raceQueue(leagues,states,now,source.version,force).flatMap(t=>{
+  const study=seed.studies.find(s=>t.birdId.startsWith(s.studyId+':'));
+  return study?[{...t,study,name:t.birdId.slice(study.studyId.length+1)}]:[];
+ });
 }
 export async function POST(req:Request){
  const secret=(env as any).SYNC_SECRET;if(!secret||req.headers.get('authorization')!==`Bearer ${secret}`)return json({error:'Unauthorized'},401);
@@ -40,8 +41,8 @@ export async function POST(req:Request){
 
  if(input.action==='queue'){
   const rows=await db.prepare('SELECT bird_id,year,payload FROM race_results').all();
-  const states=new Map(rows.results.map((r:any)=>[r.year+':'+r.bird_id,JSON.parse(r.payload)]));
-  return json({targets:(await targets(db,now)).map(t=>({...t,state:states.get(t.year+':'+t.birdId)||null})),boundaryVersion:source.version,version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION});
+  const states=new Map<string,any>(rows.results.map((r:any)=>[r.year+':'+r.bird_id,JSON.parse(r.payload)]));
+  return json({targets:await targets(db,now,states,input.force===true),boundaryVersion:source.version,version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION});
  }
  if(typeof input.birdId!=='string'||!Number.isInteger(input.year)||input.year<2026||input.year>2100)return json({error:'Invalid race target'},400);
  const lockId='race-lock:'+input.year+':'+input.birdId;
