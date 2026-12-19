@@ -93,7 +93,12 @@ const cycle=await (await post({action:'cycle-begin'})).json();assert.ok(cycle.cy
 assert.equal((await post({action:'claim',birdId,year})).status,409);
 assert.equal((await post({action:'claim',birdId,year,cycleId:'wrong'})).status,409);
 claim=await (await post({action:'claim',birdId,year,cycleId:cycle.cycleId})).json();assert.ok(claim.lease);
-await post({action:'cycle-end',cycleId:cycle.cycleId});const closed=payload();
+await post({action:'cycle-end',cycleId:cycle.cycleId,remaining:1});const closed=payload();
+const workPending=()=>sql.prepare("SELECT 1 FROM sync_state WHERE id='race-work-pending'").get();
+assert.ok(workPending());
+const continuation=await (await post({action:'cycle-begin'})).json();
+await post({action:'cycle-end',cycleId:continuation.cycleId,remaining:0});
+assert.equal(workPending(),undefined);
 assert.equal((await post({action:'commit',birdId,year,lease:claim.lease,result:makeResult()})).status,409);assert.deepEqual(payload(),closed);
 await post({action:'release',birdId,year,lease:claim.lease});
 const expiredCycle=await (await post({action:'cycle-begin'})).json();

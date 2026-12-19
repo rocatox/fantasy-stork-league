@@ -3,8 +3,9 @@ import {env} from 'cloudflare:workers';
 import {database} from './store';
 import {keepBird} from './bird-lifecycle.mjs';
 import {migrationSeasons,MIGRATION_STATS_VERSION} from './migration-stats.mjs';
+import {RANKING_VERSION,statisticsStamp} from './statistics-queue.mjs';
 export const rankingKey=(birdId:string)=>'ranking:'+birdId;
-export const RANKING_VERSION=2;
+export {RANKING_VERSION};
 export async function invalidateRanking(birdId:string){await database().prepare('DELETE FROM sync_state WHERE id=?').bind(rankingKey(birdId)).run();}
 export async function rebuildRanking(birdId:string,lease:string,now=Date.now()){
  const db=database();
@@ -12,7 +13,7 @@ export async function rebuildRanking(birdId:string,lease:string,now=Date.now()){
  const months=new Map<string,any>();for(const source of sources)for(const row of source.results)months.set(row.month,{month:row.month,migration:JSON.parse(row.migration||'null')});
  const stats=migrationSeasons([...months.values()],now),ranking=Object.fromEntries(['successes','attempts','pendingYears','typicalArrival','arrivalSpreadDays'].map(k=>[k,stats[k]]));
  const future=[...months.values()].map(m=>Date.parse(m.migration?.inside?.at)).filter(at=>at>now);
- const payload=JSON.stringify({version:RANKING_VERSION,rulesVersion:MIGRATION_STATS_VERSION,computedAt:now,validUntil:future.length?Math.min(...future):null,ranking});
+ const payload=JSON.stringify({statisticsVersion:statisticsStamp(months.values()),version:RANKING_VERSION,rulesVersion:MIGRATION_STATS_VERSION,computedAt:now,validUntil:future.length?Math.min(...future):null,ranking});
  const result=await db.prepare("INSERT INTO sync_state(id,payload) SELECT ?,? WHERE EXISTS (SELECT 1 FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=? AND json_extract(payload,'$.expiresAt')>=?) AND EXISTS (SELECT 1 FROM birds WHERE id=?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(rankingKey(birdId),payload,'history-lock:'+birdId,lease,Date.now(),birdId).run();
  if(!result.meta.changes)throw Error('Ranking lease expired or bird removed; retry');
  return ranking;

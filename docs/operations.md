@@ -33,6 +33,14 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 - The dispatcher checks active runs, uses a lease and 30-minute cooldown, and allows at most three attempts per slot. A successful GitHub dispatch response only means accepted, not imported.
 - Imports are hourly during racing and every six hours otherwise, in Eastern-time slots. Discovery is daily within approved studies. Slot checks may skip sources already imported by another trigger.
 
+### Sync time limits and continuation
+
+The first workflow step starts a shared clock before checkout and installation. Studies stop by minute 42, race reconciliation by 49, history by 53 and statistics by 56, subject to shorter per-stage limits. Runners stop taking new items with 30 seconds left in their window. The last four minutes of the 60-minute job are reserved for cleanup and capacity reporting. Setup delays and slow cleanup can reduce this margin.
+
+Check each `*-queue-summary` for `reason`, `remaining` and `workflowSeconds`. A successful job can leave work pending. A budget warning means the time window closed. A deferral warning means a lease was busy. Check the next run for progress on the oldest history cursors, unfinished races and stale rankings. If the dispatcher reaches `retry-limit`, automatic dispatch waits for the next slot. Investigate repeated stalls on the same item before forcing a full run.
+
+Routine statistics passes skip current rankings. Missing or outdated summaries, rule or boundary changes, expired rankings and deferred leases trigger another check. Manual statistics-only and reconciliation runs request the full queue and still obey the time limits.
+
 ### Deferred migration statistics
 
 When another process holds a bird’s history lease, the statistics runner logs `statistics-lock-deferred` and continues with the next bird. The next statistics pass retries automatically. A conflict at least 20 minutes after the first deferral fails the workflow with `STATISTICS_LOCK_PERSISTENT`, even if the lease changed owners. Other unexpected claim or write failures still fail the workflow.

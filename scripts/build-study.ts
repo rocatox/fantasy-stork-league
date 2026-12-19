@@ -5,16 +5,16 @@ import {syncPolicy,speciesOf,sameRing} from '../lib/sync-policy.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
 const DAY=86400000;
 const stamp=(v:number)=>new Date(v).toISOString().replace(/[-:TZ.]/g,'');
-export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep}:any){
- const deadline=Date.now()+18*60000;
+export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget}:any){
+ const deadline=Math.min(Date.now()+18*60000,budget?.deadline??Infinity);
  const retry=(operation:any)=>retryHistory(operation,{deadline,...(sleep?{sleep}:{}),onRetry:details=>console.log(JSON.stringify({studyId:study.studyId,status:'source-request-retrying',...details}))});
  const policy=syncPolicy(now);const report:any={studyId:study.studyId,startedAt:new Date(now).toISOString(),status:'running',updated:0,discovered:0,metadataRefreshed:false,intervalHours:policy.intervalHours};
   const discovery=force||metadata?.importerVersion!==2||metadata?.day!==policy.discoveryDay;
   if(discovery){
-   const info=await retry(()=>readMovebank(token,study.studyId,'study'));const expected=expectedStudyLicense(study);
+   const info=await retry(()=>readMovebank(token,study.studyId,'study',{},budget));const expected=expectedStudyLicense(study);
    if(info.length!==1||info[0].i_have_download_access!=='true'||info[0].license_type!==expected)throw Error('Study access or license changed; review required');
-   const individuals=await retry(()=>readMovebank(token,study.studyId,'individual'));
-   const deployments=await retry(()=>readMovebank(token,study.studyId,'deployment',{attributes:'id,individual_id,tag_id,deploy_on_timestamp,deploy_off_timestamp'}));
+   const individuals=await retry(()=>readMovebank(token,study.studyId,'individual',{},budget));
+   const deployments=await retry(()=>readMovebank(token,study.studyId,'deployment',{attributes:'id,individual_id,tag_id,deploy_on_timestamp,deploy_off_timestamp'},budget));
    if(!individuals.length||!('taxon_canonical_name' in individuals[0]||'individual_taxon_canonical_name' in individuals[0]))throw Error('Individual metadata schema changed');
    metadata={importerVersion:2,day:policy.discoveryDay,individuals,deployments};report.metadataRefreshed=true;
   }
@@ -39,7 +39,7 @@ export async function buildStudy({study,current,metadata,state,token,force=false
      if(!latest.has(name)||t>timestamp(latest.get(name).timestamp))latest.set(name,e);
      if(!hourly.has(name))hourly.set(name,new Map());const bucket=Math.floor(t/3600000),slots=hourly.get(name)!;
      if(!slots.has(bucket)||t>timestamp(slots.get(bucket).timestamp))slots.set(bucket,e);
-    });
+    },budget);
     return {latest,hourly,valid,count};
    });
    report.eventRows+=staged.count;valid+=staged.valid;

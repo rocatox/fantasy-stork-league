@@ -1,4 +1,5 @@
 // Exercise the real endpoint and SQL with an isolated in-memory SQLite database.
+import {statisticsVersion} from '../lib/statistics-queue.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {build} from 'esbuild';
@@ -21,6 +22,8 @@ assert.equal((await post({action:'queue'})).status,200);
 assert.equal(JSON.parse(sql.prepare('SELECT payload FROM history_state WHERE bird_id=?').get(bird.id).payload).complete,false);
 // A fresh queued bird remains available for backfill.
 const queue=await (await post({action:'queue'})).json();assert.ok(queue.birds.some(b=>b.id===bird.id));
+const statsQueue=async(options={})=>(await post({action:'queue',purpose:'statistics',statisticsVersion,...options})).json();
+assert.deepEqual((await statsQueue()).birds,[{id:bird.id}]);
 const requestedLease=crypto.randomUUID();
 queryLog.length=0;
 const {lease}=await (await post({action:'claim',birdId:bird.id,lease:requestedLease})).json();assert.equal(lease,requestedLease);
@@ -42,9 +45,20 @@ assert.equal((await post({action:'rankings',birdId:bird.id,lease:'wrong'})).stat
 assert.ok(marker(),'failed publication must preserve the deferral');
 assert.equal((await post({action:'rankings',birdId:bird.id,lease})).status,200);
 assert.equal(marker(),undefined);
+assert.equal((await statsQueue()).current,1);
+assert.equal((await statsQueue({force:true})).birds.length,1);
+assert.equal((await statsQueue({statisticsVersion:'older'})).birds.length,1);
+const keyRanking='ranking:'+bird.id;
+const initialRanking=sql.prepare('SELECT payload FROM sync_state WHERE id=?').get(keyRanking).payload;
+for(const change of [{validUntil:Date.now()-1},{statisticsVersion:null},{ranking:{pendingYears:1}}]){
+ sql.prepare('UPDATE sync_state SET payload=? WHERE id=?').run(JSON.stringify({...JSON.parse(initialRanking),...change}),keyRanking);
+ assert.equal((await statsQueue()).birds.length,1);
+}
+sql.prepare('UPDATE sync_state SET payload=? WHERE id=?').run(initialRanking,keyRanking);
 const summary={records:1,valid:1,first:'2014-06-01T00:00:00Z',last:'2014-06-01T00:00:00Z',preview:[[10,40,'2014-06-01T00:00:00Z']]};
 assert.equal((await post({action:'chunk',birdId:bird.id,lease:'wrong',month:'2014-06',data:'opaque',summary})).status,409);
 assert.equal((await post({action:'chunk',birdId:bird.id,lease,month:'2014-06',data:'opaque',summary})).status,200);
+assert.equal((await statsQueue()).birds.length,1,'archive writes invalidate the statistics shortcut');
 // Recent map windows retain nearby screening context but exclude unrelated years.
 const getWindow=async(start,end)=>GET(new Request('https://example.test/api/history?bird='+encodeURIComponent(bird.id)+'&start='+start+'&end='+end));
 let windowResponse=await getWindow(Date.parse('2014-06-15'),Date.parse('2014-07-15'));assert.equal(windowResponse.status,200);assert.deepEqual((await windowResponse.json()).points,summary.preview);

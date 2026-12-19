@@ -28,6 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      - name: Start shared sync budget
+        run: echo "SYNC_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
@@ -64,6 +66,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: node .runner/migration-stats.mjs
         env:
+          STATISTICS_FORCE: ${{ inputs.statistics_only || inputs.reconcile }}
           APP_ORIGIN: https://storkleague.fans
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
 
