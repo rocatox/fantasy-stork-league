@@ -1,4 +1,10 @@
 {
+  "Create list and add {0}": {
+    "es": "Crear lista y añadir a {0}",
+    "de": "Liste erstellen und {0} hinzufügen",
+    "fr": "Créer la liste et ajouter {0}",
+    "ar": "إنشاء قائمة وإضافة {0}"
+  },
   "Shared lead": {
     "es": "Liderato compartido",
     "de": "Geteilte Führung",
@@ -2104,12 +2110,6 @@
     "de": "Symbol auswählen",
     "fr": "Choisir une icône",
     "ar": "اختر أيقونة"
-  },
-  "Then check the list above to add this bird.": {
-    "es": "Después marca la lista de arriba para añadir esta ave.",
-    "de": "Wähle dann die Liste oben aus, um diesen Vogel hinzuzufügen.",
-    "fr": "Cochez ensuite la liste ci-dessus pour ajouter cet oiseau.",
-    "ar": "ثم حدّد القائمة أعلاه لإضافة هذا الطائر."
   },
   "All five slots are in use. Delete a list to create another.": {
     "es": "Los cinco espacios están ocupados. Elimina una lista para crear otra.",

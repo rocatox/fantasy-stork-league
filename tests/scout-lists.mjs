@@ -4,7 +4,15 @@ import {build} from 'esbuild';
 import {readFileSync} from 'node:fs';
 const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON; CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT); INSERT INTO birds VALUES("bird1","{}"), ("bird2","{}");'.replaceAll('"',"'"));
 sql.exec(readFileSync('drizzle/0006_scout_lists.sql','utf8'));
-const db={prepare(q){const s=sql.prepare(q);const bound=(a=[])=>({run:async()=>({meta:{changes:Number(s.run(...a).changes)}}),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)})});return {...bound(),bind:(...a)=>bound(a)};}};
+const db={async batch(statements){
+ sql.exec('BEGIN');
+ try{
+  const results=[];
+  for(const statement of statements)results.push(await statement.run());
+  sql.exec('COMMIT');
+  return results;
+ }catch(error){sql.exec('ROLLBACK');throw error;}
+},prepare(q){const s=sql.prepare(q);const bound=(a=[])=>({run:async()=>({meta:{changes:Number(s.run(...a).changes)}}),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)})});return {...bound(),bind:(...a)=>bound(a)};}};
 globalThis.listEnv={DB:db};globalThis.listUser={userId:'a'};
 await build({entryPoints:['app/api/lists/route.ts'],outfile:'.runner/scout-lists.mjs',bundle:true,platform:'node',format:'esm',plugins:[{name:'fixture',setup(b){b.onResolve({filter:/^cloudflare:workers$/},()=>({path:'env',namespace:'fixture'}));b.onResolve({filter:/lib\/auth$/},()=>({path:'auth',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:a.path==='env'?'export const env=globalThis.listEnv':'export const getUser=async()=>globalThis.listUser',loader:'js'}));}}]});
 const {GET,POST}=await import('../.runner/scout-lists.mjs');
@@ -12,9 +20,19 @@ const get=async()=>{const r=await GET(new Request('https://app.test/api/lists'))
 const post=async(body,status=200,origin='https://app.test')=>{const r=await POST(new Request('https://app.test/api/lists',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)}));const d=await r.json();assert.equal(r.status,status,JSON.stringify(d));return d.lists;};
 globalThis.listUser=null;assert.equal((await get())[0],401);await post({action:'create'},401);globalThis.listUser={userId:'a'};
 await post({action:'create'},403,'https://evil.test');await post(null,400);await post({action:'create',name:'x'.repeat(16),icon:'trophy'},400);await post({action:'create',name:'   ',icon:'trophy'},400);await post({action:'create',name:'Good',icon:'bogus'},400);
-let lists=await post({action:'create',name:'MVPs',icon:'trophy'});const first=lists[0].id;
+await post({action:'create',name:'MVPs',icon:'trophy',birdId:''},400);
+await post({action:'create',name:'MVPs',icon:'trophy',birdId:'missing'},404);
+assert.deepEqual((await get())[1].lists,[]);
+sql.exec("CREATE TRIGGER fail_membership BEFORE INSERT ON scout_list_birds BEGIN SELECT RAISE(ABORT,'membership failed'); END");
+await assert.rejects(post({action:'create',name:'MVPs',icon:'trophy',birdId:'bird1'}),/membership failed/);
+assert.deepEqual((await get())[1].lists,[]);
+sql.exec('DROP TRIGGER fail_membership');
+let lists=await post({action:'create',name:'MVPs',icon:'trophy',birdId:'bird1'});
+assert.deepEqual(lists[0].birdIds,['bird1']);const first=lists[0].id;
 await post({action:'create',name:'Other',icon:'trophy'},409);await post({action:'create',name:'mvps',icon:'rocket'},409);
 await post({action:'membership',id:first,birdId:'bird1',add:true});lists=await post({action:'membership',id:first,birdId:'bird1',add:true});assert.deepEqual(lists[0].birdIds,['bird1']);await post({action:'membership',id:first,birdId:'missing',add:true},404);
+await post({action:'create',name:'MVPs',icon:'rocket',birdId:'bird2'},409);
+assert.deepEqual((await get())[1].lists,lists);
 globalThis.listUser={userId:'b'};assert.deepEqual((await get())[1].lists,[]);await post({action:'delete',id:first},404);await post({action:'membership',id:first,birdId:'bird1',add:false},404);await post({action:'create',name:'MVPs',icon:'trophy'});
 globalThis.listUser={userId:'a'};for(const [n,icon] of ['rocket','target','fire','medal'].entries())lists=await post({action:'create',name:'List '+n,icon});assert.equal(lists.length,5);await post({action:'create',name:'Sixth',icon:'heart'},409);
 const second=lists[1].id;lists=await post({action:'membership',id:second,birdId:'bird1',add:true});assert.equal(lists.filter(l=>l.birdIds.includes('bird1')).length,2);
