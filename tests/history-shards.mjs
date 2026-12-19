@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {encodeHistory,decodeHistory} from '../lib/history-codec.mjs';
 import {summarizeRecords} from '../lib/history.mjs';
-import {readArchive,writeArchive} from '../lib/history-transfer.mjs';
+import {readArchive,readArchiveMonth,writeArchive} from '../lib/history-transfer.mjs';
 const RealDate=Date,now=Date.parse('2026-11-07T21:00:00Z');globalThis.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}};
 globalThis.fetch=async()=>{throw Error('Network forbidden in archive sharding tests');};
 let sql=[0,1,2].map(()=>new DatabaseSync(':memory:'));
@@ -28,8 +28,10 @@ let {lease}=await api({action:'claim',birdId:id});
 assert.deepEqual(await readArchive(api,id,lease,'2026-09'),original);
 await writeArchive(api,id,lease,'2026-09',original,summary);assert.equal(sql[0].prepare('SELECT shard FROM history_shard_routes WHERE month=?').get('2026-09').shard,'history');
 const fresh=rows('2026-10',100);await writeArchive(api,id,lease,'2026-10',fresh,summarizeRecords(fresh));assert.equal(sql[0].prepare('SELECT shard FROM history_shard_routes WHERE month=?').get('2026-10').shard,'history2');assert.equal(sql[1].prepare("SELECT count(*) n FROM history_chunks WHERE month='2026-10'").get().n,0);
+assert.equal((await readArchiveMonth(api,id,lease,'2026-08')).reusable,false);
 // Legacy pruning happens only after exact decoded readback through the new shard.
 await writeArchive(api,id,lease,'2026-08',legacy,summarizeRecords(legacy));assert.equal(sql[0].prepare('SELECT count(*) n FROM history_chunks').get().n,0);
+assert.equal((await readArchiveMonth(api,id,lease,'2026-08')).reusable,true);
 // An unfinished multipart generation never replaces the visible old manifest.
 const previous=await readArchive(api,id,lease,'2026-10');const payload=encodeHistory(rows('2026-10',180)).toString('base64'),cut=Math.floor(payload.length/8)*4;
 await api({action:'part',birdId:id,lease,month:'2026-10',part:0,data:payload.slice(0,cut),binary:true});
@@ -38,8 +40,11 @@ assert.equal((await request({action:'chunk',birdId:id,lease,month:'2026-10',data
 sql[0].prepare("UPDATE sync_state SET payload=json_set(payload,'$.expiresAt',0) WHERE id=?").run('history-lock:'+id);sizes=[900000,100000000,200000000];
 const oldLease=lease;({lease}=await api({action:'claim',birdId:id}));assert.notEqual(lease,oldLease);
 for(let part=0;part<2;part++)await api({action:'part',birdId:id,lease,month:'2026-10',part,data:part?payload.slice(cut):payload.slice(0,cut),binary:true});
-failManifest=true;await assert.rejects(api({action:'chunk',birdId:id,lease,month:'2026-10',data:`parts:${lease}:2`,summary:summarizeRecords(rows('2026-10',180))}),/Simulated manifest/);assert.deepEqual(await readArchive(api,id,lease,'2026-10'),previous);
+sql[1].exec("UPDATE history_chunks SET summary=json_set(summary,'$.migration.valid',1) WHERE month='2026-09'");
+failManifest=true;await assert.rejects(api({action:'chunk',birdId:id,lease,month:'2026-10',data:`parts:${lease}:2`,summary:summarizeRecords(rows('2026-10',180))}),/Simulated manifest/);
+assert.equal(sql[1].prepare("SELECT json_extract(summary,'$.migration') AS cached FROM history_chunks WHERE month='2026-09'").get().cached,null,'Dependent statistics must be invalidated before publishing');assert.deepEqual(await readArchive(api,id,lease,'2026-10'),previous);
 await api({action:'chunk',birdId:id,lease,month:'2026-10',data:`parts:${lease}:2`,summary:summarizeRecords(rows('2026-10',180))});assert.deepEqual(await readArchive(api,id,lease,'2026-10'),rows('2026-10',180));assert.equal(sql[2].prepare('SELECT count(*) n FROM history_parts WHERE generation=?').get(oldLease).n,0);
+assert.equal((await readArchiveMonth(api,id,lease,'2026-10')).reusable,true);
 // New months balance by physical size, not by bird count. Full-resolution records survive.
 const season=rows('2026-01',10000);await writeArchive(api,id,lease,'2026-01',season,summarizeRecords(season));assert.equal(sql[0].prepare("SELECT shard FROM history_shard_routes WHERE month='2026-01'").get().shard,'history');assert.deepEqual(await readArchive(api,id,lease,'2026-01'),season);
 // Unavailable/full shards refuse allocation without deleting or rewriting existing chunks.

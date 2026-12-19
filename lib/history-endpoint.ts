@@ -123,21 +123,21 @@ export async function POST(req:Request){
   return json({removed:true});
  }
  if(input.action==='read'){
-  const {row,store}=await archiveRow(birdId,input.month);
+  const {row,store,atDestination}=await archiveRow(birdId,input.month);
   if(typeof row?.data==='string'&&row.data.startsWith('parts:')){
    const [,generation,count]=row.data.split(':');
-   if(input.manifest)return json({parts:{generation,count:Number(count)}});
+   if(input.manifest)return json({parts:{generation,count:Number(count)},atDestination});
    const pieces=await store.prepare('SELECT data FROM history_parts WHERE bird_id=? AND month=? AND generation=? ORDER BY part').bind(birdId,input.month,generation).all();
    if(pieces.results.length!==Number(count))return json({error:'Incomplete stored archive'},503);
    return json({data:pieces.results.map((p:any)=>transportData(p.data)).join('')});
   }
-  return json({data:row?transportData(row.data):null});
+  return json({data:row?transportData(row.data):null,...(input.manifest?{atDestination,binary:!!row&&typeof row.data!=='string'}:{})});
  }
  if(input.action==='readPart'){
   if(!Number.isInteger(input.part)||input.part<0||input.part>999)return json({error:'Invalid archive part'},400);
   const {row,store}=await archiveRow(birdId,input.month);
   if(typeof row?.data!=='string'||!row.data.startsWith(`parts:${input.generation}:`))return json({error:'Archive generation changed'},409);
-  const piece=await store.prepare('SELECT data FROM history_parts WHERE bird_id=? AND month=? AND generation=? AND part=?').bind(birdId,input.month,input.generation,input.part).first();if(piece)return json({data:transportData(piece.data)});
+  const piece=await store.prepare('SELECT data FROM history_parts WHERE bird_id=? AND month=? AND generation=? AND part=?').bind(birdId,input.month,input.generation,input.part).first();if(piece)return json({data:transportData(piece.data),binary:typeof piece.data!=='string'});
   return json({error:'Archive part missing'},404);
  }
  if(input.action==='part'){
@@ -162,13 +162,15 @@ export async function POST(req:Request){
     const parts=await archive.prepare('SELECT COUNT(*) AS count,MIN(part) AS first,MAX(part) AS last FROM history_parts WHERE bird_id=? AND month=? AND generation=?').bind(birdId,chunk.month,key).first();
     if(parts.count!==Number(count)||parts.first!==0||parts.last!==Number(count)-1)return json({error:'Archive upload incomplete'},400);
    }
-   writes.push(archive.prepare('INSERT INTO history_chunks(bird_id,month,data,summary) VALUES(?,?,?,?) ON CONFLICT(bird_id,month) DO UPDATE SET data=excluded.data,summary=excluded.summary').bind(birdId,chunk.month,storageData(chunk.data,chunk.binary===true&&!generation),JSON.stringify(s)));
+   const {migration:discarded,...baseSummary}=s;
+   writes.push(archive.prepare('INSERT INTO history_chunks(bird_id,month,data,summary) VALUES(?,?,?,?) ON CONFLICT(bird_id,month) DO UPDATE SET data=excluded.data,summary=excluded.summary').bind(birdId,chunk.month,storageData(chunk.data,chunk.binary===true&&!generation),JSON.stringify(baseSummary)));
    writes.push(archive.prepare('DELETE FROM history_parts WHERE bird_id=? AND month=? AND generation<>?').bind(birdId,chunk.month,generation));
   }
   await invalidateRanking(birdId);
-  for(const [archive,writes] of groups)await archive.batch(writes);
+  // Invalidate before publishing. A retry may see identical rows and skip publication.
   // Recheck spring evidence only when relevant; later updates also invalidate late-arrival evidence.
   for(const store of archiveStores())for(const chunk of chunks)await store.prepare("UPDATE history_chunks SET summary=json_remove(summary,'$.migration') WHERE bird_id=? AND (substr(month,1,4)=substr(?,1,4) AND (substr(month,6,2)>='07' OR substr(?,6,2)<='07') OR (substr(?,6,2)='01' AND month=strftime('%Y-%m',?,'-1 month')) OR (substr(?,6,2)='12' AND substr(month,6,2)<='06' AND substr(month,1,4)=strftime('%Y',?,'+1 month')))").bind(birdId,chunk.month,chunk.month,chunk.month,chunk.month+'-01',chunk.month,chunk.month+'-01').run();
+  for(const [archive,writes] of groups)await archive.batch(writes);
   await db.prepare('UPDATE sync_state SET payload=? WHERE id=?').bind(JSON.stringify({...owner,expiresAt:now+leaseMs}),lockId).run();return json({stored:true});
  }
  if(input.action==='complete'){
