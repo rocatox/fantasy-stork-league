@@ -1,9 +1,13 @@
-import {t as tr,useLocale,storedMessage} from './locale';
+import {t as tr,useLocale,storedMessage,countryName,localizedDate,currentLocale} from './locale';
 import {useEffect,useRef,useState} from 'react';
 import BirdProfile from './BirdProfile';
 import {portraitSource} from '../lib/portrait-source.mjs';
 import {scoutProfileCache,stableScoutOrder} from '../lib/scout-profile-cache.mjs';
 import {birdName} from '../lib/bird-name.mjs';
+import Portrait from './Portrait';
+import {BirdLists,BirdListMarks} from './ScoutLists';
+import {usePreferences} from './Preferences';
+import {eligible} from '../lib/rules.mjs';
 import './ScoutProfiles.css';
 
 const placeholder={records:1,years:[],first:'2000-01-01',state:{complete:true},migration:{successes:0,attempts:0,typicalArrival:null,arrivalSpreadDays:null,pendingYears:0,seasons:[{attempt:true,year:2026}]}};
@@ -26,9 +30,60 @@ function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocale();
   <div className="scout-card-status" role="status">{error&&<>{storedMessage(error)} <button onClick={()=>setRetry(n=>n+1)}>{tr("Retry")}</button></>}</div>
  </div>;
 }
-export default function ScoutProfiles({birds,now,revision,starred,onStar,onMap,orderKey,orderRef,waiting,loaded}:any){useLocale();
- // Keep mounted/cached cards visible while ranking data for a requested sort arrives.
- const order=stableScoutOrder(orderRef.current,waiting&&orderRef.current?orderRef.current.key:orderKey,birds);if(!waiting)orderRef.current=order;
+function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
+ const prefs=usePreferences();
+ const [open,setOpen]=useState(false);
+ const name=birdName(bird);
+ const location=countryName(bird.countryCode,bird.country)||tr("Country not resolved");
+ const distance=prefs.distance(bird.distanceToGermanyMiles)+' '+prefs.units;
+ const note=!rank?(failed?tr("Unavailable"):tr("Loading…")):rank.pendingYears?tr("Pending"):!rank.attempts?tr("No attempts"):'';
+ const date=rank?.typicalArrival?localizedDate(new Date('2000-'+rank.typicalArrival+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'}):'—';
+ const spread=rank?.arrivalSpreadDays;
+ return <div className={'scout-entry'+(open?' expanded':'')}>
+  <div className="scout-row">
+   <button className="scout-summary" aria-expanded={open} onClick={()=>setOpen(!open)}>
+    <span className="scout-who"><Portrait bird={bird}/><span>
+     <strong><bdi>{name}</bdi><BirdListMarks birdId={bird.id}/></strong>
+     <span className="scout-where">{location} · {distance} <span className="scout-destination">{tr("to Germany")}</span></span>
+     {!eligible(bird,now)&&<small>{tr("Currently ineligible")}</small>}
+    </span></span>
+    {note?<span className="scout-note">{note}</span>:<>
+     <span className="scout-date"><small>{tr("Typical arrival")}</small>{date}</span>
+     <span className="scout-record"><small>{tr("Successful arrivals")}</small><span><bdi dir="ltr">{rank.successes}/{rank.attempts}</bdi>
+      <em className="scout-percent">{Math.round(rank.successes*100/rank.attempts)}%</em></span>
+     </span>
+     <span className="scout-spread"><small>{tr("Spread")}</small>{spread==null?'—':spread.toLocaleString(currentLocale(),{maximumFractionDigits:1})+' '+tr("d")}</span>
+    </>}
+    <span className="scout-country" aria-hidden="true">{location}</span>
+    <span className="scout-distance" aria-hidden="true">{distance}</span>
+    <svg className="scout-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
+   </button>
+   <div className="scout-actions">
+    <button className="scout-favorite" aria-label={(starred?tr("Unstar "):tr("Star "))+name} aria-pressed={starred} onClick={onStar}>
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91Z"/></svg>
+    </button>
+    <BirdLists bird={bird}/>
+   </div>
+  </div>
+  {open&&children}
+ </div>;
+}
+
+export default function ScoutProfiles({birds,now,revision,starred,onStar,onMap,orderKey,orderRef,waiting,loaded,rankings,failed}:any){useLocale();
+ const order=stableScoutOrder(orderRef.current,waiting&&orderRef.current?orderRef.current.key:orderKey,birds);
+ if(!waiting)orderRef.current=order;
  const byId=new Map(birds.map((b:any)=>[b.id,b]));
- return <div className="scout-profiles">{order.ids.map((id:string)=><ScoutCard key={id} bird={byId.get(id)} now={now} revision={revision} starred={starred.includes(id)} onStar={()=>onStar(id)} onMap={onMap}/>)}{!birds.length&&<p className="empty">{loaded?tr("No storks match these filters."):tr("Loading storks…")}</p>}</div>;
+ return <div className="scout-board">
+  <div className="scout-compact">
+   {birds.length>0&&<div className="scout-columns" aria-hidden="true">
+    <span>{tr("Stork")}</span><span>{tr("Typical arrival")}</span><span>{tr("Successful arrivals")}</span><span>{tr("Spread")}</span><span>{tr("Country")}</span><span>{tr("To Germany")}</span>
+   </div>}
+   {order.ids.map((id:string)=>{
+    const bird=byId.get(id),favorite=starred.includes(id),toggle=()=>onStar(id);
+    const card=<ScoutCard bird={bird} now={now} revision={revision} starred={favorite} onStar={toggle} onMap={onMap}/>;
+    return <ScoutRow key={id} bird={bird} now={now} starred={favorite} onStar={toggle} rank={rankings?.[id]} failed={failed||!!rankings}>{card}</ScoutRow>;
+   })}
+   {!birds.length&&<p className="empty">{loaded?tr("No storks match these filters."):tr("Loading storks…")}</p>}
+  </div>
+ </div>;
 }

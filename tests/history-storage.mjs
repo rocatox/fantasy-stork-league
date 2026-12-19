@@ -162,7 +162,7 @@ assert.equal((await post({action:'rankings',birdId:bird.id,lease:rollover.lease}
 queryLog.length=0;
 const compactRanking=(await (await GET(new Request('https://example.test/api/history?rankings=1'))).json()).rankings[bird.id];
 assert.ok(!queryLog.some(q=>q.includes('history_chunks')),'rankings reads must never scan archives');
-assert.deepEqual(compactRanking,Object.fromEntries(['successes','attempts','pendingYears','typicalArrival'].map(k=>[k,fullProfile.migration[k]])));
+assert.deepEqual(compactRanking,Object.fromEntries(['successes','attempts','pendingYears','typicalArrival','arrivalSpreadDays'].map(k=>[k,fullProfile.migration[k]])));
 console.log('PASS: compact rankings match full profiles across 25 synthetic years and archive precedence.');
 // Version changes and invalidation cannot serve old derived results.
 const saved=JSON.parse(sql.prepare('SELECT payload FROM sync_state WHERE id=?').get('ranking:'+bird.id).payload);

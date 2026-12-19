@@ -10,7 +10,7 @@ export async function rebuildRanking(birdId:string,lease:string,now=Date.now()){
  const db=database();
  const sources=[{results:await historyRows(birdId,"json_extract(summary,'$.migration') AS migration")}];
  const months=new Map<string,any>();for(const source of sources)for(const row of source.results)months.set(row.month,{month:row.month,migration:JSON.parse(row.migration||'null')});
- const stats=migrationSeasons([...months.values()],now),ranking=Object.fromEntries(['successes','attempts','pendingYears','typicalArrival'].map(k=>[k,stats[k]]));
+ const stats=migrationSeasons([...months.values()],now),ranking=Object.fromEntries(['successes','attempts','pendingYears','typicalArrival','arrivalSpreadDays'].map(k=>[k,stats[k]]));
  const future=[...months.values()].map(m=>Date.parse(m.migration?.inside?.at)).filter(at=>at>now);
  const payload=JSON.stringify({version:RANKING_VERSION,rulesVersion:MIGRATION_STATS_VERSION,computedAt:now,validUntil:future.length?Math.min(...future):null,ranking});
  const result=await db.prepare("INSERT INTO sync_state(id,payload) SELECT ?,? WHERE EXISTS (SELECT 1 FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=? AND json_extract(payload,'$.expiresAt')>=?) AND EXISTS (SELECT 1 FROM birds WHERE id=?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(rankingKey(birdId),payload,'history-lock:'+birdId,lease,Date.now(),birdId).run();

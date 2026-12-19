@@ -1,4 +1,22 @@
 {
+  "Country": {
+    "es": "País",
+    "de": "Land",
+    "fr": "Pays",
+    "ar": "البلد"
+  },
+  "To Germany": {
+    "es": "A Alemania",
+    "de": "Bis Deutschland",
+    "fr": "Vers l’Allemagne",
+    "ar": "إلى ألمانيا"
+  },
+  "Spread": {
+    "es": "Dispersión",
+    "de": "Streuung",
+    "fr": "Dispersion",
+    "ar": "التشتت"
+  },
   "Close": {
     "es": "Cerrar",
     "de": "Schließen",
@@ -731,11 +749,11 @@
     "fr": "saisons passées…",
     "ar": "المواسم السابقة…"
   },
-  "confirmed arrivals / attempts": {
-    "es": "llegadas confirmadas / intentos",
-    "de": "bestätigte Ankünfte / Versuche",
-    "fr": "arrivées confirmées / tentatives",
-    "ar": "الوصول المؤكد / المحاولات"
+  "Successful arrivals": {
+    "es": "Llegadas exitosas",
+    "de": "Erfolgreiche Ankünfte",
+    "fr": "Arrivées réussies",
+    "ar": "مرات الوصول الناجحة"
   },
   "arrival spread · median deviation": {
     "es": "dispersión de llegadas · desviación mediana",

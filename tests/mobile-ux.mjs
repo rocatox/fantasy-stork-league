@@ -7,6 +7,28 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
   await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme,forcedColors:'none'});
   for(const view of ['map','birds','rules','settings','leagues']){
    await page.goto('http://127.0.0.1:4197/?view='+view);await page.waitForTimeout(500);await inspect(`${width} ${theme} ${view}`);
+   if(view==='birds'){
+    const rows=page.locator('.scout-summary'),first=rows.first();
+    assert.equal(await rows.count(),birds.length);
+    assert.equal(await page.locator('.scout-card-slot').count(),0);
+    await first.locator('.scout-record').waitFor();
+    assert.match(await first.innerText(),/2\/3/);
+    assert.ok((await first.boundingBox()).height<170,'several storks fit in a phone viewport');
+    if(width===390&&theme==='light'){
+     await first.tap();
+     await page.locator('.scout-card-slot[aria-busy=false]').waitFor();
+     assert.equal(await page.locator('.scout-card-slot').count(),1);
+     assert.equal(await page.locator('.scout-arrivals li').count(),1);
+     assert.equal(await page.locator('.scout-entry details.crossing-history').count(),0);
+     assert.equal(await page.locator('.migration-highlights>div:first-child>span').innerText(),'Successful arrivals');
+     await inspect('expanded scout');
+     await first.tap();
+     assert.equal(await page.locator('.scout-card-slot').count(),0);
+     assert.equal(await page.locator('.scout-board .scout-tools').count(),0);
+     assert.equal(await page.locator('.scout-board').getByText(/^\d+ birds$/).count(),0);
+     assert.equal(await rows.count(),birds.length);
+    }
+   }
    if(view==='map'){
     const nav=await page.locator('header nav button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
     assert.equal(nav.length,4);
