@@ -20,7 +20,14 @@ export async function POST(req:Request){
   const name=typeof b.name==='string'?b.name.trim():'';
   if(!name||Array.from(name).length>15||/[\u0000-\u001f\u007f]/.test(name)||!LIST_ICONS.some(i=>i.id===b.icon))return json({error:'Use a name of 1–15 characters and choose an icon'},400);
   const id=crypto.randomUUID();
-  const result=await db.prepare(`INSERT OR IGNORE INTO scout_lists(id,user_id,name,icon,slot) SELECT ?,?,?,?,slot FROM (SELECT 1 slot UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5) AS slot_candidates WHERE NOT EXISTS(SELECT 1 FROM scout_lists WHERE user_id=? AND scout_lists.slot=slot_candidates.slot) ORDER BY slot LIMIT 1`).bind(id,u.userId,name,b.icon,u.userId).run();
+  if(b.birdId!==undefined){
+   if(typeof b.birdId!=='string'||!b.birdId||b.birdId.length>200)return json({error:'Invalid bird membership'},400);
+   if(!await db.prepare('SELECT id FROM birds WHERE id=?').bind(b.birdId).first())return json({error:'This bird is no longer available'},404);
+  }
+  const create=db.prepare(`INSERT OR IGNORE INTO scout_lists(id,user_id,name,icon,slot) SELECT ?,?,?,?,slot FROM (SELECT 1 slot UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5) AS slot_candidates WHERE NOT EXISTS(SELECT 1 FROM scout_lists WHERE user_id=? AND scout_lists.slot=slot_candidates.slot) ORDER BY slot LIMIT 1`).bind(id,u.userId,name,b.icon,u.userId);
+  const result=b.birdId===undefined?await create.run():(await db.batch([
+   create,db.prepare('INSERT INTO scout_list_birds(list_id,bird_id) SELECT id,? FROM scout_lists WHERE id=? AND user_id=?').bind(b.birdId,id,u.userId)
+  ]))[0];
   if(!result.meta.changes)return json({error:'You can have five lists. Each needs a different name and icon.'},409);
   return read(u.userId);
  }
