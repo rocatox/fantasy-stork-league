@@ -39,6 +39,10 @@ History and migration statistics share six-hour Eastern windows beginning at mid
 
 History logs report `monthsWritten` and `monthsUnchanged` per completed bird and across the queue. Unchanged months still require a read and retention check. The runner skips compression, upload, verification and statistics invalidation only when every retained field and the history summary match a binary archive at its destination with no legacy copy pending. A changed month invalidates dependent statistics before publication, so interrupted writes may cause extra recomputation. Queue counts include finished month operations even if the bird later needs another pass.
 
+For each successful statistics attempt, `statistics-complete` reports archive months fetched (`monthsRead`), summaries reused after GPS screening (`reusedMonths`), summaries recalculated (`analyzedMonths`) and summary updates acknowledged (`monthsWritten`). The old full-year workload corresponds to `analyzedMonths + reusedMonths`. Reads include adjacent-year context. Counts exclude earlier failed attempts and do not measure D1 row billing.
+
+The runner screens a full year with the previous December and following January, sharing those reads between consecutive years. It recomputes missing or outdated summaries and checks uncertain cases such as outliers or arrivals that rely on neighbouring months. It writes only changed results, repairing dependent summaries before completing stale months so a retry can resume safely.
+
 The workflow's manual reconciliation and statistics-only options bypass the completion check. The timer checks, cooldown, dispatch limit per live slot and workflow time budgets are unchanged. The cadence does not change the resolution of stored observations, map playback or player notification delivery.
 
 ### Sync time limits and continuation
