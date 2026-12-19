@@ -4,19 +4,21 @@ import {readMovebank,readMovebankEvents} from '../lib/feed.mjs';
 import {arrivalCollector} from '../lib/race-observations.mjs';
 import {germanyPosition,germanyInteriorMargin,BOUNDARY_VERSION} from '../lib/geo';
 import {seasonWindow,RACE_VERSION} from '../lib/race.mjs';
+import {raceQueueOrder} from '../lib/race-queue.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {syncBudget} from './sync-budget.mjs';
 const budget=syncBudget('race');
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans',secret=process.env.SYNC_SECRET,token=process.env.MOVEBANK_API_TOKEN;
 if(!secret||!token||new URL(origin).origin!==origin||!origin.startsWith('https://'))throw Error('Invalid race configuration');
 async function api(body:any){const r=await fetch(origin+'/api/race',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),redirect:'error',signal:['release','cycle-end'].includes(body.action)?AbortSignal.timeout(30000):budget.signal()});if(!r.ok)throw Error(`Race API HTTP ${r.status}`);return r.json() as Promise<any>;}
-const queue=await api({action:'queue'});if(queue.boundaryVersion!==BOUNDARY_VERSION||queue.version!==RACE_VERSION||queue.migrationStartVersion!==MIGRATION_START_VERSION)throw Error('Race rules mismatch');
+const force=process.env.FORCE_RECONCILE==='true';
+const queue=await api({action:'queue',force});if(queue.boundaryVersion!==BOUNDARY_VERSION||queue.version!==RACE_VERSION||queue.migrationStartVersion!==MIGRATION_START_VERSION)throw Error('Race rules mismatch');
 const metadata=new Map();let failed=false,limited=false,completed=0;
-queue.targets.sort((a:any,b:any)=>String(a.state?.checkedAt||'').localeCompare(String(b.state?.checkedAt||'')));
+queue.targets.sort(raceQueueOrder);
 const {cycleId}=await api({action:'cycle-begin'});
 try{
 for(const target of queue.targets){
- if(target.state?.migrationStartVersion===MIGRATION_START_VERSION&&target.state?.version===RACE_VERSION&&target.state?.slot===syncPolicy().slot&&target.state?.boundaryVersion===BOUNDARY_VERSION&&process.env.FORCE_RECONCILE!=='true'){completed++;continue;}
+ if(target.state?.migrationStartVersion===MIGRATION_START_VERSION&&target.state?.version===RACE_VERSION&&target.state?.slot===syncPolicy().slot&&target.state?.boundaryVersion===BOUNDARY_VERSION&&!force){completed++;continue;}
  if(!budget.canStart()){limited=true;break;}
  let lease;
  try{

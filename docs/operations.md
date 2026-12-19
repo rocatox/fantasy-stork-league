@@ -33,6 +33,15 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 - The dispatcher checks active runs, uses a lease and 30-minute cooldown, and allows at most three attempts per slot. A successful GitHub dispatch response only means accepted, not imported.
 - Location imports and race reconciliation run every two hours during racing (January 16 through June 30) and every six hours otherwise. Slots start on even Eastern hours in season. Discovery is daily within approved studies. Slot checks may skip sources already imported by another trigger.
 
+### Previous-season race checks
+
+The race runner checks active seasons first, then unresolved seasons, then finalized seasons. It checks the oldest results first within each group. Each bird gets at most one download per season per pass, using the fastest schedule required by its leagues.
+
+- After the July 1 Eastern midnight finish, unresolved results use the six-hour maintenance windows even during a later live season.
+- Finalized results get a check after the 72-hour review, then one check per Eastern calendar day through July 31 and one per Eastern calendar month starting August 1. A scoring correction reopens review. A late change in an older season may take until the next monthly check to surface.
+- Only committed exports count. The export start determines the period so a check spanning midnight does not consume the next period. Missed birds stay due on the next run. Rule, migration detector or boundary version mismatches bypass the longer intervals.
+- Manual `reconcile` requests include all eligible seasons and bypass the usual same-slot skip. Workflow budgets still apply. Scheduled queue totals omit previous-season checks that are already current.
+
 ### Historical maintenance
 
 History and migration statistics share six-hour Eastern windows beginning at midnight, 6 a.m., noon and 6 p.m. year-round. Slots follow local wall time through daylight saving changes. A live-only run checks the window status and skips completed archive and statistics work before loading the roster or retention data. The statistics runner records completion in the existing sync_state table only after the server verifies both queues. An incomplete window, a late new history or a blocked ranking can still resume between regular passes.

@@ -134,5 +134,20 @@ user('outsider');assert.equal((await (await inboxGet(new Request('https://storkl
 const before=sent.length;await finish();assert.equal(sent.length,before);assert.ok(sent.length>0);assert.ok(sent.every(m=>m.to.map(t=>t.email).every(to=>to.endsWith('@example.test'))));
 assert.equal(sql.prepare("SELECT COUNT(*) n FROM notification_email_queue WHERE status='pending'").get().n,0);
 pass('Private inboxes, email transport mocked exclusively to example.test, empty retry queues, and no real external requests');
+// A partial final verification must leave only unfinished birds due on retry.
+const queueSize=async(force=false)=>(await (await admin({action:'queue',force})).json()).targets.length;
+assert.equal(await queueSize(),48);
+await commit(l.picks[0]);
+assert.equal(await queueSize(),47);
+for(const pick of l.picks.slice(1))await commit(pick);
+assert.equal(await queueSize(),0);
+assert.equal(await queueSize(true),48);
+now+=6*60*60*1000;
+assert.equal(await queueSize(),0);
+now+=DAY;
+assert.equal(await queueSize(),48);
+await finish();
+assert.equal(sent.length,before);
+pass('Final verification resumes per bird, daily checks skip repeats and forced reconciliation remains available');
 const report={mode:'In-memory SQLite, synthetic identities/GPS, intercepted Clerk/Brevo fetch; no production writes',managers:8,initialPicks:48,finalRosterSizes:managers.map(id=>({manager:id,birds:owned(id).length})),checks,finalStandings:board().teams,mockedEmailMessages:sent.length,checkedRaceEventAssertions:checkedRaceEvents};
 writeFileSync('.runner/full-season-rehearsal-result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));sql.close();globalThis.Date=RealDate;
