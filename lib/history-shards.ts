@@ -33,7 +33,7 @@ export async function historyRows(birdId:string,columns:string,suffix='',params:
 export async function archiveRow(birdId:string,month:string,summaryOnly=false){
  const entries=archiveEntries(),assigned=(await routes(birdId)).get(month);
  const ordered=[...entries].reverse().sort((a,b)=>Number(b.key===assigned)-Number(a.key===assigned));
- for(const {store} of ordered){const row=await store.prepare(`SELECT ${summaryOnly?'summary':'data'} FROM history_chunks WHERE bird_id=? AND month=?`).bind(birdId,month).first();if(row)return {row,store};}
+ for(const {store,key} of ordered){const row=await store.prepare(`SELECT ${summaryOnly?'summary':'data'} FROM history_chunks WHERE bird_id=? AND month=?`).bind(birdId,month).first();if(row)return {row,store,atDestination:shardedHistory()?key===assigned:key===entries.at(-1)!.key};}
  return {row:null,store:entries.at(-1)!.store};
 }
 export async function archiveWriteStore(birdId:string,month:string,lease:string){

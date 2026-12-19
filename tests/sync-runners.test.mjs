@@ -113,3 +113,42 @@ test('statistics request a verified completion even when all rankings were alrea
  });
  assert.deepEqual(calls,['queue','finishMaintenance']);
 });
+import {encodeHistory,decodeHistory} from '../lib/history-codec.mjs';
+import {summarizeRecords} from '../lib/history.mjs';
+import {retainHistory,RETENTION_VERSION} from '../lib/history-retention.mjs';
+
+test('history skips unchanged overlap, reconciles sampled data and publishes a tag correction',async t=>{
+ const months=['2025-10','2025-11','2025-12'];
+ const rows=months.map(month=>[month+'-01T00:00:00.000Z',month,'12','50','tag','true',true]);
+ const summaries={},data={};
+ for(const row of rows){
+  const month=row[1],{resolution,compactAfter}=retainHistory([row],{now:start});
+  summaries[month]={...summarizeRecords([row]),resolution,compactAfter,retentionVersion:RETENTION_VERSION,sampled:month===months[1],migration:{valid:1}};
+  data[month]=encodeHistory([row]).toString('base64');
+ }
+ let events=0,complete;
+ const {calls,summary,logs}=await run(t,'history',0,request=>{
+  const {action,month}=request;
+  if(action==='queue')return {birds:[bird],studies:[{studyId,license:'CC BY 4.0'}],metadata:{[studyId]:{individuals:[{id:'7',local_identifier:'fixture'}]}}};
+  if(action==='retention')return {protections:{}};
+  if(action==='study')return new Response('i_have_download_access,license_type\ntrue,CC_BY\n');
+  if(action==='claim')return {state:{complete:true,cursor:new Date(start).toISOString()},months,summaries,legacyMonths:[]};
+  if(action==='event'){
+   const source=events++?[rows[1],[months[1]+'-01T00:00:01.000Z','extra','12','50','tag','true']]:rows;
+   return new Response('timestamp,event_id,location_long,location_lat,tag_local_identifier,visible,individual_local_identifier,individual_taxon_canonical_name\n'+
+    source.map(([at,id])=>[at,id,12,50,id===months[2]?'fixed':'tag',true,'fixture','Ciconia ciconia'].join(',')).join('\n')+'\n');
+  }
+  if(action==='read')return {data:data[month],binary:true,atDestination:true};
+  if(action==='chunk'){data[month]=request.data;return {};}
+  if(action==='pruneLegacy')return {};
+  if(action==='complete'){complete=request;return {};}
+ });
+ assert.deepEqual(calls,['queue','retention','study','claim','event','read','read','event','read','chunk','read','pruneLegacy','complete']);
+ assert.equal(decodeHistory(Buffer.from(data[months[2]],'base64'))[0][4],'fixed');
+ assert.equal(complete.slot,syncPolicy(start).maintenanceSlot);
+ assert.equal(summary.completed,1);
+ for(const report of [summary,logs.find(log=>log.status==='history-succeeded')]){
+  assert.equal(report.monthsWritten,1);
+  assert.equal(report.monthsUnchanged,2);
+ }
+});

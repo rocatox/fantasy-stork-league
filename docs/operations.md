@@ -37,6 +37,8 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 
 History and migration statistics share six-hour Eastern windows beginning at midnight, 6 a.m., noon and 6 p.m. year-round. Slots follow local wall time through daylight saving changes. A live-only run checks the window status and skips completed archive and statistics work before loading the roster or retention data. The statistics runner records completion in the existing sync_state table only after the server verifies both queues. An incomplete window, a late new history or a blocked ranking can still resume between regular passes.
 
+History logs report `monthsWritten` and `monthsUnchanged` per completed bird and across the queue. Unchanged months still require a read and retention check. The runner skips compression, upload, verification and statistics invalidation only when every retained field and the history summary match a binary archive at its destination with no legacy copy pending. A changed month invalidates dependent statistics before publication, so interrupted writes may cause extra recomputation. Queue counts include finished month operations even if the bird later needs another pass.
+
 The workflow's manual reconciliation and statistics-only options bypass the completion check. The timer checks, cooldown, dispatch limit per live slot and workflow time budgets are unchanged. The cadence does not change the resolution of stored observations, map playback or player notification delivery.
 
 ### Sync time limits and continuation

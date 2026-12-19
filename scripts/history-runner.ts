@@ -1,6 +1,6 @@
 import {expectedStudyLicense} from '../lib/study-access.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
-import {readArchive,writeArchive} from '../lib/history-transfer.mjs';
+import {readArchiveMonth,unchangedMonth,writeArchive} from '../lib/history-transfer.mjs';
 import {retainHistory,RETENTION_VERSION} from '../lib/history-retention.mjs';
 import {readMovebank,readMovebankEvents,timestamp} from '../lib/feed.mjs';
 import {historyRecord,mergeRecords,summarizeRecords} from '../lib/history.mjs';
@@ -38,10 +38,10 @@ let failed=false;
 // Oldest work first, including across sync-slot boundaries. The existing scheduled
 // invocation resumes the tail without extra jobs or a larger free-plan budget.
 const targetSlot=queue.maintenanceSlot??syncPolicy().maintenanceSlot;
-if(queue.skipped){budget.report(0,0,'current',{targetSlot});return;}
+if(queue.skipped){budget.report(0,0,'current',{targetSlot,monthsWritten:0,monthsUnchanged:0});return;}
 const birds=pendingHistory(queue.birds,targetSlot,{verify,birdId});
 const retention=birds.length?await api({action:'retention'}):null;
-let completed=0,limited=false;
+let completed=0,limited=false,monthsWritten=0,monthsUnchanged=0;
 const checked=new Set();
 const refreshedIndividuals=new Map<string,any[]>();
 for(const bird of birds){
@@ -85,9 +85,9 @@ for(const bird of birds){
   },'events');
   if(!context.state?.complete&&!count)throw Error('Unexpected empty history backfill');
   for(const month of context.months||[]){const summary=context.summaries[month];if(summary.retentionVersion!==RETENTION_VERSION||summary.compactAfter&&summary.compactAfter<=start||summary.sampled&&retention.protections[bird.id]?.heldYears.includes(Number(month.slice(0,4))))if(!months.has(month))months.set(month,[]);}
-  let stored=0;
+  let stored=0,unchanged=0;
   for(const [month,incoming] of months){
-   const previous=await readArchive(api,bird.id,lease,month);
+   const archive=await readArchiveMonth(api,bird.id,lease,month),previous=archive.rows;
    let source=incoming;
    // Re-fetch a sampled month when source corrections arrive: discarded alternatives
    // cannot otherwise be recovered when a previously selected fix becomes invalid.
@@ -100,11 +100,16 @@ for(const bird of birds){
    const merged=context.summaries[month]?.sampled&&(incoming.length||restore)?mergeRecords([],source):mergeRecords(previous,source);
    const retained=retainHistory(merged,{now:start,...retention.protections[bird.id]});
    const summary={...summarizeRecords(retained.rows),retentionVersion:RETENTION_VERSION,resolution:retained.resolution,compactAfter:retained.compactAfter,sampled:retained.rows.length<merged.length||(!incoming.length&&!restore&&!!context.summaries[month]?.sampled)};
-   await writeArchive(api,bird.id,lease,month,retained.rows,summary);stored+=retained.rows.length;
+   stored+=retained.rows.length;
+   if(unchangedMonth(archive,context,month,retained.rows,summary)){
+    unchanged++;monthsUnchanged++;continue;
+   }
+   await writeArchive(api,bird.id,lease,month,retained.rows,summary);
+   monthsWritten++;
   }
   await api({action:'complete',birdId:bird.id,lease,startedAt:new Date(start).toISOString(),slot:targetSlot,individualId:animal.id});lease=undefined;
   completed++;
-  console.log(JSON.stringify({birdId:bird.id,status:'history-succeeded',mode:context.state?.complete?'incremental':'backfill',fetched:count,months:months.size,recordsInTouchedMonths:stored}));
+  console.log(JSON.stringify({birdId:bird.id,status:'history-succeeded',mode:context.state?.complete?'incremental':'backfill',fetched:count,months:months.size,monthsWritten:months.size-unchanged,monthsUnchanged:unchanged,recordsInTouchedMonths:stored}));
  }catch(error:any){
   if(budget.exhausted(error)){limited=true;break;}
   if(String(error?.message)==='History storage HTTP 409'){
@@ -120,7 +125,7 @@ for(const bird of birds){
  }finally{if(lease)await api({action:'release',birdId:bird.id,lease}).catch(()=>{});}
  await new Promise(resolve=>setTimeout(resolve,3000));
 }
-budget.report(birds.length,completed,limited?'budget':failed?'failure':completed<birds.length?'deferred':'complete',{targetSlot});
+budget.report(birds.length,completed,limited?'budget':failed?'failure':completed<birds.length?'deferred':'complete',{targetSlot,monthsWritten,monthsUnchanged});
 if(failed)process.exitCode=1;
 }
 await main().catch(error=>{console.error(JSON.stringify({status:'history-failed',...historyDiagnostic(error,[token,secret])}));process.exitCode=1;});
