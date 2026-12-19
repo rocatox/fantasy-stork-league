@@ -9,6 +9,7 @@ import {sourceIndividual} from '../lib/source-identity.mjs';
 import {readIdentityCheckedEvents} from '../lib/history-identity.mjs';
 import {pendingHistory} from '../lib/history-queue.mjs';
 import {historyOperation,historyDiagnostic} from '../lib/history-diagnostics.mjs';
+import {reportDiagnostic} from './sync-diagnostic.mjs';
 import {syncBudget} from './sync-budget.mjs';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans';
 const token=process.env.MOVEBANK_API_TOKEN,secret=process.env.SYNC_SECRET;
@@ -107,7 +108,9 @@ for(const bird of birds){
   failed=true;
   // Deliberately omit request URLs and exception stacks, which may contain a token.
   const rateLimited=String(error?.message).includes('HTTP 429');
-  console.error(JSON.stringify({birdId:bird.id,status:rateLimited?'rate-limited':'history-failed',...historyDiagnostic(error,[token,secret])}));
+  const diagnostic=historyDiagnostic(error,[token,secret]);
+  reportDiagnostic(diagnostic);
+  console.error(JSON.stringify({birdId:bird.id,status:rateLimited?'rate-limited':'history-failed',...diagnostic}));
   if(rateLimited)break;
  }finally{if(lease)await api({action:'release',birdId:bird.id,lease}).catch(()=>{});}
  await new Promise(resolve=>setTimeout(resolve,3000));

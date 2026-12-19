@@ -54,6 +54,7 @@ jobs:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           FORCE_RECONCILE: ${{ inputs.reconcile && 'true' || 'false' }}
       - name: Update history for eligible and research storks
+        id: history
         if: ${{ !cancelled() && !inputs.statistics_only }}
         run: node .runner/history.mjs
         env:
@@ -63,12 +64,21 @@ jobs:
           HISTORY_VERIFY_INCREMENTAL: ${{ inputs.reconcile && 'true' || 'false' }}
 
       - name: Update historical migration statistics
+        id: statistics
         if: ${{ !cancelled() }}
         run: node .runner/migration-stats.mjs
         env:
           STATISTICS_FORCE: ${{ inputs.statistics_only || inputs.reconcile }}
           APP_ORIGIN: https://storkleague.fans
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+
+      # Expose only the allowlisted cause to the monitor via GitHub's job steps.
+      - name: Sync diagnostic ${{ steps.history.outputs.cause }}
+        if: ${{ failure() && steps.history.outputs.cause != '' }}
+        run: echo "History diagnostic recorded"
+      - name: Sync diagnostic ${{ steps.statistics.outputs.cause }}
+        if: ${{ failure() && steps.statistics.outputs.cause != '' }}
+        run: echo "Statistics diagnostic recorded"
 
       - name: Check free-plan storage and email capacity
         if: ${{ !cancelled() }}
