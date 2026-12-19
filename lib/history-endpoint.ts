@@ -1,4 +1,5 @@
 import {archiveStores,archiveRow,archiveWriteStore,historyRows,shardedHistory,checkArchiveHeadroom} from './history-shards';
+import {pendingStatistics,statisticsVersion} from './statistics-queue.mjs';
 import {invalidateRanking,rebuildRanking} from './rankings';
 import {env} from 'cloudflare:workers';
 import {database,getBirds,json} from './store';
@@ -37,6 +38,13 @@ export async function POST(req:Request){
   const birds=(await getBirds()).filter(b=>archiveCandidate(b,now)||known.has(b.id));
   const pending=birds.filter(b=>!known.has(b.id));
   if(pending.length)await db.batch(pending.map(b=>db.prepare('INSERT OR IGNORE INTO history_state(bird_id,payload) VALUES(?,?)').bind(b.id,JSON.stringify({version:1,complete:false,queuedAt:new Date(now).toISOString()}))));
+  if(input.purpose==='statistics'){
+   const force=input.force||input.statisticsVersion!==statisticsVersion;
+   const due=force?birds:await pendingStatistics(db,now);
+   const ids=new Set(birds.map(b=>b.id));
+   const work=due.filter(b=>ids.has(b.id)).map(({id})=>({id}));
+   return json({birds:work,current:birds.length-work.length});
+  }
   const metadata=await db.prepare("SELECT id,payload FROM sync_state WHERE id LIKE 'metadata:%'").all();
   return json({birds:birds.map(b=>({...b,archiveState:known.get(b.id)||null})),studies:seed.studies,metadata:Object.fromEntries(metadata.results.map((r:any)=>[r.id.slice(9),JSON.parse(r.payload)]))});
  }
@@ -159,8 +167,11 @@ export async function POST(req:Request){
   await db.prepare('INSERT INTO history_state(bird_id,payload) VALUES(?,?) ON CONFLICT(bird_id) DO UPDATE SET payload=excluded.payload').bind(birdId,JSON.stringify(state)).run();
  }
  if(input.action==='complete'||input.action==='release'){
-  await rebuildRanking(birdId,input.lease);
-  await db.prepare('DELETE FROM sync_state WHERE id=?').bind(lockId).run();return json({ok:true});
+  // Unchanged histories and releases after publication need no second archive scan.
+  const cached=await db.prepare("SELECT payload FROM sync_state WHERE id=?").bind('ranking:'+birdId).first();
+  const prior=cached?JSON.parse(cached.payload):null;
+  if(!prior||prior.statisticsVersion!==statisticsVersion||(prior.validUntil&&prior.validUntil<=now))await rebuildRanking(birdId,input.lease);
+  await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease).run();return json({ok:true});
  }
  return json({error:'Unknown history action'},400);
 }

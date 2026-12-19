@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {statisticsVersion} from '../lib/statistics-queue.mjs';
 import {timerDecision} from '../lib/sync-timer.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 const now=Date.parse('2026-11-04T17:10:00Z'),slot=syncPolicy(now).slot;
@@ -14,20 +15,27 @@ test('seasonal slots remain hourly in season and six-hourly outside it',()=>{ass
 
 import {DatabaseSync} from 'node:sqlite';
 import {runSyncTimer} from '../lib/sync-timer.mjs';
-function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT NOT NULL);CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT)');const db={prepare(q){return {bind(...args){return {run:async()=>({meta:{changes:sql.prepare(q).run(...args).changes}}),first:async()=>sql.prepare(q).get(...args)}},all:async()=>({results:sql.prepare(q).all()})}}};return {sql,env:{DB:db,SYNC_ENABLED:'true',GITHUB_SYNC_TOKEN:'github_pat_test_only'}};}
+function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT NOT NULL);CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT)');const db={prepare(q){return {bind(...args){return {run:async()=>({meta:{changes:sql.prepare(q).run(...args).changes}}),all:async()=>({results:sql.prepare(q).all(...args)}),first:async()=>sql.prepare(q).get(...args)}},all:async()=>({results:sql.prepare(q).all()})}}};return {sql,env:{DB:db,SYNC_ENABLED:'true',GITHUB_SYNC_TOKEN:'github_pat_test_only'}};}
 test('timer persists accepted dispatch, safely skips overlapping invocation and cooldown',async()=>{const {sql,env}=fixture();let sends=0;const fetcher=async(url,options)=>{if(options.method==='POST'){sends++;assert.deepEqual(JSON.parse(options.body),{ref:'main',inputs:{timer_triggered:true}});return new Response(null,{status:204});}return Response.json({workflow_runs:[]});};const results=await Promise.all([runSyncTimer(env,{now,fetcher}),runSyncTimer(env,{now,fetcher})]);assert.equal(sends,1);assert.ok(results.some(r=>r.status==='locked'));assert.equal((await runSyncTimer(env,{now:now+60000,fetcher})).status,'cooldown');sql.close();});
 test('missing token leaves a diagnostic without dispatching',async()=>{const {sql,env}=fixture();delete env.GITHUB_SYNC_TOKEN;assert.equal((await runSyncTimer(env,{now,fetcher:()=>{throw Error('must not fetch')}})).status,'token-required');sql.close();});
 
 test('real timer SQL resumes a successful partial history run and stops when caught up',async()=>{
  const {sql,env}=fixture();
  for(const source of sources)sql.prepare('INSERT INTO sync_state VALUES(?,?)').run('study:'+source.studyId,JSON.stringify(source));
- sql.prepare('INSERT INTO sync_state VALUES(?,?)').run('cloudflare-sync-timer',JSON.stringify({...base.state,slot,attempts:1}));
+ sql.prepare('INSERT INTO sync_state VALUES(?,?)').run('cloudflare-sync-timer',JSON.stringify({...base.state,slot,attempts:0}));
  sql.prepare('INSERT INTO birds VALUES(?,?)').run('fixture','{}');
  sql.prepare('INSERT INTO history_state VALUES(?,?)').run('fixture',JSON.stringify({complete:true,slot:'old'}));
  let sends=0;const fetcher=async(_url,options)=>{if(options.method==='POST'){sends++;return new Response(null,{status:204});}return Response.json({workflow_runs:[{status:'completed',conclusion:'success'}]});};
  assert.equal((await runSyncTimer(env,{now,fetcher})).status,'dispatched');assert.equal(sends,1);
  sql.prepare('UPDATE history_state SET payload=?').run(JSON.stringify({complete:true,slot}));
- assert.equal((await runSyncTimer(env,{now:now+31*60000,fetcher})).status,'current');assert.equal(sends,1);sql.close();
+ // A completed history with an unpublished ranking still needs continuation.
+ assert.equal((await runSyncTimer(env,{now:now+31*60000,fetcher})).status,'dispatched');
+ sql.prepare('INSERT INTO sync_state VALUES(?,?)').run('ranking:fixture',JSON.stringify({statisticsVersion,ranking:{pendingYears:0}}));
+ assert.equal((await runSyncTimer(env,{now:now+62*60000,fetcher})).status,'current');
+ sql.prepare('INSERT INTO sync_state VALUES(?,?)').run('race-work-pending','{}');
+ assert.equal((await runSyncTimer(env,{now:now+63*60000,fetcher})).status,'dispatched');
+ assert.equal((await runSyncTimer(env,{now:now+94*60000,fetcher})).status,'retry-limit');
+ assert.equal(sends,3);sql.close();
 });
 test('GitHub rejection is recorded and the lease released without retaining token',async()=>{const {sql,env}=fixture();await assert.rejects(runSyncTimer(env,{now,fetcher:async()=>new Response(null,{status:401})}),/github-http-401/);const payload=sql.prepare('SELECT payload FROM sync_state').get().payload;assert.equal(JSON.parse(payload).leaseUntil,0);assert.ok(!payload.includes(env.GITHUB_SYNC_TOKEN));sql.close();});
 

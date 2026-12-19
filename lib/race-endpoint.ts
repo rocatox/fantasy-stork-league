@@ -32,7 +32,10 @@ export async function POST(req:Request){
  }
  if(input.action==='cycle-end'){
   if(typeof input.cycleId!=='string')return json({error:'Invalid cycle'},400);
-  await closeRaceNotificationCycle(db,input.cycleId,now);return json({status:'closed'});
+  await closeRaceNotificationCycle(db,input.cycleId,now);
+  if(input.remaining>0)await db.prepare("INSERT OR REPLACE INTO sync_state(id,payload) VALUES('race-work-pending',?)").bind(JSON.stringify({remaining:input.remaining})).run();
+  else if(input.remaining===0)await db.prepare("DELETE FROM sync_state WHERE id='race-work-pending'").run();
+  return json({status:'closed'});
  }
 
  if(input.action==='queue'){

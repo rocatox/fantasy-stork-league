@@ -9,22 +9,24 @@ import {sourceIndividual} from '../lib/source-identity.mjs';
 import {readIdentityCheckedEvents} from '../lib/history-identity.mjs';
 import {pendingHistory} from '../lib/history-queue.mjs';
 import {historyOperation,historyDiagnostic} from '../lib/history-diagnostics.mjs';
+import {syncBudget} from './sync-budget.mjs';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans';
 const token=process.env.MOVEBANK_API_TOKEN,secret=process.env.SYNC_SECRET;
 if(!token||!secret||!origin.startsWith('https://'))throw Error('Missing history configuration');
 const stamp=(n:number)=>new Date(n).toISOString().replace(/[-:TZ.]/g,'');
-const deadline=Date.now()+22*60000;
+const budget=syncBudget('history'),deadline=budget.deadline;
 function retry(operation:any,birdId?:string,operationName='processing'){
  let attempts=0;
  return retryHistory(()=>historyOperation(operation,operationName,++attempts),{deadline,onRetry:(details:any,error:any)=>console.log(JSON.stringify({birdId,status:'history-retrying',...historyDiagnostic(error,[token,secret]),...details}))});
 }
 async function request(body:any){
- const response=await fetch(origin+'/api/history',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(120000)});
+ const response=await fetch(origin+'/api/history',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),redirect:'error',signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal()});
  if(!response.ok)throw Error(`History storage HTTP ${response.status}`);
  return response.json() as Promise<any>;
 }
 async function api(body:any){
  // Completion releases the lock; do not blindly replay an ambiguous completion.
+ if(body.action==='release')return request(body);
  return body.action==='complete'?historyOperation(()=>request(body),'complete'):retry(()=>request(body),body.birdId,body.action);
 }
 async function main(){
@@ -33,32 +35,32 @@ const queue=await api({action:'queue'}),retention=await api({action:'retention'}
 // invocation resumes the tail without extra jobs or a larger free-plan budget.
 const targetSlot=syncPolicy(started).slot;
 const birds=pendingHistory(queue.birds,targetSlot,{verify:process.env.HISTORY_VERIFY_INCREMENTAL==='true',birdId:process.env.HISTORY_BIRD_ID});
-let completed=0;
+let completed=0,limited=false;
 const checked=new Set();
 const refreshedIndividuals=new Map<string,any[]>();
 for(const bird of birds){
- if(Date.now()>=deadline){console.log(JSON.stringify({status:'remaining-history-queued',targetSlot,remaining:birds.length-completed}));break;}
+ if(!budget.canStart()){limited=true;break;}
  console.log(JSON.stringify({birdId:bird.id,status:'history-started',mode:bird.archiveState?.complete?'incremental':'backfill'}));
  let lease:string|undefined;
  try{
   if(!checked.has(bird.studyId)){
    const study=queue.studies.find((s:any)=>s.studyId===bird.studyId);
-   const info=await retry(()=>readMovebank(token,bird.studyId,'study'),bird.id,'study-access');
+   const info=await retry(()=>readMovebank(token,bird.studyId,'study',{},budget),bird.id,'study-access');
    if(info.length!==1||info[0].i_have_download_access!=='true'||info[0].license_type!==(expectedStudyLicense(study)))throw Error('History access or license changed');
    checked.add(bird.studyId);
   }
   let animal=sourceIndividual(bird,refreshedIndividuals.get(bird.studyId)||queue.metadata[bird.studyId]?.individuals);
   if(!animal&&!refreshedIndividuals.has(bird.studyId)){
-   refreshedIndividuals.set(bird.studyId,await retry(()=>readMovebank(token,bird.studyId,'individual'),bird.id,'individual-metadata'));
+   refreshedIndividuals.set(bird.studyId,await retry(()=>readMovebank(token,bird.studyId,'individual',{},budget),bird.id,'individual-metadata'));
    animal=sourceIndividual(bird,refreshedIndividuals.get(bird.studyId));
   }
   if(!animal?.id)throw Error('History individual identity missing');
   async function events(query:any,reset:()=>void,onRow:(event:any)=>void,operation:string){
    const result=await readIdentityCheckedEvents({individual:animal,reset,onRow,
-    read:(accept:any)=>readMovebankEvents(token!,bird.studyId,query,accept),
+    read:(accept:any)=>readMovebankEvents(token!,bird.studyId,query,accept,budget),
     retry:(run:any)=>retry(run,bird.id,operation),
     refresh:async()=>{
-     if(!refreshedIndividuals.has(bird.studyId))refreshedIndividuals.set(bird.studyId,await retry(()=>readMovebank(token!,bird.studyId,'individual'),bird.id,'individual-metadata'));
+     if(!refreshedIndividuals.has(bird.studyId))refreshedIndividuals.set(bird.studyId,await retry(()=>readMovebank(token!,bird.studyId,'individual',{},budget),bird.id,'individual-metadata'));
      return refreshedIndividuals.get(bird.studyId)!;
     }});
    animal=result!.individual;return result!.count;
@@ -98,6 +100,7 @@ for(const bird of birds){
   completed++;
   console.log(JSON.stringify({birdId:bird.id,status:'history-succeeded',mode:context.state?.complete?'incremental':'backfill',fetched:count,months:months.size,recordsInTouchedMonths:stored}));
  }catch(error:any){
+  if(budget.exhausted(error)){limited=true;break;}
   if(String(error?.message)==='History storage HTTP 409'){
    console.log(JSON.stringify({birdId:bird.id,status:'history-deferred',...historyDiagnostic(error,[token,secret]),reason:'Another writer is active; retry next run'}));continue;
   }
@@ -109,7 +112,7 @@ for(const bird of birds){
  }finally{if(lease)await api({action:'release',birdId:bird.id,lease}).catch(()=>{});}
  await new Promise(resolve=>setTimeout(resolve,3000));
 }
-console.log(JSON.stringify({status:'history-queue-summary',targetSlot,queued:birds.length,completed,remaining:birds.length-completed}));
+budget.report(birds.length,completed,limited?'budget':failed?'failure':completed<birds.length?'deferred':'complete',{targetSlot});
 if(failed)process.exitCode=1;
 }
-main().catch(error=>{console.error(JSON.stringify({status:'history-failed',...historyDiagnostic(error,[token,secret])}));process.exitCode=1;});
+await main().catch(error=>{console.error(JSON.stringify({status:'history-failed',...historyDiagnostic(error,[token,secret])}));process.exitCode=1;});
