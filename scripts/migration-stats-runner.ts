@@ -5,6 +5,7 @@ import {statisticsResponse} from '../lib/statistics-response.mjs';
 import {migrationMonths,MIGRATION_STATS_VERSION} from '../lib/migration-stats.mjs';
 import {germanyPosition,germanyInteriorMargin,BOUNDARY_VERSION} from '../lib/geo';
 import {statisticsVersion} from '../lib/statistics-queue.mjs';
+import {reportDiagnostic} from './sync-diagnostic.mjs';
 import {syncBudget} from './sync-budget.mjs';
 const budget=syncBudget('statistics');
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans',secret=process.env.SYNC_SECRET;
@@ -36,7 +37,7 @@ for(const bird of birds){
   if(!result?.deferred)completed++;
   if(result?.deferred)console.log(JSON.stringify({birdId:bird.id,status:'statistics-lock-deferred',action:'claim',httpStatus:409,code:result.code}));
   if(result?.skipped)console.log(JSON.stringify({birdId:bird.id,status:'statistics-skipped',code:result.code,reason:'Bird no longer eligible'}));
- }catch(e:any){if(budget.exhausted(e)){limited=true;break;}failed=true;console.error(JSON.stringify({birdId:bird.id,status:'statistics-deferred',action:e.action,httpStatus:e.status,code:e.code,reason:String(e.message).replaceAll(secret,'[redacted]').replace(/https?:\/\/\S+/g,'[URL redacted]').slice(0,240)}));}
+ }catch(e:any){if(budget.exhausted(e)){limited=true;break;}failed=true;reportDiagnostic(e);console.error(JSON.stringify({birdId:bird.id,status:'statistics-deferred',action:e.action,httpStatus:e.status,code:e.code,reason:String(e.message).replaceAll(secret,'[redacted]').replace(/https?:\/\/\S+/g,'[URL redacted]').slice(0,240)}));}
 }
 budget.report(birds.length,completed,limited?'budget':failed?'failure':completed<birds.length?'deferred':'complete',{current:queue.current??0});
 if(failed)process.exitCode=1;

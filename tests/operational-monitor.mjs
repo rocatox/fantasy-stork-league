@@ -1,3 +1,5 @@
+import {syncPolicy} from '../lib/sync-policy.mjs';
+import {statisticsVersion} from '../lib/statistics-queue.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
@@ -21,15 +23,15 @@ sample=healthy();sample.databases.history=400000000;assert.equal(operationalChec
 sample=healthy();sample.backup.completedAt=new Date(now-31*HOUR).toISOString();sample.email={pending:101,oldest:now-2*HOUR,failed:0};
 assert.equal(operationalChecks(sample).find(c=>c.id==='backup').level,'critical');assert.equal(operationalChecks(sample).find(c=>c.id==='email').level,'warning');
 const collect=async()=>({...sample,now});
-await runOperations(config,{now,collect});assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,0);
-assert.equal((await runOperations(config,{now,collect})).status,'locked-or-current');
-now+=15*60000;await Promise.all([runOperations(config,{now,collect}),runOperations(config,{now,collect})]);assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,1);
+await runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})});assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,0);
+assert.equal((await runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})})).status,'locked-or-current');
+now+=15*60000;await Promise.all([runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})}),runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})})]);assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,1);
 const notices=JSON.parse(sql.prepare('SELECT payload FROM operational_email').get().payload);assert.deepEqual(notices.map(n=>n.id),['backup','email']);
-now+=15*60000;await runOperations(config,{now,collect});assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,1);
+now+=15*60000;await runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})});assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,1);
 let calls=[],timeout=true;globalThis.fetch=async(url,options)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');calls.push(JSON.parse(options.body));if(timeout)throw new TypeError('simulated ambiguous delivery');return Response.json({messageId:'mocked-id'});};
 assert.equal((await deliverEmail(now)).status,'retry-needed');now+=60000;timeout=false;assert.equal((await deliverEmail(now)).status,'accepted');assert.deepEqual(calls[0],calls[1]);assert.deepEqual(calls[0].to,[{email:'owner@example.test'}]);assert.equal((await deliverEmail(now)).status,'empty');assert.equal(calls.length,2);
 // Recovery takes two good samples, and a repeated healthy sample cannot duplicate it.
-now+=15*60000;sample=healthy();await runOperations(config,{now,collect});now+=15*60000;sample=healthy();await runOperations(config,{now,collect});assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,2);
+now+=15*60000;sample=healthy();await runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})});now+=15*60000;sample=healthy();await runOperations(config,{now,collect,fetcher:async()=>Response.json({workflow_runs:[]})});assert.equal(sql.prepare('SELECT count(*) n FROM operational_email').get().n,2);
 const recovery=JSON.parse(sql.prepare("SELECT payload FROM operational_email WHERE status='pending'").get().payload);assert.ok(recovery.every(n=>n.level==='recovered'));
 sql.prepare('INSERT INTO notification_email_budget(period,attempts) VALUES(?,270) ON CONFLICT(period) DO UPDATE SET attempts=270').run('day:'+new Date(now).toISOString().slice(0,10));assert.equal((await deliverEmail(now)).status,'free-limit');assert.equal(calls.length,2);sql.exec('DELETE FROM notification_email_budget');
 assert.equal((await deliverEmail(now)).status,'accepted');assert.equal(calls.length,3);
@@ -66,4 +68,67 @@ assert.equal(alertTransition(alertTransition(persistent.state,cleared,now+HOUR/2
 const unavailable=await collectOperations(config,now,async()=>new Response('',{status:403}));assert.ok(unavailable.backup.error);
 const invoked=[],jobs={sync:async()=>{invoked.push('sync');throw Error('simulated sync failure');},notifications:async()=>invoked.push('notifications'),operations:async()=>invoked.push('operations'),email:async()=>invoked.push('email')};
 await assert.rejects(scheduledJobs({cron:SYNC_CRON},config,jobs));assert.ok(invoked.includes('operations'));invoked.length=0;await scheduledJobs({cron:EMAIL_CRON},config,jobs);assert.deepEqual(invoked,['email']);
+// Exercise the actual monitor, persisted incident, ranking query and owner email sender.
+now=Date.parse('2027-02-03T12:00:00Z');
+const iso=ms=>new Date(ms).toISOString();
+const put=(id,value)=>sql.prepare('INSERT OR REPLACE INTO sync_state VALUES(?,?)').run(id,JSON.stringify(value));
+const slot=syncPolicy(now).slot;
+const refresh=()=>{for(const id of STUDY_IDS)put('study:'+id,{lastSuccessAt:iso(now),lastSuccessSlot:slot});};
+refresh();
+sql.exec("INSERT INTO birds VALUES('fixture','{}')");
+sql.prepare('INSERT INTO history_state VALUES(?,?)').run('fixture',JSON.stringify({cursor:iso(now),slot,complete:true}));
+const action=(id,conclusion)=>({id,conclusion,status:'completed',created_at:iso(now-60000),updated_at:iso(now),event:'schedule'});
+const runs=[action(101,'success')];
+let unavailableSync=false;
+const actions=async(url,options)=>{
+ if(url.includes('/sync.yml/'))return unavailableSync?new Response('',{status:503}):Response.json({workflow_runs:runs});
+ if(url.includes('/runs/102/jobs')||url.includes('/runs/103/jobs'))return Response.json({jobs:[{steps:[
+  {name:'Update history for eligible and research storks',conclusion:'failure'},
+  {name:'Sync diagnostic Movebank HTTP 503',conclusion:'success'},
+  {name:'private data',conclusion:'failure'}]}]});
+ return github(url,options);
+};
+const tick=async()=>{now+=HOUR/4;return runOperations(config,{now,fetcher:actions});};
+const pending=()=>sql.prepare("SELECT count(*) n FROM operational_email WHERE status='pending'").get().n;
+await tick();
+runs.unshift(action(102,'failure'));
+put('study:'+STUDY_IDS[0],{lastSuccessAt:iso(now-4*HOUR)});
+await tick();
+assert.equal(pending(),0);
+runs.unshift(action(103,'failure'));
+put('cloudflare-sync-timer',{status:'retry-limit',lastCheckedAt:iso(now)});
+await tick();
+assert.equal(pending(),1);
+assert.equal((await deliverEmail(now)).status,'accepted');
+const warning=calls.at(-1);
+assert.match(warning.subject,/Sync needs attention/);
+assert.match(warning.textContent,/2 unsuccessful runs/);
+assert.match(warning.textContent,/Movebank HTTP 503/);
+assert.match(warning.textContent,/attempts exhausted/);
+assert.doesNotMatch(warning.textContent,/private data/);
+refresh();
+runs.unshift(action(104,'success'));
+await tick();
+await tick();
+assert.equal(pending(),0,'missing ranking still pending despite a successful workflow');
+put('ranking:fixture',{statisticsVersion,ranking:{pendingYears:0},validUntil:null});
+put('race-work-pending',{remaining:1});
+await tick();
+assert.equal(pending(),0);
+sql.exec("DELETE FROM sync_state WHERE id='race-work-pending'");
+unavailableSync=true;
+await tick();
+assert.equal(pending(),0);
+unavailableSync=false;
+await tick();
+assert.equal(pending(),1);
+assert.equal((await deliverEmail(now)).status,'accepted');
+const recovered=calls.at(-1);
+assert.match(recovered.subject,/Sync recovered automatically/);
+assert.match(recovered.textContent,/0 statistics updates pending/);
+assert.match(recovered.textContent,/No action required/);
+assert.deepEqual(recovered.to,[{email:'owner@example.test'}]);
+await tick();
+assert.equal(pending(),0);
+assert.equal(calls.length,5);
 console.log('PASS isolated operations: thresholds, cadence, atomic deduplication, recovery, cooldown, sender retry/idempotency, shared free budget, skipped backups rejected, all stores sampled, failures isolated. No real network/email.');

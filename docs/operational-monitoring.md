@@ -10,7 +10,9 @@ service, database, cron schedule, or GitHub workflow is required.
 | Check | Threshold |
 | --- | --- |
 | Backups | No verified backup workflow completion in 30 hours |
-| Study imports | Any of the eight approved studies lacks a success within its normal interval plus 90 minutes: 2.5 hours racing, 7.5 hours off-season |
+| Study imports | Any of the 17 approved studies lacks a success within its normal interval plus 90 minutes: 2.5 hours racing, 7.5 hours off-season |
+| History | Any archived bird's cursor or queue time is older than the normal interval plus 90 minutes |
+| Statistics | A lock deferral has persisted for at least 90 minutes |
 | Storage | Each bound database: prepare at 350 MB, expand at 400 MB, critical at 450 MB; unavailable size is an unknown condition |
 | Email | Warning at 100 pending messages or oldest at least one hour; critical at 500 messages, oldest at least 24 hours, or failed/uncertain deliveries created in the last 24 hours |
 
@@ -27,6 +29,29 @@ incidents remind at most once per 24 hours; changed severity produces a new
 notice after two samples. Two healthy observations produce a recovery notice.
 Unknown telemetry never counts as healthy. Overlapping runs are leased, with a
 10-minute minimum between samples; queued alerts and state commit atomically.
+
+## Sync failures and recovery
+
+The monitor reads the ten most recent main-branch sync runs on each check.
+Its first successful observation establishes a baseline without replaying past
+incidents. A monitoring outage longer than that window can hide older failures.
+The monitor reads job steps for a new failure and accepts only known stage
+names and fixed diagnostic labels. It does not download workflow logs.
+
+Repeated unsuccessful runs stay in one incident until a later successful run
+and database checks confirm recovery. The monitor verifies all approved studies
+and tracked histories for the affected Eastern slot or later, no outstanding
+statistics, locks or race work, no active run and healthy freshness checks.
+A successful workflow alone can still leave work pending. The incident and
+queued notices are written together using the existing operations tables.
+
+An isolated failure does not send an extra warning. Even if it clears between
+checks, a verified recovery sends one owner notice with the run links, elapsed
+time between workflow completions and queue counts. Only scheduled and
+Cloudflare timer follow-ups are described as automatic. Existing overdue
+notifications still require two bad samples and two healthy samples to clear.
+The timer status is advisory. Operations never dispatches or retries syncs.
+GitHub's separate workflow notification preferences are unchanged.
 
 ## Owner alerts and free limits
 
@@ -67,7 +92,7 @@ retry payloads. The existing email suite verifies player settings and unsubscrib
 behavior remain unchanged. Never inject a synthetic incident into production to
 test delivery.
 
-## Production verification — November 7, 2026 (Eastern)
+## Production verification ï¿½ November 7, 2026 (Eastern)
 
 Migration 0018 and Worker `229d670a-5a3c-4ee7-9753-7ba5776bb77d`
 were deployed at source revision `6a25191`. The first naturally scheduled check

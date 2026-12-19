@@ -3,8 +3,12 @@ import {emailBudgetAvailable,emailBudgetCharges} from './email-budget';
 import {nextEmailRetry,recordEmailCooldown} from './email-retry.mjs';
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function operationalMessage(config:any,notices:any[],now:number){
+ const singleSync=notices.length===1&&notices[0].id==='sync';
+ const recovery=notices.every(n=>n.level==='recovered');
+ const subject=singleSync?(recovery?(notices[0].automatic?'Sync recovered automatically':'Sync recovered'):'Sync needs attention')
+  :'operational '+(recovery?'recovery':'alert');
  const text=`Fantasy Stork League operational status\nChecked: ${new Date(now).toISOString()}\n\n`+notices.map(n=>`${n.level.toUpperCase()} — ${n.id}\n${n.message}`).join('\n\n')+'\n\nThese are owner operational alerts, separate from player notification preferences.';
- return {from:`Fantasy Stork League <${config.EMAIL_FROM}>`,to:[config.BUG_REPORT_EMAIL],subject:'Fantasy Stork League — operational '+(notices.every(n=>n.level==='recovered')?'recovery':'alert'),text,html:`<!doctype html><html><body><div style="font:16px/1.5 Arial;max-width:640px;margin:auto;padding:16px"><h1 style="font-size:22px">Operational status</h1><p style="white-space:pre-wrap">${esc(text)}</p></div></body></html>`};
+ return {from:`Fantasy Stork League <${config.EMAIL_FROM}>`,to:[config.BUG_REPORT_EMAIL],subject:'Fantasy Stork League — '+subject,text,html:`<!doctype html><html><body><div style="font:16px/1.5 Arial;max-width:640px;margin:auto;padding:16px"><h1 style="font-size:22px">Operational status</h1><p style="white-space:pre-wrap">${esc(text)}</p></div></body></html>`};
 }
 // Only called inside the existing shared email sender lease and provider cooldown.
 export async function deliverOperationalEmail(db:any,config:any,now:number){
