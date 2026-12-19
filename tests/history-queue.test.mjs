@@ -30,3 +30,17 @@ test('history warning uses cadence plus grace and never mistakes absent data for
  assert.equal(check({values:[{}]}).level,'warning');
  assert.equal(check({error:true}).level,'unknown');
 });
+
+test('race-season alerts allow 90 minutes beyond each independent interval',()=>{
+ const now=Date.parse('2027-04-21T16:00Z');
+ const check=(id,hours)=>{
+  const time=new Date(now-hours*HOUR).toISOString();
+  const sample={now,backup:{},databases:{},email:{error:true},
+   history:{values:[{cursor:time}]},sources:{values:STUDY_IDS.map(studyId=>({studyId,lastSuccessAt:time}))}};
+  return operationalChecks(sample).find(c=>c.id===id).level;
+ };
+ assert.equal(check('sync',3.5),'ok');
+ assert.equal(check('sync',3.51),'critical');
+ assert.equal(check('history',7.5),'ok');
+ assert.equal(check('history',7.51),'warning');
+});

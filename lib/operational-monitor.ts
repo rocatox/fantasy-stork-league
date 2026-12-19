@@ -1,4 +1,5 @@
 import {completedRuns,observeRuns,failureCause,syncCheck,syncNotices} from './sync-incidents.mjs';
+import {maintenanceCurrent} from './maintenance-window.mjs';
 import {pendingStatistics} from './statistics-queue.mjs';
 import {operationalChecks,alertTransition,HOUR} from './operational-policy.mjs';
 const ROOT='https://api.github.com/repos/rocatox/fantasy-stork-league/actions';
@@ -69,7 +70,7 @@ async function incidentSample(config:any,sample:any,previous:any,needsCounts:boo
   if(!sample.sources?.values||!sample.history?.values||!Number.isInteger(sample.statistics?.blocked))return state;
   const race=await db.prepare("SELECT payload FROM sync_state WHERE id='race-work-pending'").first();
   sample.pendingRace=race?JSON.parse(race.payload).remaining:0;
-  sample.pendingStatistics=(await pendingStatistics(db,sample.now)).length;
+  sample.pendingStatistics=await maintenanceCurrent(db,sample.now)?0:(await pendingStatistics(db,sample.now)).length;
   sample.queuesKnown=Number.isSafeInteger(sample.pendingRace)&&sample.pendingRace>=0;
  }catch{/* Unknown queue state must never produce a recovery. */}
  return state;

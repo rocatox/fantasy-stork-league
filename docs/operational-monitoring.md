@@ -10,8 +10,8 @@ service, database, cron schedule, or GitHub workflow is required.
 | Check | Threshold |
 | --- | --- |
 | Backups | No verified backup workflow completion in 30 hours |
-| Study imports | Any of the 17 approved studies lacks a success within its normal interval plus 90 minutes: 2.5 hours racing, 7.5 hours off-season |
-| History | Any archived bird's cursor or queue time is older than the normal interval plus 90 minutes |
+| Study imports | Any of the 17 approved studies lacks a success within its normal interval plus 90 minutes: 3.5 hours racing, 7.5 hours off-season |
+| History | Any archived bird's cursor or queue time is older than 7.5 hours year-round (six hours plus 90 minutes) |
 | Statistics | A lock deferral has persisted for at least 90 minutes |
 | Storage | Each bound database: prepare at 350 MB, expand at 400 MB, critical at 450 MB; unavailable size is an unknown condition |
 | Email | Warning at 100 pending messages or oldest at least one hour; critical at 500 messages, oldest at least 24 hours, or failed/uncertain deliveries created in the last 24 hours |
@@ -40,7 +40,8 @@ names and fixed diagnostic labels. It does not download workflow logs.
 
 Repeated unsuccessful runs stay in one incident until a later successful run
 and database checks confirm recovery. The monitor verifies all approved studies
-and tracked histories for the affected Eastern slot or later, no outstanding
+for the affected live slot and tracked histories for the corresponding six-hour
+maintenance window or later. It also requires no outstanding
 statistics, locks or race work, no active run and healthy freshness checks.
 A successful workflow alone can still leave work pending. The incident and
 queued notices are written together using the existing operations tables.

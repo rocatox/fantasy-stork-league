@@ -1,4 +1,6 @@
 import {archiveStores,archiveRow,archiveWriteStore,historyRows,shardedHistory,checkArchiveHeadroom} from './history-shards';
+import {maintenanceCurrent,finishMaintenance,reopenMaintenance} from './maintenance-window.mjs';
+import {syncPolicy} from './sync-policy.mjs';
 import {pendingStatistics,statisticsVersion} from './statistics-queue.mjs';
 import {invalidateRanking,rebuildRanking} from './rankings';
 import {env} from 'cloudflare:workers';
@@ -31,7 +33,15 @@ export async function POST(req:Request){
   for(const r of evidence)for(const raw of [r.previous_arrival,r.arrival]){const a=raw?JSON.parse(raw):null;if(a)entry(r.bird_id).pinnedIds.push(a.eventId,...(a.confirmation?[a.confirmation.eventId]:[]),...(a.before?[a.before.eventId]:[]));}
   return json({now,protections});
  }
+ if(input.action==='finishMaintenance'){
+  return json({complete:input.statisticsVersion===statisticsVersion&&await finishMaintenance(db,input.maintenanceSlot,now)});
+ }
  if(input.action==='queue'){
+  const {maintenanceSlot}=syncPolicy(now);
+  if(input.force)await reopenMaintenance(db);
+  else if(input.scheduled&&input.statisticsVersion===statisticsVersion&&await maintenanceCurrent(db,now)){
+   return json({birds:[],maintenanceSlot,skipped:true});
+  }
   await cleanupBirds(now);
   const states=await db.prepare('SELECT bird_id,payload FROM history_state').all();
   const known=new Map(states.results.map((r:any)=>[r.bird_id,JSON.parse(r.payload)]));
@@ -43,10 +53,10 @@ export async function POST(req:Request){
    const due=force?birds:await pendingStatistics(db,now);
    const ids=new Set(birds.map(b=>b.id));
    const work=due.filter(b=>ids.has(b.id)).map(({id})=>({id}));
-   return json({birds:work,current:birds.length-work.length});
+   return json({maintenanceSlot,birds:work,current:birds.length-work.length});
   }
   const metadata=await db.prepare("SELECT id,payload FROM sync_state WHERE id LIKE 'metadata:%'").all();
-  return json({birds:birds.map(b=>({...b,archiveState:known.get(b.id)||null})),studies:seed.studies,metadata:Object.fromEntries(metadata.results.map((r:any)=>[r.id.slice(9),JSON.parse(r.payload)]))});
+  return json({maintenanceSlot,birds:birds.map(b=>({...b,archiveState:known.get(b.id)||null})),studies:seed.studies,metadata:Object.fromEntries(metadata.results.map((r:any)=>[r.id.slice(9),JSON.parse(r.payload)]))});
  }
  const birdId=input.birdId,study=seed.studies.find(s=>birdId?.startsWith(s.studyId+':'));
  if(!study)return json({error:'Unapproved study'},400);

@@ -7,6 +7,7 @@ import {historyRecord,mergeRecords,summarizeRecords} from '../lib/history.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {sourceIndividual} from '../lib/source-identity.mjs';
 import {readIdentityCheckedEvents} from '../lib/history-identity.mjs';
+import {statisticsVersion} from '../lib/statistics-queue.mjs';
 import {pendingHistory} from '../lib/history-queue.mjs';
 import {historyOperation,historyDiagnostic} from '../lib/history-diagnostics.mjs';
 import {reportDiagnostic} from './sync-diagnostic.mjs';
@@ -31,11 +32,15 @@ async function api(body:any){
  return body.action==='complete'?historyOperation(()=>request(body),'complete'):retry(()=>request(body),body.birdId,body.action);
 }
 async function main(){
-const queue=await api({action:'queue'}),retention=await api({action:'retention'}),started=Date.now();let failed=false;
+const verify=process.env.HISTORY_VERIFY_INCREMENTAL==='true',birdId=process.env.HISTORY_BIRD_ID;
+const queue=await api({action:'queue',scheduled:true,statisticsVersion,force:verify||!!birdId});
+let failed=false;
 // Oldest work first, including across sync-slot boundaries. The existing scheduled
 // invocation resumes the tail without extra jobs or a larger free-plan budget.
-const targetSlot=syncPolicy(started).slot;
-const birds=pendingHistory(queue.birds,targetSlot,{verify:process.env.HISTORY_VERIFY_INCREMENTAL==='true',birdId:process.env.HISTORY_BIRD_ID});
+const targetSlot=queue.maintenanceSlot??syncPolicy().maintenanceSlot;
+if(queue.skipped){budget.report(0,0,'current',{targetSlot});return;}
+const birds=pendingHistory(queue.birds,targetSlot,{verify,birdId});
+const retention=birds.length?await api({action:'retention'}):null;
 let completed=0,limited=false;
 const checked=new Set();
 const refreshedIndividuals=new Map<string,any[]>();
@@ -97,7 +102,7 @@ for(const bird of birds){
    const summary={...summarizeRecords(retained.rows),retentionVersion:RETENTION_VERSION,resolution:retained.resolution,compactAfter:retained.compactAfter,sampled:retained.rows.length<merged.length||(!incoming.length&&!restore&&!!context.summaries[month]?.sampled)};
    await writeArchive(api,bird.id,lease,month,retained.rows,summary);stored+=retained.rows.length;
   }
-  await api({action:'complete',birdId:bird.id,lease,startedAt:new Date(start).toISOString(),slot:syncPolicy(start).slot,individualId:animal.id});lease=undefined;
+  await api({action:'complete',birdId:bird.id,lease,startedAt:new Date(start).toISOString(),slot:targetSlot,individualId:animal.id});lease=undefined;
   completed++;
   console.log(JSON.stringify({birdId:bird.id,status:'history-succeeded',mode:context.state?.complete?'incremental':'backfill',fetched:count,months:months.size,recordsInTouchedMonths:stored}));
  }catch(error:any){

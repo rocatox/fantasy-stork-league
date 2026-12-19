@@ -12,7 +12,7 @@ const origin=process.env.APP_ORIGIN||'https://storkleague.fans',secret=process.e
 if(!secret)throw Error('Missing sync credential');
 async function api(body:any){const r=await fetch(origin+'/api/history',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal(),redirect:'error'});return statisticsResponse(r,body.action);}
 const deadline=budget.deadline;
-const queue=await retryHistory(()=>api({action:'queue',purpose:'statistics',statisticsVersion,force:process.env.STATISTICS_FORCE==='true'||!!process.env.MIGRATION_BIRD_ID}),{deadline,onRetry:r=>console.log(JSON.stringify({status:'statistics-queue-retry',...r}))});let failed=false,limited=false,completed=0;
+const queue=await retryHistory(()=>api({action:'queue',purpose:'statistics',scheduled:true,statisticsVersion,force:process.env.STATISTICS_FORCE==='true'||!!process.env.MIGRATION_BIRD_ID}),{deadline,onRetry:r=>console.log(JSON.stringify({status:'statistics-queue-retry',...r}))});let failed=false,limited=false,completed=0;
 const birds=queue.birds.filter((b:any)=>!process.env.MIGRATION_BIRD_ID||b.id===process.env.MIGRATION_BIRD_ID);
 for(const bird of birds){
  if(!budget.canStart()){limited=true;break;}
@@ -39,5 +39,10 @@ for(const bird of birds){
   if(result?.skipped)console.log(JSON.stringify({birdId:bird.id,status:'statistics-skipped',code:result.code,reason:'Bird no longer eligible'}));
  }catch(e:any){if(budget.exhausted(e)){limited=true;break;}failed=true;reportDiagnostic(e);console.error(JSON.stringify({birdId:bird.id,status:'statistics-deferred',action:e.action,httpStatus:e.status,code:e.code,reason:String(e.message).replaceAll(secret,'[redacted]').replace(/https?:\/\/\S+/g,'[URL redacted]').slice(0,240)}));}
 }
-budget.report(birds.length,completed,limited?'budget':failed?'failure':completed<birds.length?'deferred':'complete',{current:queue.current??0});
+const targetSlot=queue.maintenanceSlot;
+if(targetSlot&&!queue.skipped&&!limited&&!failed&&completed===birds.length&&!process.env.MIGRATION_BIRD_ID&&budget.canStart()){
+ const result=await api({action:'finishMaintenance',maintenanceSlot:targetSlot,statisticsVersion});
+ console.log(JSON.stringify({status:'maintenance-window',targetSlot,complete:result.complete}));
+}
+budget.report(birds.length,completed,queue.skipped?'current':limited?'budget':failed?'failure':completed<birds.length?'deferred':'complete',{targetSlot,current:queue.current});
 if(failed)process.exitCode=1;

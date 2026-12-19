@@ -31,7 +31,13 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 - Setting `SYNC_ENABLED=false` alone does not pause GitHub fallback imports, manual runs, or the separate notification/email pumps. Do not remove the shared cron just to pause imports: that also interrupts scheduled in-app maintenance. Email retries use their separate minute cron.
 - `EMAIL_ENABLED=false` pauses sending without changing saved opt-ins. Player email can expire while paused; see the email guide. It does not stop in-app event capture.
 - The dispatcher checks active runs, uses a lease and 30-minute cooldown, and allows at most three attempts per slot. A successful GitHub dispatch response only means accepted, not imported.
-- Imports are hourly during racing and every six hours otherwise, in Eastern-time slots. Discovery is daily within approved studies. Slot checks may skip sources already imported by another trigger.
+- Location imports and race reconciliation run every two hours during racing (January 16 through June 30) and every six hours otherwise. Slots start on even Eastern hours in season. Discovery is daily within approved studies. Slot checks may skip sources already imported by another trigger.
+
+### Historical maintenance
+
+History and migration statistics share six-hour Eastern windows beginning at midnight, 6 a.m., noon and 6 p.m. year-round. Slots follow local wall time through daylight saving changes. A live-only run checks the window status and skips completed archive and statistics work before loading the roster or retention data. The statistics runner records completion in the existing sync_state table only after the server verifies both queues. An incomplete window, a late new history or a blocked ranking can still resume between regular passes.
+
+The workflow's manual reconciliation and statistics-only options bypass the completion check. The timer checks, cooldown, dispatch limit per live slot and workflow time budgets are unchanged. The cadence does not change the resolution of stored observations, map playback or player notification delivery.
 
 ### Sync time limits and continuation
 

@@ -92,3 +92,24 @@ test('a persistent statistics lock remains a real failure',async t=>{
  assert.equal(exit,1);
  assert.equal(summary.reason,'failure');
 });
+
+test('current six-hour window skips both maintenance stages before retention or leases',async t=>{
+ for(const stage of ['history','migration-stats']){
+  const {calls,summary}=await run(t,stage,10,body=>{
+   assert.equal(body.scheduled,true);
+   assert.equal(body.statisticsVersion,statisticsVersion);
+   return {birds:[],maintenanceSlot:'2026-12-19:00',skipped:true};
+  });
+  assert.deepEqual(calls,['queue']);
+  assert.equal(summary.reason,'current');
+ }
+});
+test('statistics request a verified completion even when all rankings were already current',async t=>{
+ const {calls}=await run(t,'migration-stats',10,body=>{
+  if(body.action==='queue')return {birds:[],current:191,maintenanceSlot:'2026-12-19:00'};
+  assert.equal(body.maintenanceSlot,'2026-12-19:00');
+  assert.equal(body.statisticsVersion,statisticsVersion);
+  return {complete:true};
+ });
+ assert.deepEqual(calls,['queue','finishMaintenance']);
+});
