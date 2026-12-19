@@ -63,7 +63,24 @@ try{
  await page.getByRole('button',{name:/Stork to swap in:/}).click();await page.keyboard.press('Escape');results.push({label:'dropdown Escape restores focus',passed:await page.getByRole('button',{name:/Stork to swap in:/}).evaluate(e=>e===document.activeElement)});
  
  
- await page.locator('.pool-swap-row button.primary').evaluate(e=>{e.click();e.click();});await page.waitForTimeout(500);results.push({label:'double swap submit sends once',passed:leagueWrites===1});
+ const swapButton=page.locator('.pool-swap-row button.primary');
+ const swapPrompts=[];
+ const confirmSwap=async dialog=>{
+  swapPrompts.push(dialog.message());
+  if(swapPrompts.length===1)await dialog.dismiss();
+  else await dialog.accept();
+ };
+ page.on('dialog',confirmSwap);
+ try{
+  await swapButton.click();
+  assert.equal(swapPrompts.length,1);
+  assert.match(swapPrompts[0],/Research Stork 3[\s\S]*Research Stork 12/);
+  assert.equal(leagueWrites,0);
+  assert.ok(await swapButton.isEnabled());
+  await swapButton.evaluate(e=>{e.click();e.click();});
+  await page.waitForTimeout(500);
+  results.push({label:'double swap submit sends once',passed:swapPrompts.length===2&&leagueWrites===1});
+ }finally{page.off('dialog',confirmSwap);}
  await page.getByRole('button',{name:/Notifications/}).click();await page.getByRole('button',{name:'Load older'}).click();await scan('notification dialog');
  
  await page.keyboard.press('Escape');results.push({label:'dialog Escape returns focus',passed:await page.getByRole('button',{name:/Notifications/}).evaluate(e=>e===document.activeElement)});await page.getByRole('button',{name:/Notifications/}).click();failNotifications=true;await page.locator('.notification-item').first().click();results.push({label:'failed notification read retains dialog',passed:await page.locator('dialog.notifications-dialog').evaluate(d=>d.open)});

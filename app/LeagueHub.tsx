@@ -10,7 +10,7 @@ import {activeMembership,entryOpen as canEnter,MAX_LEAGUES} from '../lib/league-
 import {birdName} from '../lib/bird-name.mjs';
 import Portrait from './Portrait';
 import {explorerBirds,compareBirds} from '../lib/map-birds.mjs';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {eligible,teamSize,turn,cutoff} from '../lib/rules.mjs';
 import {inviteCode} from '../lib/invite.mjs';
 import RaceStandings from './RaceStandings';
@@ -18,10 +18,19 @@ import './LeagueHub.css';
 const short=birdName;
 const statusLabel:any={lobby:'Gathering players',draft:'Draft in progress',ready:'Draft complete',disbanded:'Disbanded'};
 function PoolSwap({league,userId,pool,busy,action,incoming,setIncoming}:any){useLocale();
+ const submitting=useRef(false);
  const [outgoing,setOutgoing]=useState('');
  const mine=league.picks.filter((p:any)=>p.userId===userId),validOut=mine.some((p:any)=>p.birdId===outgoing),validIn=pool.some((b:any)=>b.id===incoming);
  const replacements=mine.filter((p:any)=>p.replacementRequired);
- return <section className="pool-swaps"><h4>{tr("Swap with the pool")}</h4>{replacements.length>0&&<div className="swap-replacement-alert" role="status"><svg className="swap-alert-icon" viewBox="0 0 12 18" aria-hidden="true"><path d="M4.5 3h3l-.5 8H5zM4.5 13h3v3h-3z"/></svg><div><b>{replacements.length===1?tr("Replacement available"):tr("Replacements available")}</b><div className="swap-affected-birds">{replacements.map((p:any)=><button type="button" key={p.birdId} disabled={busy} onClick={()=>setOutgoing(p.birdId)} aria-label={tr("Select ")+short(p.bird||p.birdId)+tr(" for replacement")}>{short(p.bird||p.birdId)} · {tr(p.replacementRequired.reason)}</button>)}</div><small>{tr("Swap before January 15, 11:59 p.m. Eastern. Recovered birds can still score with a confirmed arrival.")}</small></div></div>}<form className="pool-swap-row" onSubmit={async e=>{e.preventDefault();if(validOut&&validIn&&!busy&&confirm([tr("Swap storks"),tr("You give ·")+" "+short(mine.find((p:any)=>p.birdId===outgoing).bird||outgoing),tr("You receive ·")+" "+short(pool.find((b:any)=>b.id===incoming)),tr("Conflicting proposals will be cancelled.")].join('\n'))&&await action('swap',{originalBirdId:outgoing,birdId:incoming})){setOutgoing('');setIncoming('');}}}><SearchableBirdSelect fieldLabel={tr("Your stork")} searchable={false} label={tr("Stork to swap out")} disabled={busy} value={validOut?outgoing:''} onChange={setOutgoing} placeholder={tr("Choose your stork")} options={mine.map((p:any)=>({value:p.birdId,label:short(p.bird||p.birdId)+(p.replacementRequired?' ('+p.replacementRequired.reason+')':''),search:p.bird?.name}))}/><SearchableBirdSelect fieldLabel={tr("Available stork")} label={tr("Stork to swap in")} disabled={busy||!pool.length} value={validIn?incoming:''} onChange={setIncoming} placeholder={tr("Choose from the pool")} options={pool.map((b:any)=>({value:b.id,label:short(b),search:b.name+' '+b.country+' '+(b.ringId||'')}))}/><button className="primary" disabled={busy||!validOut||!validIn}>{tr("Swap storks")}</button></form>{!pool.length&&<p role="status">{tr("No eligible, unclaimed storks are available right now.")}</p>}</section>;
+ return <section className="pool-swaps"><h4>{tr("Swap with the pool")}</h4>{replacements.length>0&&<div className="swap-replacement-alert" role="status"><svg className="swap-alert-icon" viewBox="0 0 12 18" aria-hidden="true"><path d="M4.5 3h3l-.5 8H5zM4.5 13h3v3h-3z"/></svg><div><b>{replacements.length===1?tr("Replacement available"):tr("Replacements available")}</b><div className="swap-affected-birds">{replacements.map((p:any)=><button type="button" key={p.birdId} disabled={busy} onClick={()=>setOutgoing(p.birdId)} aria-label={tr("Select ")+short(p.bird||p.birdId)+tr(" for replacement")}>{short(p.bird||p.birdId)} · {tr(p.replacementRequired.reason)}</button>)}</div><small>{tr("Swap before January 15, 11:59 p.m. Eastern. Recovered birds can still score with a confirmed arrival.")}</small></div></div>}<form className="pool-swap-row" onSubmit={async e=>{
+  e.preventDefault();
+  if(submitting.current||busy||!validOut||!validIn)return;
+  if(!confirm([tr("Swap storks"),tr("You give ·")+" "+short(mine.find((p:any)=>p.birdId===outgoing).bird||outgoing),tr("You receive ·")+" "+short(pool.find((b:any)=>b.id===incoming)),tr("Conflicting proposals will be cancelled.")].join('\n')))return;
+  submitting.current=true;
+  try{
+   if(await action('swap',{originalBirdId:outgoing,birdId:incoming})){setOutgoing('');setIncoming('');}
+  }finally{submitting.current=false;}
+ }}><SearchableBirdSelect fieldLabel={tr("Your stork")} searchable={false} label={tr("Stork to swap out")} disabled={busy} value={validOut?outgoing:''} onChange={setOutgoing} placeholder={tr("Choose your stork")} options={mine.map((p:any)=>({value:p.birdId,label:short(p.bird||p.birdId)+(p.replacementRequired?' ('+p.replacementRequired.reason+')':''),search:p.bird?.name}))}/><SearchableBirdSelect fieldLabel={tr("Available stork")} label={tr("Stork to swap in")} disabled={busy||!pool.length} value={validIn?incoming:''} onChange={setIncoming} placeholder={tr("Choose from the pool")} options={pool.map((b:any)=>({value:b.id,label:short(b),search:b.name+' '+b.country+' '+(b.ringId||'')}))}/><button className="primary" disabled={busy||!validOut||!validIn}>{tr("Swap storks")}</button></form>{!pool.length&&<p role="status">{tr("No eligible, unclaimed storks are available right now.")}</p>}</section>;
 }
 export default function LeagueHub({auth,signedIn,busy,name,setName,invite,setInvite,leagues,leagueId,userId,leagueError,onRetry,onSelectLeague,action,birds,now,onBird,team,setTeam,map,teamColors,starred=[],sort,setSort,rankings,rankingsLoading,rankingsError,onRetryRankings,scoutingStat,selectedBirdId}:any){useLocale();
  const [swapIncoming,setSwapIncoming]=useState('');
