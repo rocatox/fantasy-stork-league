@@ -66,3 +66,12 @@ test('only fixed categories and HTTP codes pass from diagnostics to mail',()=>{
  assert.equal(failureCause(failed,[{name:'Sync diagnostic Movebank HTTP 503',conclusion:'skipped'}]),'Sync workflow failed');
  assert.throws(()=>completedRuns([{...failed,updated_at:'bad'}]));
 });
+
+test('a 10 AM live recovery accepts the 6 AM maintenance pass but rejects midnight history',()=>{
+ const now=Date.parse('2027-02-03T15:15Z'),slot='2027-02-03:10';
+ const state={incident:{since:now-600000,count:1,last:{slot,id:22},success:{ended:now,id:23,automatic:true}}};
+ const sources={values:STUDY_IDS.map(studyId=>({studyId,lastSuccessSlot:slot}))};
+ const result=hour=>notify(state,{now,sources,history:{values:[{slot:'2027-02-03:'+hour}]}});
+ assert.deepEqual(result('00'),[]);
+ assert.match(result('06')[0].message,/1\/1 histories current/);
+});

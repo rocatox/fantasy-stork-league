@@ -11,7 +11,7 @@ test('one overdue study is enough to dispatch',()=>assert.equal(timerDecision({.
 test('queued and active workflows prevent duplicate dispatches',()=>{for(const status of ['queued','in_progress','waiting','requested'])assert.equal(timerDecision({...base,runs:[{status}]}),'running');});
 test('ambiguous dispatch is rate limited and capped per slot',()=>{assert.equal(timerDecision({...base,state:{lastDispatchAt:new Date(now-1000).toISOString()}}),'cooldown');assert.equal(timerDecision({...base,sources:[],state:{slot,attempts:3}}),'retry-limit');assert.equal(timerDecision({...base,sources:[],state:{slot:'older',attempts:3}}),'dispatch');});
 test('retry history failure even when position imports succeeded, but not an older failure',()=>{const failed={status:'completed',conclusion:'failure',created_at:new Date(now-60000).toISOString()};assert.equal(timerDecision({...base,runs:[failed]}),'dispatch');assert.equal(timerDecision({...base,runs:[{...failed,created_at:'2026-11-03T12:00:00Z'}]}),'current');});
-test('seasonal slots remain hourly in season and six-hourly outside it',()=>{assert.equal(syncPolicy(Date.parse('2027-01-16T14:00:00Z')).intervalHours,1);assert.equal(syncPolicy(now).intervalHours,6);});
+test('seasonal slots are two-hourly in season and six-hourly outside it',()=>{assert.equal(syncPolicy(Date.parse('2027-01-16T14:00:00Z')).intervalHours,2);assert.equal(syncPolicy(now).intervalHours,6);});
 
 import {DatabaseSync} from 'node:sqlite';
 import {runSyncTimer} from '../lib/sync-timer.mjs';
@@ -42,3 +42,43 @@ test('GitHub rejection is recorded and the lease released without retaining toke
 test('trim terminal newline from secret before building Authorization header',async()=>{const {sql,env}=fixture();env.GITHUB_SYNC_TOKEN+='\r\n';let header;await runSyncTimer(env,{now,fetcher:async(_url,options)=>{header=options.headers.Authorization;return options.method==='POST'?new Response(null,{status:204}):Response.json({workflow_runs:[]});}});assert.equal(header,'Bearer github_pat_test_only');sql.close();});
 
 test('redirects are not followed and are recorded as failures',async()=>{const {sql,env}=fixture();await assert.rejects(runSyncTimer(env,{now,fetcher:async(_url,options)=>{assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://different.example/'}});}}),/github-http-302/);assert.equal(JSON.parse(sql.prepare('SELECT payload FROM sync_state').get().payload).failureStage,'list-runs');sql.close();});
+
+test('race timer separates live slots from completed and unfinished maintenance',async()=>{
+ const {sql,env}=fixture();
+ const at=hour=>Date.parse('2027-02-01T05:11:00Z')+hour*3600000;
+ const update=(id,value)=>sql.prepare('INSERT OR REPLACE INTO sync_state VALUES(?,?)').run(id,JSON.stringify(value));
+ const live=hour=>sources.forEach(s=>update('study:'+s.studyId,{lastSuccessSlot:syncPolicy(at(hour)).slot}));
+ const maintenance=syncPolicy(at(0)).maintenanceSlot;
+ update('cloudflare-sync-timer',base.state);
+ sql.prepare('INSERT INTO birds VALUES(?,?)').run('bird','{}');
+ const history=slot=>sql.prepare('INSERT OR REPLACE INTO history_state VALUES(?,?)').run('bird',JSON.stringify({slot}));
+ history(maintenance);
+ update('ranking:bird',{statisticsVersion,ranking:{pendingYears:0}});
+ let sends=0;
+ const fetcher=async(_,options)=>{
+  if(options.method==='POST'){sends++;return new Response(null,{status:204});}
+  return Response.json({workflow_runs:[]});
+ };
+ const tick=async h=>(await runSyncTimer(env,{now:at(h),fetcher})).status;
+ live(0);
+ assert.equal(await tick(1),'current');
+ assert.equal(await tick(2),'dispatched');
+ live(2);
+ assert.equal(await tick(3),'current');
+ history('old');
+ assert.equal(await tick(3.1),'dispatched','unfinished history still resumes');
+ history(maintenance);
+ update('ranking:bird',{});
+ live(4);
+ assert.equal(await tick(4),'dispatched','resume missing statistics');
+ update('ranking:bird',{statisticsVersion,ranking:{pendingYears:0},validUntil:at(4.9)});
+ update('history-maintenance',{slot:maintenance,version:statisticsVersion});
+ assert.equal(await tick(5),'current','sealed maintenance waits for next window');
+ update('race-work-pending',{remaining:1});
+ assert.equal(await tick(5.1),'dispatched','live race work can always resume');
+ sql.exec("DELETE FROM sync_state WHERE id='race-work-pending'");
+ live(6);
+ assert.equal(await tick(6),'dispatched','new six-hour history queue is due');
+ assert.equal(sends,5);
+ sql.close();
+});
