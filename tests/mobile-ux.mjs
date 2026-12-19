@@ -77,7 +77,15 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
     assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth),'show the full draft sort label');
    }
    if(stage==='ready'){await page.getByRole('button',{name:/Trade with:/}).click();await page.getByRole('listbox',{name:'Trade with'}).getByRole('option',{name:'Bob',exact:true}).click();}
-   if(stage==='race'){const summary=page.locator('.race-disclosure summary').filter({hasText:'Bird arrivals'});await summary.click();}
+   if(stage==='race'){const summary=page.locator('.race-disclosure summary').filter({hasText:'Bird arrivals'});
+    await summary.click();
+    assert.equal(await page.locator('.podium-1').count(),2);
+    assert.match(await page.locator('.finish-banner').innerText(),/Shared champions/);
+    const score=page.locator('.race-disclosure tbody tr').first().locator('td').last();
+    assert.equal(await score.innerText(),'5.5');
+    assert.equal(await score.locator('button').count(),0);
+    assert.equal(await page.locator('.race-feed + .race-disclosure').count(),1);
+   }
    await inspect(`${width} ${theme} ${stage}`);
   }
   await page.goto('http://127.0.0.1:4197/?view=map');await page.locator('.birdrow').first().waitFor();

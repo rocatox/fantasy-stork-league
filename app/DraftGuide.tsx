@@ -72,7 +72,7 @@ export function DraftPreview({bird,rank,now,onClose,children}:any){
  const [expanded,setExpanded]=useState(false);
  return <div className={expanded?"pick-review expanded":"pick-review"}>
   <button className="close-pick" type="button" aria-label={tr("Close")} onClick={onClose}>×</button>
-  <div className="pick-name"><Portrait bird={bird} className="league-portrait"/><div><b>{birdName(bird)}</b>{expanded&&<BirdLists bird={bird} icons/>}
+  <div className="pick-name"><Portrait bird={bird} className="league-portrait"/><div><b>{birdName(bird)}</b><BirdLists bird={bird} icons/>
    <small>{prefs.distance(bird.distanceToGermanyMiles)} {prefs.units} {tr("to Germany · Seen")} {ageLabel(bird.latestValidFixUtc,now)}</small></div></div>
   <div className="pick-stats"><span>{tr("Typical arrival")} <b>{rank?.typicalArrival?localizedDate(new Date('2000-'+rank.typicalArrival+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'}):'—'}</b></span>
    <span>{tr("Successful arrivals")} <b>{rank?.attempts?rank.successes+'/'+rank.attempts:'—'}</b></span></div>
