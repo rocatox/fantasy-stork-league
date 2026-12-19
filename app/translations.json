@@ -1,4 +1,112 @@
 {
+  "Shared lead": {
+    "es": "Liderato compartido",
+    "de": "Geteilte Führung",
+    "fr": "En tête à égalité",
+    "ar": "صدارة مشتركة"
+  },
+  "In the lead": {
+    "es": "En cabeza",
+    "de": "In Führung",
+    "fr": "En tête",
+    "ar": "في الصدارة"
+  },
+  "Shared champions": {
+    "es": "Campeones empatados",
+    "de": "Gemeinsame Sieger",
+    "fr": "Champions ex æquo",
+    "ar": "أبطال بالتساوي"
+  },
+  "League champion": {
+    "es": "Campeón de liga",
+    "de": "Ligasieger",
+    "fr": "Champion de la ligue",
+    "ar": "بطل الدوري"
+  },
+  "First arrival & top score": {
+    "es": "Primera llegada y máxima puntuación",
+    "de": "Erste Ankunft und Höchstpunktzahl",
+    "fr": "Première arrivée et meilleur score",
+    "ar": "أول وصول وأعلى نتيجة"
+  },
+  "pts": {
+    "es": "pts",
+    "de": "Pkt.",
+    "fr": "pts",
+    "ar": "نقطة"
+  },
+  "Most arrivals": {
+    "es": "Más llegadas",
+    "de": "Meiste Ankünfte",
+    "fr": "Le plus d’arrivées",
+    "ar": "أكثر وصولات"
+  },
+  "Your flock": {
+    "es": "Tu bandada",
+    "de": "Dein Schwarm",
+    "fr": "Votre volée",
+    "ar": "سربك"
+  },
+  "No arrivals yet": {
+    "es": "Aún sin llegadas",
+    "de": "Noch keine Ankünfte",
+    "fr": "Aucune arrivée",
+    "ar": "لا وصول حتى الآن"
+  },
+  "Your latest arrival": {
+    "es": "Tu última llegada",
+    "de": "Deine letzte Ankunft",
+    "fr": "Votre dernière arrivée",
+    "ar": "آخر وصول في سربك"
+  },
+  "Provisional results": {
+    "es": "Resultados provisionales",
+    "de": "Vorläufige Ergebnisse",
+    "fr": "Résultats provisoires",
+    "ar": "نتائج مؤقتة"
+  },
+  "Live standings": {
+    "es": "Clasificación actual",
+    "de": "Aktueller Stand",
+    "fr": "Classement en direct",
+    "ar": "الترتيب الحالي"
+  },
+  "When are scores final?": {
+    "es": "¿Cuándo son definitivos los resultados?",
+    "de": "Wann stehen die Ergebnisse fest?",
+    "fr": "Quand les résultats sont-ils définitifs ?",
+    "ar": "متى تصبح النتائج نهائية؟"
+  },
+  "Season ends {0}": {
+    "es": "Fin de temporada {0}",
+    "de": "Saisonende {0}",
+    "fr": "Fin de saison le {0}",
+    "ar": "نهاية الموسم {0}"
+  },
+  "Race activity": {
+    "es": "Actividad de la carrera",
+    "de": "Rennverlauf",
+    "fr": "Fil de la course",
+    "ar": "أحداث السباق"
+  },
+  "{0} overtook {1}": {
+    "es": "{0} adelantó a {1}",
+    "de": "{0} überholte {1}",
+    "fr": "{0} a dépassé {1}",
+    "ar": "تجاوز {0} منافسه {1}"
+  },
+  "Show less": {
+    "es": "Mostrar menos",
+    "de": "Weniger anzeigen",
+    "fr": "Afficher moins",
+    "ar": "عرض أقل"
+  },
+  "Show all activity": {
+    "es": "Mostrar toda la actividad",
+    "de": "Alle Ereignisse anzeigen",
+    "fr": "Voir toute l’activité",
+    "ar": "عرض كل الأحداث"
+  },
   "Available in": {
     "es": "Disponible en",
     "de": "Verfügbar in",
@@ -4546,5 +4654,29 @@
     "de": "Die Streuung ist die mediane absolute Abweichung in Tagen vom Mediandatum, nicht die gesamte Spannweite. Sie benötigt mindestens zwei Daten und kann halbe Tage enthalten. Ein extremer Ausreißer kann weniger Einfluss haben als mehrere mäßig verteilte Daten; eine größere Gesamtspanne kann daher eine kleinere Streuung ergeben.",
     "fr": "C’est l’écart absolu médian en jours par rapport à la date médiane, pas l’étendue entre première et dernière arrivée. Il faut au moins deux dates ; des demi-journées sont possibles. Un cas extrême peut peser moins que plusieurs dates modérément dispersées : une plus grande étendue peut donc avoir une dispersion plus faible.",
     "ar": "التفاوت هو وسيط المسافة المطلقة بالأيام عن تاريخ الوصول الوسيط، وليس النطاق بين أبكر وصول وآخره. يتطلب تاريخي وصول على الأقل وقد يشمل أنصاف أيام. قد يكون لقيمة متطرفة أثر أقل من عدة تواريخ متفاوتة باعتدال؛ لذا قد يملك طائر ذو نطاق أوسع درجة تفاوت أصغر."
+  },
+  "pt": {
+    "es": "pt",
+    "de": "Pkt.",
+    "fr": "pt",
+    "ar": "نقطة"
+  },
+  "{0} behind first": {
+    "es": "A {0} del primer puesto",
+    "de": "{0} hinter Platz 1",
+    "fr": "À {0} de la tête",
+    "ar": "بفارق {0} عن الصدارة"
+  },
+  "Arrived in Germany · +{0}": {
+    "es": "Llegada a Alemania · +{0}",
+    "de": "In Deutschland angekommen · +{0}",
+    "fr": "Arrivée en Allemagne · +{0}",
+    "ar": "وصول إلى ألمانيا · +{0}"
+  },
+  "New arrivals and corrections can change points and restart the 72-hour review. Results are final at least 72 hours after season end, once review and tracking checks are complete.": {
+    "es": "Las nuevas llegadas y correcciones pueden cambiar los puntos y reiniciar la revisión de 72 horas. Los resultados son definitivos al menos 72 horas después de la temporada, tras la revisión y los controles de seguimiento.",
+    "de": "Neue Ankünfte und Korrekturen können Punkte ändern und die 72-stündige Prüfung neu starten. Die Ergebnisse stehen frühestens 72 Stunden nach Saisonende fest, sobald alle Prüfungen abgeschlossen sind.",
+    "fr": "Les arrivées et corrections peuvent modifier les points et relancer la vérification de 72 heures. Les résultats sont définitifs au moins 72 heures après la saison, une fois les vérifications et contrôles de suivi terminés.",
+    "ar": "قد تتغير النقاط مع الوصولات والتصحيحات وتبدأ مراجعة جديدة لمدة 72 ساعة. تصبح النتائج نهائية بعد مرور 72 ساعة على الأقل من نهاية الموسم واكتمال المراجعة وفحوص التتبع."
   }
 }
