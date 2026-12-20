@@ -1,0 +1,121 @@
+// Run after npm run build. Use --baseline with the pre-G5.2 build for comparison.
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {gzipSync} from 'node:zlib';
+
+const baseline=process.argv.includes('--baseline');
+const root=path.resolve('dist/client');
+// Start each page near the middle of a refresh window so a wall-clock
+// boundary cannot invalidate the data during the cache reuse assertions.
+const now=Math.floor(Date.now()/600000)*600000+180000;
+const birds=Array.from({length:191},(_,i)=>({
+  id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-8+i%18*.7,
+  latitude:36+Math.floor(i/18)*.46,distanceToGermanyMiles:900,
+  latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',
+  studyId:'audit',portraitId:1+i%20
+}));
+const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[]};
+const rankings=Object.fromEntries(birds.map(b=>[b.id,migration]));
+const browser=await chromium.launch(process.platform==='win32'?{channel:'msedge'}:{});
+async function measure(mobile){
+  const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},
+    isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,serviceWorkers:'block',locale:'en-US'});
+  const page=await ctx.newPage(),cdp=await ctx.newCDPSession(page);
+  await page.addInitScript(start=>{
+    const origin=performance.now();
+    Date.now=()=>start+Math.floor(performance.now()-origin);
+  },now+1000);
+  if(mobile)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+  const errors=[],requests=[];
+  let historyBytes=0,revision=now;
+  page.on('pageerror',e=>errors.push(e.message));
+  await ctx.route('**/*',async route=>{
+    const u=new URL(route.request().url()),key=u.pathname;
+    if(u.origin!=='http://127.0.0.1:4198')return route.abort();
+    if(!key.startsWith('/api/')){
+      const file=path.resolve(root,'.'+(key==='/'?'/index.html':key));
+      if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.fulfill({status:404});
+      return route.fulfill({path:file});
+    }
+    if(key==='/api/birds')return route.fulfill({json:{birds,asOf:new Date(revision).toISOString(),sources:[]}});
+    if(key!=='/api/history')return route.fulfill({json:{}});
+    if(u.searchParams.has('rankings'))return route.fulfill({json:{rankings}});
+    const bird=birds.find(b=>b.id===u.searchParams.get('bird'));
+    if(!bird)return route.fulfill({status:404});
+    const points=Array.from({length:230},(_,i)=>[+(bird.longitude+.4*Math.sin(i*.12)).toFixed(5),
+      +(bird.latitude-i/230).toFixed(5),new Date(now-(230-i)*29*86400000/230).toISOString()]);
+    const json={records:230,years:[2026],state:{complete:true},migration,points};
+    if(u.searchParams.has('timeline')){
+      requests.push(bird.id);
+      historyBytes+=gzipSync(JSON.stringify(json)).length;
+    }
+    return route.fulfill({json});
+  });
+  const cached=()=>page.locator('main').getAttribute('data-recent-trails-cached');
+  const waitAll=()=>page.waitForFunction(()=>document.querySelector('main')?.dataset.recentTrailsCached==='191',null,{timeout:90000});
+  try{
+    await page.goto('http://127.0.0.1:4198/?view=birds');
+    await page.waitForFunction(()=>document.querySelectorAll('.scout-summary').length===191);
+    if(baseline)await waitAll();
+    else await page.waitForTimeout(35000);
+    await page.waitForTimeout(4500);
+    await cdp.send('HeapProfiler.collectGarbage');
+    const heapMiB=((await cdp.send('Runtime.getHeapUsage')).usedSize/1048576).toFixed(1);
+    console.log({mobile,baseline,heapMiB,timelines:requests.length,historyBytes,workers:page.workers().length,cached:await cached()});
+    assert.equal(requests.length,baseline?191:0);
+    assert.equal(await cached(),baseline?'191':'0');
+    if(!baseline){
+      assert.equal(page.workers().length,0);
+      const nav=name=>page.getByRole('navigation').getByRole('button',{name}).click();
+      await page.locator('.scout-summary').first().click();
+      await page.locator('.scout-card-slot[aria-busy="false"]').waitFor();
+      await nav('My leagues');
+      await nav('How to play');
+      await page.locator('.settings-toggle').click();
+      await page.waitForTimeout(1500);
+      assert.equal(requests.length,0);
+      await nav('Migration map');
+      await page.waitForFunction(()=>Number(document.querySelector('main')?.dataset.recentTrailsCached)>0);
+      await nav('Scout storks');
+      await page.waitForTimeout(500);
+      const paused=requests.length;
+      assert(paused>0&&paused<birds.length);
+      await page.waitForTimeout(1500);
+      assert.equal(requests.length,paused);
+      await nav('Migration map');
+      await waitAll();
+      await page.locator('.map-trail-status').waitFor({state:'hidden'});
+      await page.locator('[data-background-trails="191"]').waitFor();
+      assert.equal(requests.length,191);
+      assert.equal(new Set(requests).size,191);
+      await nav('How to play');
+      await nav('Migration map');
+      await page.locator('[data-background-trails="191"]').waitFor();
+      await page.waitForTimeout(1800);
+      assert.equal(requests.length,191);
+      revision+=1000;
+      await nav('Scout storks');
+      await page.locator('main[data-recent-trails-cached="0"]').waitFor();
+      await page.waitForTimeout(1500);
+      assert.equal(requests.length,191);
+      await nav('Migration map');
+      await page.waitForFunction(()=>Number(document.querySelector('main')?.dataset.recentTrailsCached)>0);
+      assert(requests.length>191);
+      console.log('PASS pause, resume, reuse and revision refresh',{mobile,paused});
+      await page.goto('http://127.0.0.1:4198/?view=map&bird=audit-7');
+      await page.locator('[data-selected-bird="audit-7"]').waitFor();
+      await page.locator('input[aria-label="Migration timeline"]').first().waitFor();
+      const selectedCount=requests.length;
+      await page.waitForTimeout(2200);
+      assert.equal(requests.at(-1),'audit-7');
+      assert.equal(requests.length,selectedCount);
+      assert.equal(await cached(),'0');
+      console.log('PASS selected bird opens without background trails',{mobile});
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await ctx.close();}
+}
+try{for(const mobile of [false,true])await measure(mobile);}
+finally{await browser.close();}
