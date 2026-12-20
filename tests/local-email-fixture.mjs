@@ -32,7 +32,7 @@ function database(){
   const sql=new DatabaseSync(':memory:');
   sql.function('unixepoch',()=>Math.floor(now/1000));
   sql.exec('CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE leagues(id TEXT PRIMARY KEY,state TEXT)');
-  for(const migration of ['0007_notifications','0010_notification_email','0011_bug_reports','0012_bug_report_email','0013_email_digest','0018_operations'])
+  for(const migration of ['0007_notifications','0010_notification_email','0011_bug_reports','0012_bug_report_email','0013_email_digest','0018_operations','0022_email_failures'])
     sql.exec(readFileSync('drizzle/'+migration+'.sql','utf8'));
   const statements=new Map();
   function stmt(q){

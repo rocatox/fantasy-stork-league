@@ -7,7 +7,7 @@ import {build} from 'esbuild';
 import {operationalChecks,alertTransition,STUDY_IDS,HOUR} from '../lib/operational-policy.mjs';
 import {scheduledJobs,SYNC_CRON,EMAIL_CRON} from '../lib/scheduled-jobs.mjs';
 const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE leagues(id TEXT PRIMARY KEY,state TEXT);CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT);');
-for(const f of ['0004_race','0007_notifications','0010_notification_email','0011_bug_reports','0012_bug_report_email','0013_email_digest','0018_operations'])sql.exec(readFileSync(`drizzle/${f}.sql`,'utf8'));
+for(const f of ['0004_race','0007_notifications','0010_notification_email','0011_bug_reports','0012_bug_report_email','0013_email_digest','0018_operations','0022_email_failures'])sql.exec(readFileSync(`drizzle/${f}.sql`,'utf8'));
 const db={prepare(q){const s=sql.prepare(q);const bound=(a=[])=>({run:async()=>({meta:{changes:Number(s.run(...a).changes),size_after:10000000}}),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)})});return {...bound(),bind:(...a)=>bound(a)};},async batch(stmts){sql.exec('BEGIN');try{const r=[];for(const s of stmts)r.push(await s.run());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const config={DB:db,HISTORY_ARCHIVE:db,HISTORY_ARCHIVE_2:db,HISTORY_SHARD_COUNT:'2',OPERATIONS_ENABLED:'true',GITHUB_SYNC_TOKEN:'fixture',EMAIL_ENABLED:'true',BREVO_API_KEY:'fixture',CLERK_SECRET_KEY:'fixture',EMAIL_FROM:'updates@notify.storkleague.fans',BUG_REPORT_EMAIL:'owner@example.test',APP_ORIGIN:'https://storkleague.fans'};
 globalThis.opsEnv=config;
@@ -16,7 +16,8 @@ await build({entryPoints:['lib/notification-email.ts'],outfile:'.runner/ops-emai
 const {runOperations,backupStatus,collectOperations}=await import('../.runner/ops-monitor.mjs');
 const {deliverEmail}=await import('../.runner/ops-email.mjs');
 let now=Date.parse('2027-02-02T12:00:00Z');
-const healthy=()=>({now,backup:{completedAt:new Date(now-HOUR).toISOString()},sources:{values:STUDY_IDS.map(studyId=>({studyId,lastSuccessAt:new Date(now-HOUR).toISOString()}))},databases:{main:10000000,history:300000000,history2:10000000},email:{pending:0,oldest:null,failed:0}});
+sql.function('unixepoch',()=>Math.floor(now/1000));
+const healthy=()=>({now,backup:{completedAt:new Date(now-HOUR).toISOString()},sources:{values:STUDY_IDS.map(studyId=>({studyId,lastSuccessAt:new Date(now-HOUR).toISOString()}))},databases:{main:10000000,history:300000000,history2:10000000},email:{operational:{pending:0,oldest:null,failed:0,expired:0,uncertain:0},pending:0,oldest:null,failed:0}});
 assert.ok(operationalChecks(healthy()).every(c=>c.level==='ok'));
 let sample=healthy();sample.sources.values[0].lastSuccessAt=new Date(now-4*HOUR).toISOString();assert.equal(operationalChecks(sample).find(c=>c.id==='sync').level,'critical');
 sample=healthy();sample.databases.history=400000000;assert.equal(operationalChecks(sample).find(c=>c.id==='storage:history').level,'warning-expand');
