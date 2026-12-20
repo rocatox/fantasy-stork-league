@@ -1,7 +1,7 @@
 import PhotoAttribution from './PhotoAttribution';
 import {localizedDate,t as tr,useLocale,currentLocale,storedMessage,countryName} from './locale';
 import {fetchWithTimeout} from '../lib/request-timeout.mjs';
-import {visiblePoll} from '../lib/visible-poll.mjs';
+import {navigationRead} from '../lib/navigation-read.mjs';
 import HowToPlay from './HowToPlay';
 import {NotificationsProvider,NotificationBell,useNotifications} from './Notifications';
 import Settings,{PreferencesProvider,usePreferences} from './Preferences';
@@ -59,14 +59,31 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   fetch('/api/history?rankings=1',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error(tr("Rankings unavailable"));const d:any=await r.json();if(!d.rankings)throw Error(tr("Rankings unavailable"));if(active)setRankings({asOf:syncInfo.asOf,values:d.rankings,checkedAt:Date.now(),pending:Object.values(d.rankings).some((r:any)=>r.pendingYears>0)});}).catch(e=>{if(active&&e.name!=='AbortError')setRankingsError(true);}).finally(()=>{if(active)setRankingsLoading(false);});
   return()=>{active=false;controller.abort();};
  },[needsRankings,loaded,syncInfo.asOf,rankingsRetry,now]);
- async function refresh(){try{const r=await fetchWithTimeout('/api/birds');const d:any=await r.json();if(!r.ok||d.notice)throw Error(tr("Tracking is temporarily unavailable. Your picks and leagues are safe."));setBirds(d.birds);setLoaded(true);setTrackingError(false);setSyncInfo(d);setNow(Date.now());setSelected((old:any)=>d.birds.find((b:any)=>b.id===(old?.id||new URLSearchParams(location.search).get('bird')))||null);setTrail((old:any)=>old&&d.birds.some((b:any)=>b.id===old.id)?old:null);return d.birds;}catch{setTrackingError(true);return null;}}
- async function refreshLeagues(){const request=++leagueRequest.current;const current=authRef.current;if(!current?.ready||!current.signedIn){setLeagues([]);setUserId('');setLeagueError('');return;}try{const r=await authFetch('/api/leagues');const d:any=await r.json();if(!r.ok)throw Error(d.error||tr("League access is temporarily unavailable. Please retry."));if(request!==leagueRequest.current||current.userId!==authRef.current?.userId)return;if(!d.signedIn)throw Error(tr("You are signed in, but the server could not verify your session. Sign out and sign in again, then retry."));setLeagues(d.leagues);setLeagueId(previous=>d.leagues.some((l:any)=>l.id===previous&&!['disbanded','abandoned'].includes(l.status))?previous:'');setUserId(d.userId||'');setLeagueError('');}catch(e:any){if(request===leagueRequest.current)setLeagueError(e.message||tr("Could not load leagues. Please retry."));}}
+ async function loadBirds(){try{const r=await fetchWithTimeout('/api/birds');const d:any=await r.json();if(!r.ok||d.notice)throw Error(tr("Tracking is temporarily unavailable. Your picks and leagues are safe."));setBirds(d.birds);setLoaded(true);setTrackingError(false);setSyncInfo(d);setNow(Date.now());setSelected((old:any)=>d.birds.find((b:any)=>b.id===(old?.id||new URLSearchParams(location.search).get('bird')))||null);setTrail((old:any)=>old&&d.birds.some((b:any)=>b.id===old.id)?old:null);return d.birds;}catch{setTrackingError(true);return null;}}
+ async function loadLeagues(){const request=++leagueRequest.current;const current=authRef.current;if(!current?.ready||!current.signedIn){setLeagues([]);setUserId('');setLeagueError('');return;}try{const r=await authFetch('/api/leagues');const d:any=await r.json();if(!r.ok)throw Error(d.error||tr("League access is temporarily unavailable. Please retry."));if(request!==leagueRequest.current||current.userId!==authRef.current?.userId)return;if(!d.signedIn)throw Error(tr("You are signed in, but the server could not verify your session. Sign out and sign in again, then retry."));setLeagues(d.leagues);setLeagueId(previous=>d.leagues.some((l:any)=>l.id===previous&&!['disbanded','abandoned'].includes(l.status))?previous:'');setUserId(d.userId||'');setLeagueError('');return true;}catch(e:any){if(request===leagueRequest.current)setLeagueError(e.message||tr("Could not load leagues. Please retry."));}}
 
  useEffect(()=>{const p=new URLSearchParams(location.search);if(p.get('invite')){setInvite(p.get('invite')!);setView('leagues');}if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
  const [checkedDrafts,setCheckedDrafts]=useState<string[]>([]);
  const filteringDrafts=(view==='birds'||view==='map')&&checkedDrafts.length>0;
- useEffect(()=>visiblePoll(()=>Promise.all([refresh(),refreshLeagues()]),{interval:()=>syncPolicy().racing||view==='leagues'||filteringDrafts?60000:300000}),[view,filteringDrafts]);
- useEffect(()=>{if(auth?.ready)refreshLeagues();},[auth?.ready,auth?.signedIn,auth?.userId,auth?.displayName]);
+ const rosterRead=useMemo(()=>navigationRead(loadBirds,60000),[]);
+ const leagueRead=useMemo(()=>navigationRead(loadLeagues,20000),[]);
+ const refresh=rosterRead.refresh;
+ function refreshLeagues(){
+  // A GET started before a write or notification may already be obsolete.
+  leagueRead.invalidate();
+  return leagueRead.refresh();
+ }
+ useEffect(()=>{
+  leagueRequest.current++;
+  leagueRead.invalidate();
+  setLeagues([]);setUserId('');setLeagueError('');
+ },[auth?.ready,auth?.signedIn,auth?.userId]);
+ useEffect(()=>{leagueRead.invalidate();},[auth?.displayName]);
+ const pollInterval=()=>syncPolicy().racing||view==='leagues'||filteringDrafts?60000:300000;
+ useEffect(()=>rosterRead.watch(pollInterval),[view,filteringDrafts]);
+ useEffect(()=>{
+  if(auth?.ready&&signedIn)return leagueRead.watch(pollInterval);
+ },[view,filteringDrafts,auth?.ready,signedIn,auth?.userId,auth?.displayName]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))closeProfile();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[leagueId]);
 
  useEffect(()=>{

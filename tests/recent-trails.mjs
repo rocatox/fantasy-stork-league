@@ -9,7 +9,9 @@ const baseline=process.argv.includes('--baseline');
 const root=path.resolve('dist/client');
 // Start each page near the middle of a refresh window so a wall-clock
 // boundary cannot invalidate the data during the cache reuse assertions.
-const now=Math.floor(Date.now()/600000)*600000+180000;
+// The worker uses real time to wait for page interaction deadlines. Never
+// move the page clock ahead of the worker or trail loading can stall.
+const now=Math.floor((Date.now()-181000)/600000)*600000+180000;
 const birds=Array.from({length:191},(_,i)=>({
   id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-8+i%18*.7,
   latitude:36+Math.floor(i/18)*.46,distanceToGermanyMiles:900,
@@ -97,6 +99,9 @@ async function measure(mobile){
       assert.equal(requests.length,191);
       revision+=1000;
       await nav('Scout storks');
+      // Navigation may reuse a fresh roster. Resume to discover the revision.
+      await page.waitForTimeout(1100);
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
       await page.locator('main[data-recent-trails-cached="0"]').waitFor();
       await page.waitForTimeout(1500);
       assert.equal(requests.length,191);
