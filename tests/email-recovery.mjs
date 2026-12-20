@@ -71,7 +71,10 @@ async function scenario(label,test){
     if(processed.has(key)&&now-processed.get(key)<15*minute)
       return Response.json({code:'duplicate_parameter',message:'Idempotency key already processed'},{status:400});
     if(fault==='timeout')throw new TypeError('Offline');
-    if(typeof fault==='number')return Response.json({code:fault===409?'concurrent_idempotent_requests':'fixture'},{status:fault});
+    if(fault?.conflict){
+      return Response.json({code:fault.conflict},{status:409,headers:fault.after?{'Retry-After':fault.after}:{}});
+    }
+    if(typeof fault==='number')return Response.json({code:'fixture'},{status:fault});
     if(fault?.after)return Response.json({code:'limited'},{status:429,headers:{'Retry-After':fault.after}});
     check(!processed.has(key),'duplicate after deduplication window');
     processed.set(key,now);
@@ -135,9 +138,40 @@ for(const kind of channels){
     enqueue(kind);faults.push(401);await tick(0);await through(3);
     assert.equal(status(kind),'provider-configuration-error');assert.equal(calls.length,1);
   });
-  await scenario(kind+' concurrent request conflict',async({enqueue,status,tick,through,faults})=>{
-    enqueue(kind);faults.push(409);await tick(0);await through(2);
-    assert.equal(status(kind),kind==='owner'?'provider-rejected':'accepted');
+  const conflict={conflict:'concurrent_idempotent_requests'};
+  await scenario(kind+' concurrent request conflict',async({enqueue,status,tick,through,faults,calls,processed,sample})=>{
+    enqueue(kind);faults.push(conflict);await tick(0);
+    assert.equal(status(kind),'pending');await through(2);
+    assert.equal(status(kind),'accepted');assert.equal(processed.size,1);
+    assert.deepEqual(calls.map(c=>c.t),[0,1]);assert.equal(calls[0].key,calls[1].key);
+    assert.equal((await sample())[kind==='owner'?'operational':kind].failed,0);
+  });
+  await scenario(kind+' competing request completes during backoff',async({enqueue,status,tick,through,faults,calls,processed})=>{
+    enqueue(kind);faults.push({...conflict,after:'180'});await tick(0);
+    // The other in-flight request succeeds before our next attempt.
+    processed.set(calls[0].key,now);
+    await through(2);assert.equal(status(kind),'pending');assert.equal(calls.length,1);
+    await through(16);assert.equal(status(kind),'accepted');
+    assert.deepEqual(calls.map(c=>c.t),[0,3]);assert.equal(calls[0].key,calls[1].key);
+    assert.equal(processed.size,1);
+  });
+  await scenario(kind+' conflict delay cannot extend retry window or pause other mail',async({enqueue,status,tick,through,faults,calls})=>{
+    enqueue(kind);faults.push({...conflict,after:'840'});await tick(0);
+    const other=kind==='owner'?'player':'owner';
+    enqueue(other,'other');await tick(1);assert.equal(status(other,'other'),'accepted');
+    await through(13);assert.equal(status(kind),'pending');
+    await through(16);assert.equal(status(kind),'uncertain-expired');
+    assert.deepEqual(calls.map(c=>c.kind),[kind,other]);
+  });
+  await scenario(kind+' unrelated conflict is terminal',async({enqueue,status,tick,through,faults,calls,processed})=>{
+    enqueue(kind);faults.push(409);await tick(0);await through(16);
+    assert.equal(status(kind),'provider-rejected');assert.equal(calls.length,1);assert.equal(processed.size,0);
+  });
+  await scenario(kind+' persistent conflict stops safely',async({enqueue,status,tick,through,faults,calls,processed})=>{
+    enqueue(kind);faults.push(...Array(7).fill(conflict));await tick(0);await through(20);
+    assert.deepEqual(calls.map(c=>c.t),[0,1,2,4,7,11]);
+    assert.equal(new Set(calls.map(c=>c.key)).size,1);assert.equal(processed.size,0);
+    assert.equal(status(kind),'uncertain-expired');
   });
 }
 

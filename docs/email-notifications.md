@@ -2,6 +2,8 @@
 
 ## Current operation
 
+Player notifications, bug reports and operational alerts retry HTTP 409 only for the provider code `concurrent_idempotent_requests`. They reuse the stored message and idempotency key. `Retry-After` can delay that message without pausing other mail. It never extends the 14-minute retry window. Other 409 responses remain terminal rejections.
+
 Brevo is the only sender. Email is opt-in independently for the six existing notification categories; in-app preferences remain separate. Own bird updates use either own-race or league-race email preference, once per event; final results use My race updates only. Opt-ins are prospective, including delayed source events.
 
 Account updates atomically capture opted-in events in D1, including while the app is closed. A separate email-only Cloudflare timer runs every minute and makes up to six separate email job invocations when work is due. The existing fifteen-minute sync/in-app maintenance timer is unchanged. Idle ticks use a local D1 due-work check and make no self-fetch, Clerk, or Brevo requests. Each player email contains one event with no digest holding period. The sender rechecks the verified Clerk primary address, current preferences, league membership and whether actionable prompts are still relevant. Brevo receives the recipient and update text, never raw GPS.

@@ -1,6 +1,6 @@
 import {sendEmail,retryWindow} from './email-provider';
 import {emailBudgetAvailable,emailBudgetCharges} from './email-budget';
-import {nextEmailRetry,recordEmailCooldown} from './email-retry.mjs';
+import {nextEmailRetry,recordEmailCooldown,shouldRetryEmail} from './email-retry.mjs';
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function operationalMessage(config:any,notices:any[],now:number){
  const singleSync=notices.length===1&&notices[0].id==='sync';
@@ -27,6 +27,6 @@ export async function deliverOperationalEmail(db:any,config:any,now:number){
  const {data,error,headers}=await sendEmail(config,'brevo',message,'stork-operations/'+row.id);
  if(data?.id&&!error){await db.prepare('UPDATE operational_email SET provider_id=? WHERE id=?').bind(data.id,row.id).run();return finish('accepted');}
  const status=error?.statusCode;
- if(!status||status===429||status>=500){const retryAt=nextEmailRetry(now,row.attempts+1,headers?.['retry-after']);await db.prepare('UPDATE operational_email SET retry_at=? WHERE id=?').bind(retryAt,row.id).run();if(status===429)await recordEmailCooldown(db,retryAt);return {status:'retry-needed'};}
+ if(shouldRetryEmail(error)){const retryAt=nextEmailRetry(now,row.attempts+1,headers?.['retry-after']);await db.prepare('UPDATE operational_email SET retry_at=? WHERE id=?').bind(retryAt,row.id).run();if(status===429)await recordEmailCooldown(db,retryAt);return {status:'retry-needed'};}
  return finish(status===401||status===403?'provider-configuration-error':'provider-rejected');
 }
