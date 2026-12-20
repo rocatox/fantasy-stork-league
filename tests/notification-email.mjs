@@ -183,7 +183,7 @@ try{
  // Provider cooldown applies to fresh messages as well as the failed message.
  seed();event();event();brevoMode='rate-limit';await pumpEmails(globalThis.emailEnv);const rateKey=calls[0];now+=60000;assert.equal((await pumpEmails(globalThis.emailEnv)).status,'cooldown');assert.equal((await deliverReadyEmail(now)).status,'cooldown');assert.equal(calls.length,1);
  now+=60000;brevoMode='ok';await pumpEmails(globalThis.emailEnv);assert.equal(calls.length,3);assert.deepEqual(calls[1],rateKey);assert.equal(new Set(calls.map(c=>c.key)).size,2);
- // Overlapping pumps keep the global sender lease and shared free cap.
- seed();event();event();sql.prepare('INSERT INTO notification_email_budget VALUES(?,269)').run('day:'+new Date(now).toISOString().slice(0,10));await Promise.all([pumpEmails(globalThis.emailEnv),pumpEmails(globalThis.emailEnv)]);assert.equal(calls.length,1);assert.equal(sql.prepare('SELECT attempts FROM notification_email_budget WHERE period=?').get('day:'+new Date(now).toISOString().slice(0,10)).attempts,270);assert.equal((await pumpEmails(globalThis.emailEnv)).status,'free-limit');
+ // Overlapping pumps share the last standard attempt and leave six for operations.
+ seed();event();event();sql.prepare('INSERT INTO notification_email_budget VALUES(?,263)').run('day:'+new Date(now).toISOString().slice(0,10));await Promise.all([pumpEmails(globalThis.emailEnv),pumpEmails(globalThis.emailEnv)]);assert.equal(calls.length,1);assert.equal(sql.prepare('SELECT attempts FROM notification_email_budget WHERE period=?').get('day:'+new Date(now).toISOString().slice(0,10)).attempts,264);assert.equal((await pumpEmails(globalThis.emailEnv)).status,'free-limit');
  console.log('PASS minute email pump: 100 messages/17 ticks, idle no-fetch, safe same-key timeout recovery, queued opt-out, provider cooldown, concurrent pumps and hard shared budget.');
 }finally{Date.now=actualNow;globalThis.fetch=providerFetch;}

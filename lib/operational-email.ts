@@ -20,7 +20,7 @@ export async function deliverOperationalEmail(db:any,config:any,now:number){
  if(now-row.created_at>2*86400000)return finish('expired');
  if(row.first_attempt_at&&now-row.first_attempt_at>=retryWindow())return finish('uncertain-expired');
  if(row.attempts>=6)return finish('retry-exhausted');
- if(!await emailBudgetAvailable(db,now))return {status:'free-limit'};
+ if(!await emailBudgetAvailable(db,now,{operational:true}))return {status:'free-limit'};
  const message=row.message?JSON.parse(row.message):operationalMessage(config,JSON.parse(row.payload),row.created_at);
  if(message.to[0]!==config.BUG_REPORT_EMAIL)return finish('recipient-changed');
  await db.batch([...emailBudgetCharges(db,now),db.prepare('UPDATE operational_email SET message=?,first_attempt_at=COALESCE(first_attempt_at,?),attempts=attempts+1,retry_at=? WHERE id=?').bind(JSON.stringify(message),now,nextEmailRetry(now,row.attempts+1),row.id)]);

@@ -63,7 +63,7 @@ export async function deliverEmail(now=Date.now()){
    await db.batch([db.prepare('INSERT INTO notification_email_batches(id,user_id,payload,created_at) VALUES(?,?,?,?)').bind(id,userId,payload,now),db.prepare('UPDATE notification_email_queue SET batch_id=? WHERE user_id=? AND event_id IN (SELECT value FROM json_each(?)) AND batch_id IS NULL').bind(id,userId,JSON.stringify(rows.map(r=>r.event_id)))]);batch={id,user_id:userId,payload,created_at:now,attempts:0,first_attempt_at:null};
   }
   const provider=JSON.parse(batch.payload).provider;
-  if(!await emailBudgetAvailable(db,now,provider))return await finish('free-limit');
+  if(!await emailBudgetAvailable(db,now,{provider}))return await finish('free-limit');
   if(batch.attempts>=6)return await closeBatch('retry-exhausted');
   // Charge attempts before the external request, including ambiguous failures; never overspend.
   await db.batch([...emailBudgetCharges(db,now),db.prepare('UPDATE notification_email_batches SET first_attempt_at=COALESCE(first_attempt_at,?),attempts=attempts+1,retry_at=? WHERE id=?').bind(now,nextEmailRetry(now,batch.attempts+1),batch.id)]);
@@ -96,7 +96,7 @@ export async function pumpEmails(config:any){
  if(state?.cooldown&&Number(JSON.parse(state.cooldown).until)>now)return await finish('cooldown');
  const operationalDue=config.OPERATIONS_ENABLED==='true'&&await db.prepare("SELECT 1 FROM operational_email WHERE status='pending' AND retry_at<=? LIMIT 1").bind(now).first();
  if(!state?.due&&!operationalDue)return await finish('idle');
- if(!await emailBudgetAvailable(db,now))return await finish('free-limit');
+ if(!await emailBudgetAvailable(db,now,{operational:!!operationalDue}))return await finish('free-limit');
  for(let i=0;i<6;i++){
   jobs++;
   const r=await fetch(config.APP_ORIGIN+'/api/notification-jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${config.SYNC_SECRET}`},body:JSON.stringify({action:'email'}),redirect:'manual',signal:AbortSignal.timeout(35000)});
