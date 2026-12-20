@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef} from 'react';
-import countries from '../data/map.json';
+import countries from './display-map';
 import {mercator} from '../lib/map-geometry.mjs';
 // Retained canvas paths avoid SVG polygon layout and non-scaling-stroke work
 // on every camera frame. This is display geometry only, never race boundaries.
