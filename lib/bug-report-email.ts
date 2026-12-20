@@ -20,7 +20,7 @@ export async function deliverBugReportEmail(db:any,config:any,now:number){
  if(provider!=='brevo')return finish('retired-provider',true);
  if(row.first_attempt_at&&now-row.first_attempt_at>=retryWindow(provider))return finish('uncertain-expired',true);
  if(row.attempts>=6)return finish('retry-exhausted',true);
- if(!await emailBudgetAvailable(db,now,provider))return finish('free-limit');
+ if(!await emailBudgetAvailable(db,now,{provider}))return finish('free-limit');
  const message=row.message?JSON.parse(row.message):{...bugReportMessage(row,config.BUG_REPORT_EMAIL,config.EMAIL_FROM),_provider:provider};
  if(message.to[0]!==config.BUG_REPORT_EMAIL)return finish('recipient-changed',true);
  await db.batch([...emailBudgetCharges(db,now),db.prepare('UPDATE bug_report_email SET message=?,first_attempt_at=COALESCE(first_attempt_at,?),attempts=attempts+1,retry_at=? WHERE report_id=?').bind(JSON.stringify(message),now,nextEmailRetry(now,row.attempts+1),row.report_id)]);
