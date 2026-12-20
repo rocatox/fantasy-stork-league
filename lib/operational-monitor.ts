@@ -1,3 +1,4 @@
+import {inventoryCheck,inventoryEnabled} from './backup-inventory.mjs';
 import {completedRuns,observeRuns,failureCause,syncCheck,syncNotices} from './sync-incidents.mjs';
 import {maintenanceCurrent} from './maintenance-window.mjs';
 import {pendingStatistics} from './statistics-queue.mjs';
@@ -71,6 +72,11 @@ export async function runOperations(config:any,{now=Date.now(),fetcher=fetch,col
  if(!lock.meta.changes)return {status:'locked-or-current'};
  try{
   const sample=await collect(config,now,fetcher),checks=operationalChecks(sample),notices:any[]=[],updates:any[]=[];
+  if(inventoryEnabled(config)){
+   try{sample.inventory=await inventoryCheck(db,now,sample.backup);}
+   catch{sample.inventory={id:'backup-inventory',level:'unknown',message:'Backup inventory records unavailable.'};}
+   if(config.BACKUP_INVENTORY_MODE==='alert'&&sample.inventory.level!=='pending')checks.push(sample.inventory);
+  }
   const syncAlerts:any[]=[];
   let stillAlerted=false;
   for(const check of checks){

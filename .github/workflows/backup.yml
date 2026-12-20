@@ -54,12 +54,22 @@ jobs:
           console.log('capture='+capture);
           NODE
       - name: Capture, restore-check, encrypt and upload privately
+        id: capture
         if: ${{ inputs.authorization_only != true && steps.freshness.outputs.capture != 'false' }}
         run: node scripts/drive-backup.mjs
         env:
+          FSL_RECORD_RECEIPT: ${{ vars.BACKUP_INVENTORY_ENABLED }}
           BACKUP_CF_TOKEN: ${{ secrets.BACKUP_CF_TOKEN }}
           DRIVE_BACKUP_CONFIG: ${{ secrets.DRIVE_BACKUP_CONFIG }}
           BACKUP_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+      - name: Record verified upload independently
+        if: always() && github.ref == 'refs/heads/main' && vars.BACKUP_INVENTORY_ENABLED == 'true' && steps.capture.outputs.receipt != ''
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node scripts/run-drive-inventory.mjs receipt
+        env:
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          BACKUP_RECEIPT: ${{ steps.capture.outputs.receipt }}
       - name: Failure summary
         if: failure()
         run: echo 'Backup failed. No verified recovery point was claimed. Review the failed stage; private diagnostics are deliberately not uploaded.' >> "$GITHUB_STEP_SUMMARY"
