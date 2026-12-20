@@ -1,7 +1,7 @@
 import {deletionMaintenance} from './account-deletion-state';
 import {deliverOperationalEmail} from './operational-email';
 import {EMAIL_URGENT_SQL} from './email-priority.mjs';
-import {nextEmailRetry,recordEmailCooldown} from './email-retry.mjs';
+import {nextEmailRetry,recordEmailCooldown,shouldRetryEmail} from './email-retry.mjs';
 import {deliverBugReportEmail} from './bug-report-email';
 import {emailBudgetAvailable,emailBudgetCharges} from './email-budget';
 export {EMAIL_DAILY_CAP,EMAIL_MONTHLY_CAP} from './email-budget';
@@ -70,7 +70,7 @@ export async function deliverEmail(now=Date.now()){
   const {data,error,headers}=await sendEmail(config,provider,JSON.parse(batch.payload).message,'stork-email/'+batch.id);
   if(!error&&data?.id){await db.prepare('UPDATE notification_email_batches SET provider_id=? WHERE id=?').bind(data.id,batch.id).run();return await closeBatch('accepted');}
   const status=error?.statusCode;
-  if(!status||status===429||status>=500||(status===409&&error?.name==='concurrent_idempotent_requests')){
+  if(shouldRetryEmail(error)){
    const retryAt=nextEmailRetry(now,batch.attempts+1,headers?.['retry-after']);
    await db.prepare('UPDATE notification_email_batches SET retry_at=? WHERE id=?').bind(retryAt,batch.id).run();
    if(status===429)await recordEmailCooldown(db,retryAt);
