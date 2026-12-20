@@ -30,6 +30,7 @@
     "HISTORY_SHARD_COUNT": "2",
     "OPERATIONS_ENABLED": "true",
     "BACKUP_FALLBACK_ENABLED": "true",
+    "BACKUP_INVENTORY_MODE": "observe",
     "ACCOUNT_DELETION_ENABLED": "true"
   },
   "triggers": {
