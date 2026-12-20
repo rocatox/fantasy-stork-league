@@ -23,9 +23,27 @@ export async function collectOperations(config:any,now:number,fetcher=fetch){
  for(let n=2;n<=Number(config.HISTORY_SHARD_COUNT||1);n++)stores.push(['history'+n,config['HISTORY_ARCHIVE_'+n]]);
  for(const [key,store] of stores){try{const result=await store.prepare('SELECT 1').run();sample.databases[key]=Number(result.meta?.size_after)||null;}catch{sample.databases[key]=null;}}
  try{
-  const q=await db.prepare("SELECT count(*) pending,min(created_at) oldest FROM (SELECT created_at FROM notification_email_queue WHERE status='pending' UNION ALL SELECT r.created_at FROM bug_report_email e JOIN bug_reports r ON r.id=e.report_id WHERE e.status='pending')").first();
-  const f=await db.prepare("SELECT count(*) failed FROM (SELECT id FROM notification_email_batches WHERE created_at>=? AND status IN ('uncertain-expired','retry-exhausted','provider-configuration-error','provider-rejected','expired') UNION ALL SELECT e.report_id FROM bug_report_email e JOIN bug_reports r ON r.id=e.report_id WHERE r.created_at>=? AND e.status IN ('uncertain-expired','retry-exhausted','provider-configuration-error','provider-rejected'))").bind(now-24*HOUR,now-24*HOUR).first();
-  sample.email={pending:Number(q.pending),oldest:q.oldest,failed:Number(f.failed)};
+  const q=await db.prepare(`SELECT count(*) pending,min(created_at) oldest,
+    count(CASE WHEN player=1 AND created_at<? THEN 1 END) pastExpiry
+    FROM (SELECT created_at,1 player FROM notification_email_queue WHERE status='pending'
+    UNION ALL SELECT r.created_at,0 FROM bug_report_email e JOIN bug_reports r ON r.id=e.report_id WHERE e.status='pending')`).bind(now-48*HOUR).first();
+  const owners=await db.prepare("SELECT count(*) pending,min(created_at) oldest FROM operational_email WHERE status='pending'").first();
+  const failures=await db.prepare(`SELECT channel,reason,count(*) n,max(failed_at) latest
+    FROM email_failures WHERE failed_at>? GROUP BY channel,reason`).bind(now-24*HOUR).all();
+  const summary=(channel:string)=>{
+   const reasons:Record<string,number>={};
+   let failed=0,lastFailureAt=0;
+   for(const row of failures.results)if(row.channel===channel){
+    reasons[row.reason]=Number(row.n);
+    failed+=Number(row.n);
+    lastFailureAt=Math.max(lastFailureAt,row.latest);
+   }
+   return {failed,expired:reasons.expired||0,uncertain:reasons['uncertain-expired']||0,lastFailureAt:lastFailureAt||null,reasons};
+  };
+  const player=summary('player'),bug=summary('bug');
+  sample.email={pending:Number(q.pending),oldest:q.oldest,pastExpiry:Number(q.pastExpiry),failed:player.failed+bug.failed,
+   expired:player.expired+bug.expired,uncertain:player.uncertain+bug.uncertain,player,bug,
+   operational:{pending:Number(owners.pending),oldest:owners.oldest,...summary('operational')}};
  }catch{sample.email={error:true};}
  if(config.ACCOUNT_DELETION_ENABLED==='true'){
   try{sample.deletions=await db.prepare("SELECT count(*) pending,min(requested_at) oldest,(SELECT json_extract(payload,'$.status') FROM sync_state WHERE id='account-deletion-discovery') discoveryStatus FROM account_deletions WHERE status!='complete'").first();}catch{sample.deletions={error:true};}
@@ -71,6 +89,7 @@ export async function runOperations(config:any,{now=Date.now(),fetcher=fetch,col
  const lock=await db.prepare("INSERT INTO sync_state(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=json_set(sync_state.payload,'$.lease',?,'$.leaseUntil',?) WHERE COALESCE(json_extract(sync_state.payload,'$.leaseUntil'),0)<? AND COALESCE(json_extract(sync_state.payload,'$.checkedAt'),0)<?").bind(id,JSON.stringify({lease,leaseUntil:now+120000}),lease,now+120000,now,now-10*60000).run();
  if(!lock.meta.changes)return {status:'locked-or-current'};
  try{
+  await db.prepare("UPDATE operational_email SET status='expired',message=NULL WHERE status='pending' AND created_at<?").bind(now-2*24*HOUR).run();
   const sample=await collect(config,now,fetcher),checks=operationalChecks(sample),notices:any[]=[],updates:any[]=[];
   if(inventoryEnabled(config)){
    try{sample.inventory=await inventoryCheck(db,now,sample.backup);}
@@ -80,6 +99,8 @@ export async function runOperations(config:any,{now=Date.now(),fetcher=fetch,col
   const syncAlerts:any[]=[];
   let stillAlerted=false;
   for(const check of checks){
+   // Keep this check in the private snapshot. Never email about the alert sender itself.
+   if(check.id==='operational-email')continue;
    const previous=await db.prepare('SELECT payload FROM operational_alert_state WHERE id=?').bind(check.id).first();
    const {state,notice}=alertTransition(previous?JSON.parse(previous.payload):null,check,now);
    if(syncCheck(check.id)){
@@ -97,7 +118,7 @@ export async function runOperations(config:any,{now=Date.now(),fetcher=fetch,col
   updates.push(db.prepare("UPDATE sync_state SET payload=? WHERE id=? AND json_extract(payload,'$.lease')=?").bind(JSON.stringify({checkedAt:now,status:'checked',checks,sample,leaseUntil:0}),id,lease));
   await db.batch(updates);
   // Keep bounded diagnostic history; unattempted stale mail must not arrive days later.
-  await db.prepare("UPDATE operational_email SET status='expired',message=NULL WHERE status='pending' AND created_at<?").bind(now-2*24*HOUR).run();
+  if(!sample.email.error)await db.prepare('DELETE FROM email_failures WHERE failed_at<=?').bind(now-24*HOUR).run();
   await db.prepare('DELETE FROM operational_email WHERE created_at<?').bind(now-30*24*HOUR).run();
   return {status:'checked',alerts:notices.length,checks};
  }finally{await db.prepare("UPDATE sync_state SET payload=json_set(payload,'$.leaseUntil',0) WHERE id=? AND json_extract(payload,'$.lease')=?").bind(id,lease).run();}

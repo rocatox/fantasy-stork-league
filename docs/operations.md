@@ -70,6 +70,8 @@ The operational monitor warns after 90 minutes without a successful statistics p
 
 ## Read-only health checks
 
+For expired messages and failed operational alerts, see the [private email monitoring guide](email-delivery-monitoring.md).
+
 1. `/api/health`: inspect `ok`, configuration booleans, `timer.lastCheckedAt`, `timer.status`, `timer.lastAcceptedAt`, notification processor status/queue depth and email processor state. These show different stages; none alone proves all imports succeeded.
 2. `/api/birds`: inspect each of the eight source states and `overdueStudies`. Observation age is independent of the last successful download. A source can sync successfully without a new bird observation.
 3. GitHub `sync.yml`: inspect the actual run title, status and step logs. A Cloudflare run is titled `Sync approved studies (Cloudflare timer)` and has event `workflow_dispatch`; GitHub fallback uses `schedule`. Do not label a manual run as automatic.

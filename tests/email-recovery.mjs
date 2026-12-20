@@ -6,7 +6,8 @@ import {minute,day,start,now,setTime,config,database,deliverEmail,pumpEmails,cap
 
 const {outputFiles}=await build({entryPoints:['lib/operational-monitor.ts'],bundle:true,
   write:false,platform:'node',format:'esm'});
-const {collectOperations}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const {collectOperations,runOperations}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+import {STUDY_IDS} from '../lib/operational-policy.mjs';
 Object.assign(config,{OPERATIONS_ENABLED:'true',BUG_REPORT_EMAIL:'owner@example.test'});
 const noon=start+720*minute;
 const channels=['player','owner','bug'];
@@ -122,7 +123,11 @@ for(const kind of channels){
     enqueue(kind);outageFor(360);await tick(0);await through(15);
     assert.deepEqual(calls.map(c=>c.t),[0,1,2,4,7,11]);
     assert.equal(status(kind),'uncertain-expired');
-    assert.equal((await sample()).failed,kind==='owner'?0:1);
+    const email=await sample(),channel=email[kind==='owner'?'operational':kind];
+    assert.equal(email.failed,kind==='owner'?0:1);
+    assert.equal(channel.failed,1);assert.equal(channel.uncertain,1);
+    assert.equal(channel.lastFailureAt,now);
+    assert.deepEqual(channel.reasons,{'uncertain-expired':1});
     await through(360);enqueue(kind,'fresh');await tick(361);
     assert.equal(status(kind,'fresh'),'accepted');assert.equal(status(kind),'uncertain-expired');
   });
@@ -144,7 +149,9 @@ await scenario('owner gets last available attempt',async({budget,enqueue,tick,st
 await scenario('owner arrives after exhaustion',async({budget,enqueue,tick,status,sample,calls})=>{
   budget(cap-1);enqueue('owner','first');await tick(0);enqueue('owner');
   assert.equal(await tick(1),'free-limit');await tick(719);
-  assert.equal(status('owner'),'pending');assert.equal((await sample()).pending,0);
+  const email=await sample();
+  assert.equal(status('owner'),'pending');assert.equal(email.pending,0);
+  assert.equal(email.operational.pending,1);assert.equal(email.operational.oldest,noon);
   await tick(720);assert.equal(status('owner'),'accepted');assert.equal(calls[1].t,720);
 });
 await scenario('last attempt fails before reset',async({budget,enqueue,tick,status,faults,calls})=>{
@@ -167,7 +174,13 @@ await scenario('expiry before batching',async({enqueue,tick,status,sample,calls,
   assert.equal(status('player'),'expired');assert.equal(status('owner'),'expired');
   assert.equal(status('bug'),'accepted');assert.deepEqual(calls.map(c=>c.kind),['bug']);
   assert.equal(stmt('SELECT count(*) n FROM notification_email_batches').get().n,0);
-  assert.equal((await sample()).failed,0);
+  const email=await sample();
+  assert.equal(email.failed,1);assert.equal(email.player.expired,1);
+  assert.equal(email.operational.expired,1);assert.equal(email.bug.failed,0);
+  assert.equal(email.player.lastFailureAt,now);
+  await tick(3*day);assert.equal((await sample()).failed,1);
+  await tick(3*day+1);assert.equal((await sample()).failed,0);
+  assert.equal((await sample()).operational.failed,0);
 });
 await scenario('exactly 48 hours',async({enqueue,tick,status})=>{
   for(const kind of channels)enqueue(kind);
@@ -237,5 +250,53 @@ await scenario('three race waves during sustained outage',async({enqueue,tick,st
   await through(359);assert.equal(calls.length,18);
   enqueue('player','new');await tick(360);
   assert.equal(status('player','new'),'accepted');assert.equal(processed.size,1);
+});
+await scenario('late failures use terminal time across channels',async({enqueue,tick,faults,sample,stmt})=>{
+  for(const kind of channels)enqueue(kind);
+  faults.push(401,403,400);
+  for(const t of [1500,1501,1502])await tick(t);
+  const email=await sample();
+  assert.equal(email.failed,2);assert.equal(email.operational.failed,1);
+  assert.deepEqual(email.operational.reasons,{'provider-configuration-error':1});
+  assert.deepEqual(email.player.reasons,{'provider-configuration-error':1});
+  assert.deepEqual(email.bug.reasons,{'provider-rejected':1});
+  stmt('UPDATE operational_email SET status=status').run();
+  assert.equal(stmt('SELECT count(*) n FROM email_failures').get().n,3);
+  assert.deepEqual(stmt('PRAGMA table_info(email_failures)').all().map(r=>r.name),['failed_at','channel','reason']);
+});
+async function monitor(sample){
+  return runOperations(config,{now,fetcher:async()=>Response.json({workflow_runs:[]}),
+    collect:async()=>({now,email:await sample(),backup:{completedAt:new Date(now-minute).toISOString()},
+      sources:{values:STUDY_IDS.map(studyId=>({studyId,lastSuccessAt:new Date(now-minute).toISOString()}))},
+      databases:{main:1000000}})});
+}
+await scenario('operational expiry is visible without recursive alerts',async({enqueue,sample,stmt,status})=>{
+  enqueue('owner');
+  for(const [t,level] of [[60,'warning'],[75,'warning'],[2881,'critical'],[2896,'critical'],[4321,'ok'],[4336,'ok']]){
+    setTime(noon+t*minute);
+    const result=await monitor(sample);
+    assert.equal(result.checks.find(c=>c.id==='operational-email').level,level);
+    assert.equal(result.alerts,0);
+    if(level==='critical'){
+      const snapshot=JSON.parse(stmt("SELECT payload FROM sync_state WHERE id='operational-monitor'").get().payload);
+      assert.equal(snapshot.sample.email.operational.expired,1);
+      assert.equal(snapshot.sample.email.operational.pending,0);
+    }
+  }
+  assert.equal(status('owner'),'expired');
+  assert.equal(stmt('SELECT count(*) n FROM operational_email').get().n,1);
+  assert.equal(stmt('SELECT count(*) n FROM email_failures').get().n,0);
+});
+await scenario('overdue player mail during quota hold',async({enqueue,budget,tick,sample})=>{
+  budget(cap,rolling/cap-1);enqueue('player');
+  for(const t of [0,day,2*day+1])assert.equal(await tick(t),'free-limit');
+  const pending=await sample();assert.equal(pending.pastExpiry,1);assert.equal(pending.failed,0);
+  await tick(2*day+720);
+  assert.equal((await sample()).pastExpiry,0);
+  assert.equal((await monitor(sample)).alerts,0);
+  setTime(now+15*minute);
+  const result=await monitor(sample);
+  assert.equal(result.alerts,1);
+  assert.match(result.checks.find(c=>c.id==='email').message,/1 expired/);
 });
 console.log(passed,'delivery recovery scenarios passed');
