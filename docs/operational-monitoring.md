@@ -54,10 +54,11 @@ To pause all automatic work without skipped workflow requests, disable both
 backup flags. The fallback still depends on GitHub Actions, Drive and the
 existing credentials. Persistent failures require operator investigation.
 
-### Drive inventory (G3.4, off by default)
+### Drive inventory (G3.4.4, observation only)
 
-The separate backup-inventory.yml workflow currently supports manual runs
-on main only. It shares the backup concurrency group to avoid an upload or
+The separate backup-inventory.yml workflow runs daily at 20:23 UTC and
+supports manual runs. Both require main and BACKUP_INVENTORY_ENABLED
+set to true. It shares the backup concurrency group to avoid an upload or
 prune during a scan. It has no D1 credentials, decryption key or backup
 contents. OAuth token exchange is followed only by Drive metadata GETs.
 The existing drive.file grant limits visibility to app-accessible files.
@@ -75,7 +76,7 @@ expected receipts and aggregate findings persist in the backup-inventory
 sync_state row. Concurrent or stale observations are rejected. No migration
 is needed. The operational monitor samples the result every 15 minutes.
 
-For a future authorized observation, set BACKUP_INVENTORY_MODE to observe
+For initial setup, deploy BACKUP_INVENTORY_MODE set to observe
 on the Worker first. Before enabling receipt reporting, seed the empty
 ledger once by authenticated POST with kind "seed" and receipts ordered
 oldest first. Each receipt has at (canonical UTC ISO capture timestamp
@@ -95,9 +96,12 @@ Reporting failure cannot reverse a verified upload. Review any report failure
 and compare against Actions before accepting inventory coverage. The observer
 checks for a missing latest receipt after a 30-minute settling period.
 Manually run the inventory workflow and inspect the private operations
-sample and findings. Observe mode queues no inventory emails. Scheduling
-and switching the Worker to alert mode are separate future activation steps.
-Unset the Worker mode and disable the repository variable to pause inventory.
+sample and findings. Observe mode queues no inventory emails. Verify at
+least three scheduled runs with complete scans, matching recovery points,
+no findings and successful receipt reporting before considering alerts.
+Alert mode requires separate approval. To pause inventory, disable the
+repository variable and deploy with the Worker mode unset. Reconcile
+receipts missed during a pause before resuming.
 
 In alert mode, confirmed checksum or size mismatches, missing latest copy,
 sharing, invalid folder and insufficient upload space are critical on the next
