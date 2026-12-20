@@ -43,13 +43,22 @@ try{
  const hook=path.join(dir,'mock.mjs');fs.writeFileSync(hook,preload);
  for(const scenario of ['success','retry','shared','quota','corrupt','auth-failed','auth-retry','refresh','refresh-failed','unknown-expiry']){
   const cwd=path.join(dir,scenario);fs.mkdirSync(cwd);
-  const r=spawnSync(process.execPath,['--import',pathToFileURL(hook).href,path.resolve('scripts/drive-backup.mjs')],{cwd,encoding:'utf8',env:{...process.env,SCENARIO:scenario,BACKUP_CF_TOKEN:'fake',BACKUP_PUBLIC_KEY:key,DRIVE_BACKUP_CONFIG:JSON.stringify({clientId:'fake',clientSecret:'fake',refreshToken:'fake',folderId:'folder'})}});
+  const r=spawnSync(process.execPath,['--import',pathToFileURL(hook).href,path.resolve('scripts/drive-backup.mjs')],{cwd,encoding:'utf8',env:{...process.env,GITHUB_RUN_ID:'1234',FSL_RECORD_RECEIPT:'true',GITHUB_OUTPUT:path.join(cwd,'step-output'),SCENARIO:scenario,BACKUP_CF_TOKEN:'fake',BACKUP_PUBLIC_KEY:key,DRIVE_BACKUP_CONFIG:JSON.stringify({clientId:'fake',clientSecret:'fake',refreshToken:'fake',folderId:'folder'})}});
   const o=JSON.parse(fs.readFileSync(path.join(cwd,'observed.json')));
   if(['success','retry','auth-retry','refresh','unknown-expiry'].includes(scenario)){assert.equal(r.status,0,r.stderr);assert.equal(o.verified,true);assert.equal(o.deletes,24);}else{assert.equal(r.status,1);assert.equal(o.verified,false);assert.equal(o.deletes,0);}
   if(scenario==='auth-failed'){assert.equal(o.captured,false);assert.equal(o.authCalls,1);}
   if(['refresh','refresh-failed','unknown-expiry','auth-retry'].includes(scenario))assert.equal(o.authCalls,2);
   if(scenario==='success')assert.equal(o.authCalls,1);
   if(scenario==='refresh-failed'){assert.equal(o.captured,true);assert.equal(o.uploadCalls,0);}
+  const output=path.join(cwd,'step-output');
+  assert.equal(fs.existsSync(output),o.verified);
+  if(o.verified){
+   const line=fs.readFileSync(output,'utf8').trim();
+   assert.ok(line.startsWith('receipt='));
+   const receipt=JSON.parse(line.slice(8));
+   assert.deepEqual(Object.keys(receipt).sort(),['at','bytes','hash','runId']);
+   assert.equal(receipt.runId,1234);assert.match(receipt.hash,/^[a-f0-9]{64}$/);
+  }
   if(scenario==='auth-failed'){assert.ok(r.stderr.includes('invalid_grant'));assert.equal(o.uploadCalls,0);assert.ok(!r.stderr.includes('private-refresh-token'));}
   assert.ok(!r.stdout.includes('fake'));console.log(scenario+': passed');
  }

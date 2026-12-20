@@ -157,4 +157,30 @@ assert.equal(calls.length,5);
  await monitor();
  assert.ok(!alert());
 }
+// Observation stays silent. A confirmed inventory incident enters the owner
+// outbox once and requires a clean audit before the monitor can recover.
+{
+ const {inventoryRequest}=await import('../lib/backup-inventory.mjs');
+ const env={...config,SYNC_SECRET:'local',BACKUP_INVENTORY_MODE:'observe'};
+ const send=async body=>{
+  const result=await inventoryRequest(new Request('https://test',{method:'POST',headers:{authorization:'Bearer local'},body:JSON.stringify(body)}),env,now);
+  assert.equal(result.status,200);
+ };
+ const record={at:new Date(now).toISOString(),bytes:123,hash:'b'.repeat(64),runId:12};
+ await send({kind:'receipt',receipt:record});
+ const scan={free:5000000000,invalidFolder:false,shared:false,files:[]};
+ await send({kind:'audit',generation:1,scan});
+ const poll=async()=>{
+  now+=15*60000;
+  await runOperations(env,{now,collect:async()=>healthy(),fetcher:async()=>Response.json({workflow_runs:[]})});
+ };
+ const notices=()=>sql.prepare('SELECT payload FROM operational_email ORDER BY created_at').all().flatMap(r=>JSON.parse(r.payload)).filter(x=>x.id==='backup-inventory').map(x=>x.level);
+ await poll();await poll();assert.deepEqual(notices(),[]);
+ env.BACKUP_INVENTORY_MODE='alert';
+ await poll();await poll();assert.deepEqual(notices(),['critical']);
+ scan.files.push({...record,verified:true,driveHash:record.hash});
+ await send({kind:'audit',generation:2,scan});
+ await poll();assert.deepEqual(notices(),['critical']);
+ await poll();assert.deepEqual(notices(),['critical','recovered']);
+}
 console.log('PASS isolated operations: thresholds, cadence, atomic deduplication, recovery, cooldown, sender retry/idempotency, shared free budget, skipped backups rejected, all stores sampled, failures isolated. No real network/email.');

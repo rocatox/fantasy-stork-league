@@ -54,7 +54,67 @@ To pause all automatic work without skipped workflow requests, disable both
 backup flags. The fallback still depends on GitHub Actions, Drive and the
 existing credentials. Persistent failures require operator investigation.
 
-Checks require two consecutive abnormal observations before notifying. Unchanged
+### Drive inventory (G3.4, off by default)
+
+The separate backup-inventory.yml workflow currently supports manual runs
+on main only. It shares the backup concurrency group to avoid an upload or
+prune during a scan. It has no D1 credentials, decryption key or backup
+contents. OAuth token exchange is followed only by Drive metadata GETs.
+The existing drive.file grant limits visibility to app-accessible files.
+The script checks the folder marker, trash status, paginated permissions
+and file listings, per-backup sharing, size, stored upload fingerprint and
+Drive SHA-256 when supplied. It checks account-wide free bytes. An incomplete
+listing is an access failure. No inventory check repairs or deletes files.
+
+The authenticated /api/backup-inventory endpoint uses SYNC_SECRET. Its GET
+returns a generation and expected count. POST accepts a receipt, a reviewed
+initial seed or an audit against the same generation. The runner sends
+timestamps, byte counts, checksum evidence and flags. Drive IDs, filenames,
+permission identities and credentials stay out of reports. Only bounded
+expected receipts and aggregate findings persist in the backup-inventory
+sync_state row. Concurrent or stale observations are rejected. No migration
+is needed. The operational monitor samples the result every 15 minutes.
+
+For a future authorized observation, set BACKUP_INVENTORY_MODE to observe
+on the Worker first. Before enabling receipt reporting, seed the empty
+ledger once by authenticated POST with kind "seed" and receipts ordered
+oldest first. Each receipt has at (canonical UTC ISO capture timestamp
+including milliseconds), bytes (encrypted length), runId (numeric Actions
+run ID) and optionally hash (lowercase SHA-256 for historical records).
+Use verified upload receipts covering the retained weeks, up to 120 entries.
+Exclude skips and authorization-only runs. Review dates and sizes against
+the independent backup history. Never seed from a potentially damaged listing.
+Historical receipts without hashes rely on the stored upload fingerprint
+and Drive checksum for content comparison. Replaying each capture uses
+the exact seven-date, four-week retention function shared with the uploader.
+
+Then set the repository variable BACKUP_INVENTORY_ENABLED to true. The
+backup job emits a receipt only after download verification and marking the
+file verified. A separate best-effort step sends it even if pruning failed.
+Reporting failure cannot reverse a verified upload. Review any report failure
+and compare against Actions before accepting inventory coverage. The observer
+checks for a missing latest receipt after a 30-minute settling period.
+Manually run the inventory workflow and inspect the private operations
+sample and findings. Observe mode queues no inventory emails. Scheduling
+and switching the Worker to alert mode are separate future activation steps.
+Unset the Worker mode and disable the repository variable to pause inventory.
+
+In alert mode, confirmed checksum or size mismatches, missing latest copy,
+sharing, invalid folder and insufficient upload space are critical on the next
+monitor poll. The reserve is the latest encrypted size plus 200 MB. Warn below
+2 GB free, on a size drop over 30%, missing older copies, extra or unverified
+copies, missing checksums or unreadable inventory. These discrepancies trigger
+a second independent scan after 30 seconds for confirmation. A missing receipt
+is checked against successful workflow metadata. A complete check overdue
+by 36 hours warns and 48 hours is critical, measured from the first monitor
+observation if no complete check exists. The existing 30-hour backup freshness
+alert remains separate. Delivery uses the owner outbox, daily reminders and
+two healthy monitor polls following a clean result. Metadata checks cannot
+replace an independent decryption and recovery drill.
+
+### General notification policy
+
+Other checks require two consecutive abnormal observations before notifying. Unchanged
 incidents remind at most once per 24 hours; changed severity produces a new
 notice after two samples. Two healthy observations produce a recovery notice.
 Unknown telemetry never counts as healthy. Overlapping runs are leased, with a

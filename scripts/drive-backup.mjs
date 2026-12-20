@@ -68,6 +68,14 @@ try{
  for await(const chunk of download.body){hash.update(chunk);bytes+=chunk.length;}
  if(bytes!==encrypted.bytes||hash.digest('hex')!==encrypted.sha256)throw Error('Uploaded ciphertext mismatch');
  await json(`${base}/${id}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:{verified:'true'}})});
+ // Publish only the verified ciphertext receipt to the separate reporting step.
+ // Reporting failures must not affect backup success or pruning.
+ if(process.env.FSL_RECORD_RECEIPT==='true'){
+  try{
+   const receipt={at:report.capturedAt,bytes:encrypted.bytes,hash:encrypted.sha256,runId:Number(process.env.GITHUB_RUN_ID)};
+   fs.appendFileSync(process.env.GITHUB_OUTPUT,'receipt='+JSON.stringify(receipt)+'\n');
+  }catch{console.error('::warning::Verified receipt output unavailable');}
+ }
  stage='bounded retention';
  let files=[],pageToken;
  do{const query=new URLSearchParams({q:`'${cfg.folderId}' in parents and trashed = false`,fields:'nextPageToken,files(id,name,appProperties)',pageSize:'1000',...(pageToken?{pageToken}:{})});const page=await json(base+'?'+query);files.push(...page.files);pageToken=page.nextPageToken;}while(pageToken);

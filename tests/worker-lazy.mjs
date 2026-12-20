@@ -29,6 +29,10 @@ assert.equal((await request('/api/config')).status,200);assert.equal((await requ
 assert.equal((await request('/api/notification-jobs','POST')).status,401);
 assert.equal((await request('/api/operations','POST')).status,401);
 assert.equal((await request('/api/operations','GET')).status,401);
+for(const method of ['GET','POST']){
+ assert.equal((await request('/api/backup-inventory',method)).status,401);
+ assert.equal((await request('/api/backup-inventory',method,{Authorization:'Bearer fixture'})).status,404);
+}
 assert.equal((await request('/api/account-deletion-jobs','POST')).status,401);
 assert.equal((await request('/api/account-deletion-jobs?discover=1','POST')).status,401);
 assert.equal((await request('/api/account','PUT')).status,405);
