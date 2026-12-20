@@ -2,24 +2,13 @@ import {completedRuns,observeRuns,failureCause,syncCheck,syncNotices} from './sy
 import {maintenanceCurrent} from './maintenance-window.mjs';
 import {pendingStatistics} from './statistics-queue.mjs';
 import {operationalChecks,alertTransition,HOUR} from './operational-policy.mjs';
+import {backupStatus,backupFallback} from './backup-fallback.mjs';
+export {backupStatus};
 const ROOT='https://api.github.com/repos/rocatox/fantasy-stork-league/actions';
 function github(config:any,fetcher:typeof fetch){
  const request=async(path:string)=>{const r=await fetcher(ROOT+path,{headers:{Authorization:`Bearer ${config.GITHUB_SYNC_TOKEN}`,Accept:'application/vnd.github+json','User-Agent':'FSL-Operations','X-GitHub-Api-Version':'2022-11-28'},redirect:'manual',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Workflow status unavailable');return r.json() as Promise<any>;};
  if(!config.GITHUB_SYNC_TOKEN)throw Error('Workflow status not configured');
  return request;
-}
-export async function backupStatus(config:any,fetcher=fetch){
- const request=github(config,fetcher);
- const data=await request('/workflows/backup.yml/runs?branch=main&status=success&per_page=5');
- if(!Array.isArray(data.workflow_runs))throw Error('Invalid backup status');
- for(const run of data.workflow_runs){
-  if(run.conclusion!=='success'||run.status!=='completed')continue;
-  const jobs=await request(`/runs/${run.id}/jobs?per_page=100`);
-  if(!Array.isArray(jobs.jobs))throw Error('Invalid backup jobs');
-  const capture=jobs.jobs.flatMap((j:any)=>j.conclusion==='success'?j.steps||[]:[]).find((s:any)=>s.name==='Capture, restore-check, encrypt and upload privately'&&s.conclusion==='success');
-  if(capture&&Number.isFinite(Date.parse(capture.completed_at)))return {completedAt:capture.completed_at,runId:run.id};
- }
- return {completedAt:null};
 }
 export async function collectOperations(config:any,now:number,fetcher=fetch){
  const db=config.DB,sample:any={now,databases:{}};
@@ -95,6 +84,7 @@ export async function runOperations(config:any,{now=Date.now(),fetcher=fetch,col
   }
   const row=await db.prepare("SELECT payload FROM operational_alert_state WHERE id='sync-incident'").first();
   const incident=await incidentSample(config,sample,row?JSON.parse(row.payload):null,syncAlerts.length>0,fetcher);
+  sample.backupFallback=await backupFallback(config,sample,fetcher);
   notices.push(...syncNotices(incident,sample,checks.filter(c=>syncCheck(c.id)),syncAlerts,stillAlerted));
   updates.push(db.prepare("INSERT INTO operational_alert_state(id,payload) VALUES('sync-incident',?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(JSON.stringify(incident)));
   if(notices.length)updates.push(db.prepare('INSERT INTO operational_email(id,created_at,payload) VALUES(?,?,?)').bind(crypto.randomUUID(),now,JSON.stringify(notices)));
