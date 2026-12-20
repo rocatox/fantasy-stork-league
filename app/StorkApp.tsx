@@ -2,7 +2,7 @@ import PhotoAttribution from './PhotoAttribution';
 import {localizedDate,t as tr,useLocale,currentLocale,storedMessage,countryName} from './locale';
 import {fetchWithTimeout} from '../lib/request-timeout.mjs';
 import {navigationRead} from '../lib/navigation-read.mjs';
-import HowToPlay from './HowToPlay';
+import {deferredView} from './DeferredView';
 import {NotificationsProvider,NotificationBell,useNotifications} from './Notifications';
 import Settings,{PreferencesProvider,usePreferences} from './Preferences';
 import FilterMenu,{SortFilter} from './FilterMenu';
@@ -12,12 +12,11 @@ import {birdName} from '../lib/bird-name.mjs';
 import {useEffect,useState,useRef,useMemo,useCallback} from 'react';
 import {mapPriority} from '../lib/map-priority.mjs';
 import {authenticatedFetch} from '../lib/authenticated-fetch.mjs';
-import seed from '../data/seed.json';
+import {asOf as initialAsOf,studies,attribution} from '../data/seed.json';
 import {loadFullTrail} from '../lib/trail-loader';
 import {ScoutListsProvider,ListFilter,useScoutLists,BirdListMarks} from './ScoutLists';
 import BirdProfile from './BirdProfile';
 import ScoutProfiles from './ScoutProfiles';
-import LeagueHub from './LeagueHub';
 import RecentMigrationMap,{useRecentTrails} from './RecentMigrationMap';
 import LeagueMap from './LeagueMap';
 import {birdStatus} from '../lib/bird-lifecycle.mjs';
@@ -25,6 +24,8 @@ import {easternParts,syncPolicy} from '../lib/sync-policy.mjs';
 import {eligible,cutoff} from '../lib/rules.mjs';
 import {explorerBirds,explorerColor,compareBirds,leagueMapBirds} from '../lib/map-birds.mjs';
 import Portrait from './Portrait';
+const HowToPlay=deferredView(()=>import('./HowToPlay'));
+const LeagueHub=deferredView(()=>import('./LeagueHub'));
 const colors=['#c29a34','#4278bf','#7956b8','#d94f54','#649d36','#ed7c31','#98704f','#e78eac'];
 const short=birdName;
 const fmt=(s:string)=>localizedDate(new Date(s),{dateStyle:'medium',timeStyle:'short'});
@@ -43,7 +44,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  async function authFetch(url:string,options:RequestInit={}){return authenticatedFetch(authRef.current?.getToken,url,options);}
  const actionPending=useRef(false);const [trackingError,setTrackingError]=useState(false);
  const signedIn=!!auth?.signedIn;const leagueRequest=useRef(0);const [leagueError,setLeagueError]=useState('');
- const [syncInfo,setSyncInfo]=useState<any>({syncActive:false,sources:[],asOf:seed.asOf}); const profileRef=useRef<HTMLElement>(null); const [trail,setTrail]=useState<any>(null); const [trailStatus,setTrailStatus]=useState(''),[trailRetry,setTrailRetry]=useState(0);
+ const [syncInfo,setSyncInfo]=useState<any>({syncActive:false,sources:[],asOf:initialAsOf}); const profileRef=useRef<HTMLElement>(null); const [trail,setTrail]=useState<any>(null); const [trailStatus,setTrailStatus]=useState(''),[trailRetry,setTrailRetry]=useState(0);
  const [birds,setBirds]=useState<any[]>([]),[view,setView]=useState(()=>{const p=new URLSearchParams(location.search),v=p.get('view');if(v&&['map','birds','leagues','rules','settings'].includes(v))return v;if(p.has('invite')||p.has('league'))return 'leagues';if(p.has('bird'))return 'map';try{const saved=sessionStorage.getItem('stork-view');return saved&&['map','birds','leagues','rules','settings'].includes(saved)?saved:'map';}catch{return 'map';}}),[selected,setSelected]=useState<any>(null),[query,setQuery]=useState(''),[only,setOnly]=useState(true),[leagues,setLeagues]=useState<any[]>([]),[leagueId,setLeagueId]=useState(()=>{const p=new URLSearchParams(location.search);return p.has('invite')?'':p.get('league')||'';}),[userId,setUserId]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState(''),[invite,setInvite]=useState(''),[now,setNow]=useState(Date.now()),[team,setTeam]=useState('all'),[sort,setSort]=useState('name'),[loaded,setLoaded]=useState(false);
  const recentTrails=useRecentTrails(birds,now,syncInfo.asOf,view==='map'&&!selected);
  const poolReturnTeam=useRef<{leagueId:string,team:string}|null>(null);
@@ -179,7 +180,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  {view==='leagues'&&<LeagueHub selectedBirdId={selected?.id} teamColors={colors} starred={starred} sort={sort} setSort={setSort} rankings={rankings?.values} rankingsLoading={rankingsLoading} rankingsError={rankingsError} onRetryRankings={()=>setRankingsRetry(v=>v+1)} scoutingStat={scoutingStat} auth={auth} signedIn={signedIn} busy={busy} name={name} setName={setName} invite={invite} setInvite={setInvite} leagues={leagues} leagueId={leagueId} userId={userId} leagueError={storedMessage(leagueError)} onRetry={refreshLeagues} onSelectLeague={(id:string)=>{closeProfile();setLeagueId(id);setTeam('all');}} action={action} birds={birds} now={now} onBird={choose} team={team} setTeam={(id:string)=>{closeProfile();setTeam(id);}} map={map}/>}
  {view==='leagues'&&profile}
  {view==='rules'&&<HowToPlay/>}
- <footer><details id="data-attribution"><summary>{tr("Data sources & attribution")}</summary><ul className="study-attributions">{seed.studies.map(s=><li key={s.studyId}><a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.attribution}</a> · {s.licenseUrl?<a href={s.licenseUrl}>{s.license}</a>:<span>{s.license}</span>}{'citationUrl' in s&&s.citationUrl&&<> · <a href={s.citationUrl} target="_blank" rel="noreferrer">{tr("Dataset DOI")}</a></>}{'acknowledgements' in s&&s.acknowledgements&&<p className="study-acknowledgements">{s.acknowledgements}</p>}</li>)}</ul><p>{tr("Race and distance boundary: ©")} <a href="https://www.bkg.bund.de">BKG</a> (2026), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg25.pdf">{tr("Data sources")}</a>{tr(". VG25 features selected and combined without simplification; offshore and technical lake partitions excluded.")}</p><PhotoAttribution/><p>{seed.attribution.changes} {tr("Distances and trails are derived; historical records are retained separately from recent-location snapshots. Sampled trails and available-track distances are not lifetime measurements.")}</p></details><details id="tracking-status" className="tracking-details"><summary>{tr("Tracking & data status")}</summary><p>{syncInfo.sources?.length||0}/{seed.studies.length} {tr("sources connected.")} {syncInfo.sources?.length?tr("Oldest source check: ")+fmt(syncInfo.asOf):tr("Waiting for tracking data.")} {tr("Updates every")} {syncInfo.policy?.intervalHours||6} {tr("hours; new birds checked daily.")}</p></details><a className="privacy-link" href="/?view=settings&section=privacy">{tr("Privacy & account data")}</a></footer></main>
+ <footer><details id="data-attribution"><summary>{tr("Data sources & attribution")}</summary><ul className="study-attributions">{studies.map(s=><li key={s.studyId}><a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.attribution}</a> · {s.licenseUrl?<a href={s.licenseUrl}>{s.license}</a>:<span>{s.license}</span>}{'citationUrl' in s&&s.citationUrl&&<> · <a href={s.citationUrl} target="_blank" rel="noreferrer">{tr("Dataset DOI")}</a></>}{'acknowledgements' in s&&s.acknowledgements&&<p className="study-acknowledgements">{s.acknowledgements}</p>}</li>)}</ul><p>{tr("Race and distance boundary: ©")} <a href="https://www.bkg.bund.de">BKG</a> (2026), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg25.pdf">{tr("Data sources")}</a>{tr(". VG25 features selected and combined without simplification; offshore and technical lake partitions excluded.")}</p><PhotoAttribution/><p>{attribution.changes} {tr("Distances and trails are derived; historical records are retained separately from recent-location snapshots. Sampled trails and available-track distances are not lifetime measurements.")}</p></details><details id="tracking-status" className="tracking-details"><summary>{tr("Tracking & data status")}</summary><p>{syncInfo.sources?.length||0}/{studies.length} {tr("sources connected.")} {syncInfo.sources?.length?tr("Oldest source check: ")+fmt(syncInfo.asOf):tr("Waiting for tracking data.")} {tr("Updates every")} {syncInfo.policy?.intervalHours||6} {tr("hours; new birds checked daily.")}</p></details><a className="privacy-link" href="/?view=settings&section=privacy">{tr("Privacy & account data")}</a></footer></main>
 
  </>;
 }

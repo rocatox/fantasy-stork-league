@@ -1,7 +1,7 @@
 import {t as tr,useLocale} from './locale';
 import {prepareTrail} from '../lib/prepared-trail.mjs';
 import {useEffect,useMemo,useState} from 'react';
-import MigrationMap from './MigrationMap';
+import {DeferredMap as MigrationMap} from './DeferredView';
 import {loadWindowTrail,loadSelectedWindowTrail} from '../lib/trail-loader';
 import {leagueWindow,windowPoints} from '../lib/league-trails.mjs';
 export default function LeagueMap({birds,selected,color,onBird,now}:any){useLocale();

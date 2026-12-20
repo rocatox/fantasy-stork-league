@@ -10,7 +10,7 @@ import {createPortal} from 'react-dom';
 import {playbackRanges} from '../lib/map-explorer.mjs';
 import {nearbyMarkers} from '../lib/marker-hit.mjs';
 import {useEffect,useMemo,useRef,useState,useId,memo} from 'react';
-import countries from '../data/map.json';
+import countries from './display-map';
 import {portraitSource} from '../lib/portrait-source.mjs';
 import {mercator,fitCamera,trackPoints,observationIndex,trailSegments,replayPosition} from '../lib/map-geometry.mjs';
 import './MigrationMap.css';

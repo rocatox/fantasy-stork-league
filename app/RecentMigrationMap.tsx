@@ -2,7 +2,7 @@ import {t as tr,useLocale} from './locale';
 import {mapPriority} from '../lib/map-priority.mjs';
 import {prepareTrail} from '../lib/prepared-trail.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import MigrationMap from './MigrationMap';
+import {DeferredMap as MigrationMap} from './DeferredView';
 import {loadRecentTrail} from '../lib/trail-loader';
 const NO_TRACKS:any[]=[];
 export function useRecentTrails(birds:any[],now:number,revision:string,enabled:boolean){
