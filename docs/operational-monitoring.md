@@ -24,6 +24,36 @@ download or a guarantee that someone has not subsequently deleted a Drive file.
 Manual verified backups also count as recovery points. Retention remains the
 backup workflow's responsibility.
 
+### Backup scheduling fallback
+
+The daily 09:38 UTC schedule remains primary. At 25 hours since the most recent
+verified capture step, the 15-minute monitor can use the existing sync token's
+Actions write access to dispatch backup.yml on main with freshness_fallback=true.
+This gives five hours of margin before the unchanged 30-hour alert threshold.
+Missing verification evidence or unavailable GitHub metadata prevents dispatch.
+The monitor defers to pending or active sync and backup runs, the sync timer
+lease and recent sync dispatches. Both workflows share a serialized queue
+that preserves pending work.
+
+The backup-fallback row in sync_state reserves each attempt before the POST,
+including ambiguous timeouts. Attempts are at least two hours apart and
+limited to two per rolling 24 hours. Inspect operational-monitor in sync_state
+under sample.backupFallback for the last decision. A dispatched status only
+means GitHub accepted the request. Check the capture step for recovery.
+
+After entering the shared queue, fallback runs recheck the 25-hour threshold.
+Daily runs skip a duplicate capture within six hours of a verified backup.
+If the recheck cannot verify freshness, the daily run proceeds and the fallback
+skips. Ordinary manual captures and authorization-only checks remain available.
+
+Set BACKUP_FALLBACK_ENABLED to false on the Worker to stop fallback requests
+while retaining monitoring and daily backups. Disabling SYNC_ENABLED or
+OPERATIONS_ENABLED also disables fallback requests. The repository variable
+BACKUP_SCHEDULE_ENABLED must be true for either automatic capture to run.
+To pause all automatic work without skipped workflow requests, disable both
+backup flags. The fallback still depends on GitHub Actions, Drive and the
+existing credentials. Persistent failures require operator investigation.
+
 Checks require two consecutive abnormal observations before notifying. Unchanged
 incidents remind at most once per 24 hours; changed severity produces a new
 notice after two samples. Two healthy observations produce a recovery notice.

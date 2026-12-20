@@ -2,6 +2,10 @@ name: Private encrypted backups
 on:
   workflow_dispatch:
     inputs:
+      freshness_fallback:
+        description: Automatic freshness check from the operational monitor
+        type: boolean
+        default: false
       authorization_only:
         description: Check Google authorization only; no capture, upload or retention
         type: boolean
@@ -10,12 +14,14 @@ on:
     - cron: '38 9 * * *'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: movebank-sync
+  queue: max
   cancel-in-progress: false
 jobs:
   backup:
-    if: github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || vars.BACKUP_SCHEDULE_ENABLED == 'true')
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && !inputs.freshness_fallback) || vars.BACKUP_SCHEDULE_ENABLED == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -35,8 +41,20 @@ jobs:
         run: node scripts/check-drive-authorization.mjs
         env:
           DRIVE_BACKUP_CONFIG: ${{ secrets.DRIVE_BACKUP_CONFIG }}
+      - name: Recheck freshness after waiting for the shared queue
+        id: freshness
+        if: github.event_name == 'schedule' || inputs.freshness_fallback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FALLBACK: ${{ inputs.freshness_fallback }}
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import {shouldCapture} from './lib/backup-fallback.mjs';
+          const capture=await shouldCapture({GITHUB_SYNC_TOKEN:process.env.GH_TOKEN},process.env.FALLBACK==='true');
+          console.log('capture='+capture);
+          NODE
       - name: Capture, restore-check, encrypt and upload privately
-        if: ${{ inputs.authorization_only != true }}
+        if: ${{ inputs.authorization_only != true && steps.freshness.outputs.capture != 'false' }}
         run: node scripts/drive-backup.mjs
         env:
           BACKUP_CF_TOKEN: ${{ secrets.BACKUP_CF_TOKEN }}

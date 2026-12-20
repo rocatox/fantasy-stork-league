@@ -131,4 +131,30 @@ assert.deepEqual(recovered.to,[{email:'owner@example.test'}]);
 await tick();
 assert.equal(pending(),0);
 assert.equal(calls.length,5);
+// A failed fallback never suppresses a critical notice, and dispatch alone
+// never clears it. Only a verified recovery point can start recovery.
+{
+ const enabled={...config,SYNC_ENABLED:'true',BACKUP_FALLBACK_ENABLED:'true'};
+ let posts=0,age=31;
+ const fetcher=async(url,options)=>{
+  if(options.method==='POST'){posts++;return new Response(null,{status:503});}
+  return Response.json({workflow_runs:[{id:111,status:'completed',conclusion:'success',created_at:new Date(now-HOUR).toISOString(),updated_at:new Date(now-HOUR).toISOString()}]});
+ };
+ const monitor=async()=>{
+  now+=15*60000;
+  const collect=async()=>({...healthy(),backup:{completedAt:new Date(now-age*HOUR).toISOString(),runId:111}});
+  await runOperations(enabled,{now,collect,fetcher});
+  return JSON.parse(sql.prepare("SELECT payload FROM sync_state WHERE id='operational-monitor'").get().payload).sample.backupFallback;
+ };
+ const alert=()=>JSON.parse(sql.prepare("SELECT payload FROM operational_alert_state WHERE id='backup'").get().payload).alerted;
+ assert.equal(await monitor(),'dispatch-failed');
+ assert.equal(await monitor(),'cooldown');
+ assert.equal(posts,1);
+ assert.ok(alert());
+ age=1;
+ assert.equal(await monitor(),'current');
+ assert.ok(alert());
+ await monitor();
+ assert.ok(!alert());
+}
 console.log('PASS isolated operations: thresholds, cadence, atomic deduplication, recovery, cooldown, sender retry/idempotency, shared free budget, skipped backups rejected, all stores sampled, failures isolated. No real network/email.');
