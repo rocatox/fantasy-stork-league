@@ -2,6 +2,7 @@ import {expectedStudyLicense} from '../lib/study-access.mjs';
 import {readMovebank,readMovebankEvents,timestamp,validEvent} from '../lib/feed.mjs';
 import {distanceMiles,countryLabel,BOUNDARY_VERSION} from '../lib/geo';
 import {syncPolicy,speciesOf,sameRing} from '../lib/sync-policy.mjs';
+import {keepBird} from '../lib/bird-lifecycle.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
 import {studyFailure,studyProgress} from './study-diagnostics.mjs';
 import {discoveryKey,packDiscovery,unpackDiscovery} from './discovery-checkpoint.mjs';
@@ -52,6 +53,7 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   const latest=restored?.latest??new Map(),hourly=restored?.hourly??new Map();
   let valid=restored?.valid??0,saved=restored?.completed??0;
   if(restored){
+   report.discoveryStartedAt=new Date(restored.started).toISOString();
    report.resumedPartitions=progress.partitionsCompleted=saved;
    report.eventRows=progress.eventRows=restored.rows;
    console.log(JSON.stringify({...progress.fields(),status:'discovery-resumed'}));
@@ -102,6 +104,7 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   progress.operation='validate-events';
   report.validEventRows=valid; if(discovery&&report.eventRows===0&&current.some(b=>b.studyId===study.studyId&&Date.parse(b.latestValidFixUtc)>=now-30*DAY))throw Error('Movebank unexpectedly returned an empty event export; existing data retained');
   progress.operation='assemble-snapshot';
+  const visible=current.filter(b=>b.studyId!==study.studyId||keepBird(b,now));
   const birds:any[]=[];
   for(const animal of individuals){
    if(speciesOf(animal)!=='Ciconia ciconia')continue;
@@ -127,7 +130,7 @@ export async function buildStudy({study,current,metadata,state,token,force=false
    // A full reconciliation is authoritative when the previous fix has been withdrawn.
    if(discovery&&!e)b.reviewRequired=true;
    else b.reviewRequired=Boolean(Math.abs(b.distanceToGermanyMiles-450)<50/1609.344||!own.length);
-   b.duplicateRingReview=Boolean(b.ringId&&current.some(other=>other.id!==id&&sameRing(other.ringId,b.ringId)));b.reviewRequired=b.reviewRequired||b.duplicateRingReview;
+   b.duplicateRingReview=Boolean(b.ringId&&visible.some(other=>other.id!==id&&sameRing(other.ringId,b.ringId)));b.reviewRequired=b.reviewRequired||b.duplicateRingReview;
    if(hourly.has(name)){
     const h=new Map((discovery?[]:(b.history||[])).map((p:any)=>[p[2],p]));
     for(const event of hourly.get(name)!.values()){const t=new Date(timestamp(event.timestamp)).toISOString();h.set(t,[Number(event.location_long),Number(event.location_lat),t]);}

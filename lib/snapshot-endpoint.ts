@@ -8,7 +8,7 @@ import {disbandExpired} from './disband';
 import {validateSnapshot} from './snapshot.mjs';
 import {checkpointLifetime,usableCheckpoint} from './discovery-checkpoint.mjs';
 import seed from '../data/seed.json';
-import {keepBird,rosterMetadata} from './bird-lifecycle.mjs';
+import {keepBird,keepForImport,retentionDecision,rosterMetadata} from './bird-lifecycle.mjs';
 import {archiveCandidate} from './rules.mjs';
 import {storkImportEvents} from './stork-notifications.mjs';
 // Names and ring review span studies, but only the importing study needs tracks.
@@ -21,7 +21,7 @@ async function importRoster(db:any,studyId:string,now:number,includeStudy:boolea
   json_extract(payload,'$.sourceName') sourceName,json_extract(payload,'$.ringId') ringId,
   json_extract(payload,'$.latestValidFixUtc') latestValidFixUtc,${selection} FROM birds${includeStudy?'':' WHERE id NOT LIKE ?'}`);
  const rows=await query.bind(includeStudy?studyId:studyId+':%').all();
- return rows.results.filter((b:any)=>keepBird(b,now));
+ return rows.results.filter((b:any)=>b.fullBird?keepForImport(b,now):keepBird(b,now));
 }
 
 export async function POST(req:Request){
@@ -80,7 +80,7 @@ export async function POST(req:Request){
   const named=assignDisplayNames([...others,...input.birds]).slice(others.length);
   updates=storkImportEvents(oldBirds,named,seen,established,now);
  }
- input.metadata=rosterMetadata(input.metadata,input.birds.filter((b:any)=>keepBird(b,now)));
+ input.metadata=rosterMetadata(input.metadata,input.birds.filter((b:any)=>keepForImport(b,now)));
  const guard="EXISTS (SELECT 1 FROM sync_state WHERE id='external-sync-lock' AND json_extract(payload,'$.lease')=?)";
  const rows=[db.prepare(`INSERT INTO birds(id,payload) SELECT json_extract(value,'$.id'),value FROM json_each(?) WHERE ${guard} ON CONFLICT(id) DO UPDATE SET payload=excluded.payload`).bind(JSON.stringify(input.birds),input.lease)];
  for(const [id,value] of [['metadata:'+study.studyId,input.metadata],['study:'+study.studyId,input.state]])rows.push(db.prepare(`INSERT INTO sync_state(id,payload) SELECT ?,? WHERE ${guard} ON CONFLICT(id) DO UPDATE SET payload=excluded.payload`).bind(id,JSON.stringify(value),input.lease));
@@ -92,6 +92,11 @@ export async function POST(req:Request){
  // A later stale fix must not cause a queued archive to disappear.
  const candidates=input.birds.filter((b:any)=>archiveCandidate(b,now)).map((b:any)=>b.id);
  if(candidates.length)rows.push(db.prepare(`INSERT OR IGNORE INTO history_state(bird_id,payload) SELECT value,? FROM json_each(?) WHERE ${guard}`).bind(JSON.stringify({version:1,complete:false,queuedAt:new Date(now).toISOString()}),JSON.stringify(candidates),input.lease));
+ // A discovery retry can confirm inactivity after this slot's maintenance
+ // already skipped the held bird. Give cleanup a chance before the next slot.
+ if(input.birds.some((b:any)=>retentionDecision(b,input.report,now)==='remove')){
+  rows.push(db.prepare(`DELETE FROM sync_state WHERE id='history-maintenance' AND ${guard}`).bind(input.lease));
+ }
  if(partitioned)rows.push(db.prepare(`DELETE FROM sync_state WHERE id=? AND ${guard}`).bind(checkpointId,input.lease));
  rows.push(db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease));
  const results=await db.batch(rows);if(!results[2].meta.changes)return json({error:'Snapshot was not committed'},409);
