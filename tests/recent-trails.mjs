@@ -6,6 +6,8 @@ import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 
 const baseline=process.argv.includes('--baseline');
+// Compare --filters --unfiltered-build on G5.9 with --filters on G5.11.1.
+const filters=process.argv.includes('--filters'),unfiltered=process.argv.includes('--unfiltered-build');
 const root=path.resolve('dist/client');
 // Start each page near the middle of a refresh window so a wall-clock
 // boundary cannot invalidate the data during the cache reuse assertions.
@@ -19,6 +21,10 @@ const birds=Array.from({length:191},(_,i)=>({
   studyId:'audit',portraitId:1+i%20
 }));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[]};
+if(filters){
+  for(const bird of birds.slice(165))bird.currentDeployment=false;
+  for(const bird of birds.slice(0,12))bird.country='Portugal';
+}
 const rankings=Object.fromEntries(birds.map(b=>[b.id,migration]));
 const browser=await chromium.launch(process.platform==='win32'?{channel:'msedge'}:{});
 async function measure(mobile){
@@ -58,6 +64,60 @@ async function measure(mobile){
   const cached=()=>page.locator('main').getAttribute('data-recent-trails-cached');
   const waitAll=()=>page.waitForFunction(()=>document.querySelector('main')?.dataset.recentTrailsCached==='191',null,{timeout:90000});
   try{
+    if(filters){
+      const search=page.getByRole('textbox',{name:'Search storks'});
+      const settle=async count=>{
+        await page.locator(`[data-background-trails="${count}"]`).waitFor({timeout:90000});
+        await page.locator('.map-trail-status').waitFor({state:'hidden',timeout:90000});
+        assert.equal(await page.locator('.birdrow').count(),count);
+      };
+      const check=count=>{
+        assert.deepEqual([...requests].sort(),birds.slice(0,count).map(b=>b.id).sort());
+        console.log({mobile,unfiltered,timelines:requests.length,historyBytes});
+      };
+      await page.goto('http://127.0.0.1:4198/?view=birds');
+      await page.locator('.scout-summary').first().waitFor();
+      await search.fill('Portugal');
+      await page.getByRole('navigation').getByRole('button',{name:'Migration map'}).click();
+      await settle(12);
+      check(unfiltered?191:12);
+      await search.fill('no such country');
+      await page.locator('.birdrow').first().waitFor({state:'detached'});
+      await page.waitForTimeout(1500);
+      check(unfiltered?191:12);
+      await search.fill('');
+      await settle(165);
+      check(unfiltered?191:165);
+      await page.getByRole('checkbox',{name:'Eligible',exact:true}).uncheck();
+      await settle(191);
+      check(191);
+      await search.fill('Portugal');
+      await settle(12);
+      await search.fill('');
+      await settle(191);
+      check(191);
+      if(!unfiltered){
+        // Narrow the filter while work is in flight. Already-issued requests
+        // may finish, but the old queue must stop and never publish stale rows.
+        requests.length=0;
+        const first=page.waitForRequest(r=>r.url().includes('timeline=1'));
+        await page.goto('http://127.0.0.1:4198/?view=map');
+        await first;
+        await search.fill('no such country');
+        await settle(0);
+        const paused=requests.length;
+        assert(paused>0&&paused<165);
+        await page.waitForTimeout(1500);
+        assert.equal(requests.length,paused);
+        await search.fill('Portugal');
+        await settle(12);
+        assert(requests.slice(paused).every(id=>birds.slice(0,12).some(b=>b.id===id)));
+        assert.equal(new Set(requests).size,requests.length);
+        console.log('PASS filter change during loading',{mobile,paused});
+      }
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await page.goto('http://127.0.0.1:4198/?view=birds');
     await page.waitForFunction(()=>document.querySelectorAll('.scout-summary').length===191);
     if(baseline)await waitAll();

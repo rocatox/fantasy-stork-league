@@ -46,7 +46,6 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const signedIn=!!auth?.signedIn;const leagueRequest=useRef(0);const [leagueError,setLeagueError]=useState('');
  const [syncInfo,setSyncInfo]=useState<any>({syncActive:false,sources:[],asOf:initialAsOf}); const profileRef=useRef<HTMLElement>(null); const [trail,setTrail]=useState<any>(null); const [trailStatus,setTrailStatus]=useState(''),[trailRetry,setTrailRetry]=useState(0);
  const [birds,setBirds]=useState<any[]>([]),[view,setView]=useState(()=>{const p=new URLSearchParams(location.search),v=p.get('view');if(v&&['map','birds','leagues','rules','settings'].includes(v))return v;if(p.has('invite')||p.has('league'))return 'leagues';if(p.has('bird'))return 'map';try{const saved=sessionStorage.getItem('stork-view');return saved&&['map','birds','leagues','rules','settings'].includes(saved)?saved:'map';}catch{return 'map';}}),[selected,setSelected]=useState<any>(null),[query,setQuery]=useState(''),[only,setOnly]=useState(true),[leagues,setLeagues]=useState<any[]>([]),[leagueId,setLeagueId]=useState(()=>{const p=new URLSearchParams(location.search);return p.has('invite')?'':p.get('league')||'';}),[userId,setUserId]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState(''),[invite,setInvite]=useState(''),[now,setNow]=useState(Date.now()),[team,setTeam]=useState('all'),[sort,setSort]=useState('name'),[loaded,setLoaded]=useState(false);
- const recentTrails=useRecentTrails(birds,now,syncInfo.asOf,view==='map'&&!selected);
  const poolReturnTeam=useRef<{leagueId:string,team:string}|null>(null);
  const settingsReturnView=useRef('map');
  useEffect(()=>{if(view!=='settings')settingsReturnView.current=view;},[view]);
@@ -129,6 +128,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const taken=useMemo(()=>new Set(drafts.filter(l=>checkedDrafts.includes(l.id)).flatMap(l=>l.picks.map((p:any)=>p.birdId))),[drafts,checkedDrafts]);
  useEffect(()=>{if((view==='map'||view==='birds')&&selected&&taken.has(selected.id))closeProfile();},[view,taken,selected?.id]);
  const filtered=useMemo(()=>view==='leagues'?leagueMapBirds(birds,league,team,now):explorerBirds(birds,{only,study:'all',query,now}).filter((b:any)=>!taken.has(b.id)&&(!starredOnly||starred.includes(b.id))&&scoutLists.matches(b.id)).sort((a:any,b:any)=>compareBirds(a,b,sort,rankings?.values,prefs.locale)),[view,birds,league,team,now,only,query,taken,starredOnly,starred,scoutLists,sort,rankings,prefs.locale]);
+ const recentTrails=useRecentTrails(birds,filtered,now,syncInfo.asOf,view==='map'&&!selected);
  useEffect(()=>{if(view!=='leagues'||team!=='undrafted')return;if(league&& (league.status!=='ready'||now>=cutoff(league.year))){closeProfile();setTeam('all');}else if(selected&&!filtered.some((b:any)=>b.id===selected.id))closeProfile();},[view,team,league,now,birds,selected?.id]);
  useEffect(()=>{
   const list=scoutingListRef.current,row=list?.querySelector<HTMLElement>('.birdrow-selected');
