@@ -12,7 +12,8 @@ export async function GET(req:Request){
  const params=new URL(req.url).searchParams;
  const ids=params.getAll('bird'),now=Date.now();
  if(!ids.length||ids.length>6||new Set(ids).size!==ids.length||
-    ids.some(id=>!/^\S{1,128}$/.test(id)||id.includes('\0'))||
+    // Movebank identifiers include spaces and punctuation. Bind them verbatim.
+    ids.some(id=>!id.trim()||id.length>128||/[\x00-\x1f\x7f]/.test(id))||
     [...params.keys()].some(k=>!['bird','start','end'].includes(k))){
   return json({error:'Invalid timeline batch'},400);
  }

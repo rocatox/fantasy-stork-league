@@ -19,7 +19,7 @@ const root=path.resolve(process.env.TRAIL_TEST_ROOT||'dist/client');
 // move the page clock ahead of the worker or trail loading can stall.
 const now=Math.floor((Date.now()-181000)/600000)*600000+180000;
 const birds=Array.from({length:191},(_,i)=>({
-  id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-8+i%18*.7,
+  id:i===7?'audit-7':`123456:Sample ${i} / DER AX${i} (eobs + É)`,name:'Research Stork '+(i+1),country:'Spain',longitude:-8+i%18*.7,
   latitude:36+Math.floor(i/18)*.46,distanceToGermanyMiles:900,
   latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',
   studyId:'audit',portraitId:1+i%20
