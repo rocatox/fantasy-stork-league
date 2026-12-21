@@ -5,9 +5,12 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {DeferredMap as MigrationMap} from './DeferredView';
 import {loadRecentTrail} from '../lib/trail-loader';
 const NO_TRACKS:any[]=[];
-export function useRecentTrails(birds:any[],now:number,revision:string,enabled:boolean){
+export function useRecentTrails(birds:any[],filtered:any[],now:number,revision:string,enabled:boolean){
  const [histories,setHistories]=useState<Record<string,any>>({}),[loading,setLoading]=useState(false),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
  const key=useMemo(()=>birds.map(b=>b.id+':'+b.latestValidFixUtc).sort().join('|'),[birds]);
+ // Membership changes restart the queue, but sorting and rerenders must not.
+ // Keep completed trails across filters until the roster or time window changes.
+ const membership=enabled?JSON.stringify(filtered.map(b=>b.id).sort()):'';
  const refresh=Math.floor(now/600000);
  // The worker caches only 64 raw responses. Keep finished geometry for the current
  // window here so returning to a large map doesn't download the roster again.
@@ -24,7 +27,7 @@ export function useRecentTrails(birds:any[],now:number,revision:string,enabled:b
   }
   if(!enabled)return;
   const {finished}=cache.current;
-  const remaining=birds.filter(b=>!finished.has(b.id));
+  const remaining=filtered.filter(b=>!finished.has(b.id));
   if(!changed)setHistories(Object.fromEntries(finished));
   setFailed(false);
   setLoading(remaining.length>0);
@@ -54,7 +57,7 @@ export function useRecentTrails(birds:any[],now:number,revision:string,enabled:b
   // instead of evicting early birds before the detail pass on large rosters.
   void (async()=>{for(let i=0;i<remaining.length&&active;i+=12){const batch=remaining.slice(i,i+12);await pass(batch,false);if(active)await pass(batch,true);}await flushing;if(active)setLoading(false);})();
   return()=>{active=false;controller.abort();};
- },[enabled,key,refresh,retry,revision]);
+ },[enabled,key,membership,refresh,retry,revision]);
  return {histories,loading:enabled&&loading,failed:enabled&&failed,retry:()=>setRetry(v=>v+1)};
 }
 export default function RecentMigrationMap({recent,...props}:any){useLocale();
