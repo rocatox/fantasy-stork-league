@@ -132,6 +132,32 @@ incidents. A monitoring outage longer than that window can hide older failures.
 The monitor reads job steps for a new failure and accepts only known stage
 names and fixed diagnostic labels. It does not download workflow logs.
 
+### Reading study import failures
+
+In the **Sync and discover approved storks** step, group JSON records by
+`studyId` and `attempt`. Check the final `studies-queue-summary` even on
+successful jobs. A budget stop can leave later studies waiting.
+
+- `source-request-retrying` identifies the operation, failed `sourceAttempt`,
+  next request attempt and delay. A source retry stays within the same study
+  attempt. A new study attempt starts the download over.
+- `study-progress` reports after a completed partition when at least a minute
+  has passed since the last report. `partitionsCompleted` and `eventRows`
+  count fully read partitions only. They describe in-memory work. Only a
+  successful commit publishes the snapshot.
+- `study-failed` includes a fixed reason, HTTP status or recognized network
+  codes when available, elapsed time, remaining budgets and the planned delay
+  before another study attempt. A zero delay means no immediate retry.
+  A commit failure marked `unconfirmed` requires checking the stored snapshot.
+- `study-deadline` means the 18-minute study download window closed before
+  another partition could start. `stage-budget` identifies the shared
+  42-minute limit. A request timeout alone does not establish either limit.
+  `study-deferred` records a normal stop for continuation.
+
+The first terminal study failure can supply a fixed alert label. A retry
+that succeeds does not supply a failure label. Never paste source responses,
+credentials, individual identifiers or request URLs into incident reports.
+
 Repeated unsuccessful runs stay in one incident until a later successful run
 and database checks confirm recovery. The monitor verifies all approved studies
 for the affected live slot and tracked histories for the corresponding six-hour

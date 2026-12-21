@@ -3,21 +3,36 @@ import {readMovebank,readMovebankEvents,timestamp,validEvent} from '../lib/feed.
 import {distanceMiles,countryLabel,BOUNDARY_VERSION} from '../lib/geo';
 import {syncPolicy,speciesOf,sameRing} from '../lib/sync-policy.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
+import {studyFailure,studyProgress} from './study-diagnostics.mjs';
 const DAY=86400000;
 const stamp=(v:number)=>new Date(v).toISOString().replace(/[-:TZ.]/g,'');
-export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget}:any){
+export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget}:any,progress=studyProgress(study.studyId,1,budget)){
  const deadline=Math.min(Date.now()+18*60000,budget?.deadline??Infinity);
- const retry=(operation:any)=>retryHistory(operation,{deadline,...(sleep?{sleep}:{}),onRetry:details=>console.log(JSON.stringify({studyId:study.studyId,status:'source-request-retrying',...details}))});
+ progress.deadline=deadline;
+ function retry(operation:string,read:any){
+  progress.operation=operation;
+  progress.sourceAttempt=0;
+  return retryHistory(()=>{progress.sourceAttempt++;return read();},{
+   deadline,...(sleep?{sleep}:{}),
+   onRetry:({attempt,delayMs},error)=>{
+    progress.retries++;
+    console.log(JSON.stringify({...progress.fields(),status:'source-request-retrying',nextSourceAttempt:attempt,delayMs,...studyFailure(error)}));
+   }
+  });
+ }
  const policy=syncPolicy(now);const report:any={studyId:study.studyId,startedAt:new Date(now).toISOString(),status:'running',updated:0,discovered:0,metadataRefreshed:false,intervalHours:policy.intervalHours};
   const discovery=force||metadata?.importerVersion!==2||metadata?.day!==policy.discoveryDay;
+  progress.mode=discovery?'discovery':'incremental';
   if(discovery){
-   const info=await retry(()=>readMovebank(token,study.studyId,'study',{},budget));const expected=expectedStudyLicense(study);
+   const info=await retry('study-access',()=>readMovebank(token,study.studyId,'study',{},budget));const expected=expectedStudyLicense(study);
    if(info.length!==1||info[0].i_have_download_access!=='true'||info[0].license_type!==expected)throw Error('Study access or license changed; review required');
-   const individuals=await retry(()=>readMovebank(token,study.studyId,'individual',{},budget));
-   const deployments=await retry(()=>readMovebank(token,study.studyId,'deployment',{attributes:'id,individual_id,tag_id,deploy_on_timestamp,deploy_off_timestamp'},budget));
+   const individuals=await retry('individual-metadata',()=>readMovebank(token,study.studyId,'individual',{},budget));
+   const deployments=await retry('deployment-metadata',()=>readMovebank(token,study.studyId,'deployment',{attributes:'id,individual_id,tag_id,deploy_on_timestamp,deploy_off_timestamp'},budget));
+   progress.operation='validate-metadata';progress.sourceAttempt=undefined;
    if(!individuals.length||!('taxon_canonical_name' in individuals[0]||'individual_taxon_canonical_name' in individuals[0]))throw Error('Individual metadata schema changed');
    metadata={importerVersion:2,day:policy.discoveryDay,individuals,deployments};report.metadataRefreshed=true;
   }
+  progress.operation='prepare-events';
   const {individuals,deployments}=metadata;
   const latest=new Map<string,any>(),hourly=new Map<string,Map<number,any>>();let valid=0;
   const query:any={sensor_type:'gps',timestamp_start:stamp(now-30*DAY),attributes:'individual_local_identifier,tag_local_identifier,timestamp,location_long,location_lat,visible,individual_taxon_canonical_name'};
@@ -28,11 +43,14 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   // Dense collaborator studies can time out on a whole-study export. Query each
   // white-stork individual without relying on metadata freshness to omit birds.
   const partitions=study.eventPartition==='individual'?individuals.filter((a:any)=>speciesOf(a)==='Ciconia ciconia').map((a:any)=>({...query,individual_id:a.id})):[query];
+  progress.partitionsTotal=partitions.length;
+  let lastProgress=Date.now();
   for(const part of partitions){
+   progress.operation='events';progress.sourceAttempt=undefined;
    if(Date.now()>=deadline)throw Error('Study download budget exhausted; previous snapshot retained');
    // Stage each attempt separately: a broken stream must not leave partial fixes
    // or inflate counts, and a retry must not re-download completed individuals.
-   const staged=await retry(async()=>{
+   const staged=await retry('events',async()=>{
     const latest=new Map<string,any>(),hourly=new Map<string,Map<number,any>>();let valid=0;
     const count=await readMovebankEvents(token,study.studyId,part,(e:any)=>{
      if(!validEvent(e,now))return;valid++;const name=e.individual_local_identifier,t=timestamp(e.timestamp);
@@ -43,10 +61,19 @@ export async function buildStudy({study,current,metadata,state,token,force=false
     return {latest,hourly,valid,count};
    });
    report.eventRows+=staged.count;valid+=staged.valid;
+   progress.partitionsCompleted++;
+   progress.eventRows=report.eventRows;
+   progress.sourceAttempt=undefined;
+   if(Date.now()-lastProgress>=60000){
+    console.log(JSON.stringify({...progress.fields(),status:'study-progress'}));
+    lastProgress=Date.now();
+   }
    for(const [name,e] of staged.latest)if(!latest.has(name)||timestamp(e.timestamp)>timestamp(latest.get(name).timestamp))latest.set(name,e);
    for(const [name,slots] of staged.hourly){if(!hourly.has(name))hourly.set(name,new Map());for(const [bucket,e] of slots){const prior=hourly.get(name)!.get(bucket);if(!prior||timestamp(e.timestamp)>timestamp(prior.timestamp))hourly.get(name)!.set(bucket,e);}}
   }
+  progress.operation='validate-events';
   report.validEventRows=valid; if(discovery&&report.eventRows===0&&current.some(b=>b.studyId===study.studyId&&Date.parse(b.latestValidFixUtc)>=now-30*DAY))throw Error('Movebank unexpectedly returned an empty event export; existing data retained');
+  progress.operation='assemble-snapshot';
   const birds:any[]=[];
   for(const animal of individuals){
    if(speciesOf(animal)!=='Ciconia ciconia')continue;
