@@ -31,6 +31,7 @@ async function check(mobile,view,fail=false){
       if(!baseline)assert.equal(u.searchParams.get('view'),'summary');
       return route.fulfill({json:{birds,asOf:new Date(now).toISOString(),sources:[]}});
     }
+    if(u.pathname==='/api/history/batch')return route.fulfill({json:{birds:u.searchParams.getAll('bird').map(id=>({id,points:[]}))}});
     if(key==='/api/history')return route.fulfill({json:{rankings,points:[],migration}});
     if(key.startsWith('/api/'))return route.fulfill({json:{}});
     const file=path.resolve(root,'.'+(key==='/'?'/index.html':key));

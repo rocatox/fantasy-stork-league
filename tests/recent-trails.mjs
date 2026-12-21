@@ -4,11 +4,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
+import {mapHistory} from './fixtures/map-history.mjs';
 
 const baseline=process.argv.includes('--baseline');
+const touch=process.argv.includes('--touch');
+const benchmark=process.argv.includes('--benchmark')||touch,single=process.argv.includes('--single');
+const recovery=process.argv.includes('--recovery');
 // Compare --filters --unfiltered-build on G5.9 with --filters on G5.11.1.
 const filters=process.argv.includes('--filters'),unfiltered=process.argv.includes('--unfiltered-build');
-const root=path.resolve('dist/client');
+const root=path.resolve(process.env.TRAIL_TEST_ROOT||'dist/client');
 // Start each page near the middle of a refresh window so a wall-clock
 // boundary cannot invalidate the data during the cache reuse assertions.
 // The worker uses real time to wait for page interaction deadlines. Never
@@ -21,11 +25,12 @@ const birds=Array.from({length:191},(_,i)=>({
   studyId:'audit',portraitId:1+i%20
 }));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[]};
-if(filters){
+if(filters||benchmark||recovery){
   for(const bird of birds.slice(165))bird.currentDeployment=false;
   for(const bird of birds.slice(0,12))bird.country='Portugal';
 }
 const rankings=Object.fromEntries(birds.map(b=>[b.id,migration]));
+const history=await mapHistory(birds,now);
 const browser=await chromium.launch(process.platform==='win32'?{channel:'msedge'}:{});
 async function measure(mobile){
   const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},
@@ -37,6 +42,8 @@ async function measure(mobile){
   },now+1000);
   if(mobile)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   const errors=[],requests=[];
+  const batches=[];
+  let first=0,failedIds=[];
   let historyBytes=0,revision=now;
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',async route=>{
@@ -48,6 +55,21 @@ async function measure(mobile){
       return route.fulfill({path:file});
     }
     if(key==='/api/birds')return route.fulfill({json:{birds,asOf:new Date(revision).toISOString(),sources:[]}});
+    if(key==='/api/history/batch'||(u.searchParams.has('timeline')&&u.searchParams.has('start'))){
+      first||=Date.now();
+      const ids=u.searchParams.getAll('bird');
+      batches.push(ids);requests.push(...ids);
+      const call=batches.length;
+      if(benchmark||recovery)await new Promise(r=>setTimeout(r,110));
+      if(recovery&&call===1){failedIds.push(...ids);return route.fulfill({status:503,json:{error:'offline'}});}
+      const response=await history.read(u);
+      const json=await response.json();
+      if(recovery&&call===2){
+        failedIds.push(ids[0]);json.birds[0]={id:ids[0],status:503,error:'History unavailable'};
+      }
+      historyBytes+=gzipSync(JSON.stringify(json)).length;
+      return route.fulfill({status:response.status,json});
+    }
     if(key!=='/api/history')return route.fulfill({json:{}});
     if(u.searchParams.has('rankings'))return route.fulfill({json:{rankings}});
     const bird=birds.find(b=>b.id===u.searchParams.get('bird'));
@@ -64,6 +86,52 @@ async function measure(mobile){
   const cached=()=>page.locator('main').getAttribute('data-recent-trails-cached');
   const waitAll=()=>page.waitForFunction(()=>document.querySelector('main')?.dataset.recentTrailsCached==='191',null,{timeout:90000});
   try{
+    if(benchmark||recovery){
+      const before=history.count(),start=Date.now();
+      await page.addInitScript(()=>{
+        window.long=[];window.events=[];
+        window.strokes=0;
+        const gradient=CanvasRenderingContext2D.prototype.createLinearGradient;
+        CanvasRenderingContext2D.prototype.createLinearGradient=function(...args){window.strokes++;return gradient.apply(this,args);};
+        for(const type of ['longtask','event'])new PerformanceObserver(list=>{
+          for(const e of list.getEntries())(type==='event'?window.events:window.long).push(e.duration);
+        }).observe({type,buffered:true,durationThreshold:16});
+      });
+      const initial=page.waitForRequest(r=>r.url().includes('timeline=1')||r.url().includes('/api/history/batch'));
+      await page.goto('http://127.0.0.1:4198/?view=map');
+      await initial;
+      const zoom=page.getByRole('button',{name:'Zoom in',exact:true});
+      await page.waitForFunction(()=>Number(document.querySelector('main')?.dataset.recentTrailsCached)>0);
+      const firstTrail=Date.now()-start;
+      if(touch){
+        const out=page.getByRole('button',{name:'Zoom out',exact:true});
+        await page.evaluate(()=>{
+          window.clicks=[];
+          new PerformanceObserver(list=>{
+            for(const e of list.getEntries())if(e.name==='click')clicks.push(e.duration);
+          }).observe({type:'event',durationThreshold:16});
+        });
+        for(let i=0;i<9;i++){
+          await page.waitForFunction(target=>Number(document.querySelector('main')?.dataset.recentTrailsCached)>=target,1+i*17);
+          await (i%2?out:zoom).tap();
+        }
+      }else if(mobile)await zoom.tap();
+      else await zoom.click();
+      if(recovery){
+        await page.getByRole('button',{name:'Retry trails'}).click({timeout:90000});
+      }
+      await page.locator('[data-background-trails="165"]').waitFor({timeout:90000});
+      await page.locator('.map-trail-status').waitFor({state:'hidden',timeout:90000});
+      const elapsed=Date.now()-start,queue=Date.now()-first;
+      const stats=await page.evaluate(()=>({longTasks:long.length,maxTask:Math.max(0,...long),zoomEvent:Math.max(0,...events),gradients:window.strokes,clicks:window.clicks}));
+      console.log({mobile,single,recovery,elapsed,queue,firstTrail,...stats,requests:batches.length,sql:history.count()-before,historyBytes});
+      assert.deepEqual(requests.slice(0,165).sort(),birds.slice(0,165).map(b=>b.id).sort());
+      assert.deepEqual(requests.slice(165).sort(),failedIds.sort());
+      assert.equal(batches.length,single?165:recovery?30:28);
+      assert(batches.every(ids=>ids.length<=6));
+      assert.deepEqual(errors,[]);
+      return;
+    }
     if(filters){
       const search=page.getByRole('textbox',{name:'Search storks'});
       const settle=async count=>{
@@ -100,7 +168,7 @@ async function measure(mobile){
         // Narrow the filter while work is in flight. Already-issued requests
         // may finish, but the old queue must stop and never publish stale rows.
         requests.length=0;
-        const first=page.waitForRequest(r=>r.url().includes('timeline=1'));
+        const first=page.waitForRequest(r=>r.url().includes('/api/history/batch'));
         await page.goto('http://127.0.0.1:4198/?view=map');
         await first;
         await search.fill('no such country');
@@ -182,5 +250,5 @@ async function measure(mobile){
     assert.deepEqual(errors,[]);
   }finally{await ctx.close();}
 }
-try{for(const mobile of [false,true])await measure(mobile);}
+try{for(const mobile of touch?[true]:[false,true])await measure(mobile);}
 finally{await browser.close();}

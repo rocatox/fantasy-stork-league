@@ -51,6 +51,10 @@ export default {
   if(path==='/api/leagues'){if(req.method==='GET')return await leagues(req);if(req.method==='POST')return await leagueWrite(req);return json({error:'Method not allowed'},405);}
   if(path==='/api/sync'&&req.method==='POST')return await sync(req);
   if(path==='/api/race'&&req.method==='POST')return await race(req);
+  if(path==='/api/history/batch'){
+   if(req.method!=='GET')return json({error:'Method not allowed'},405);
+   return await (await import('../lib/history-batch')).GET(req);
+  }
   if(path==='/api/history'&&req.method==='GET')return await publicCached(req,()=>historyRead(req),(caches as any).default,ctx);
   if(path==='/api/history'&&req.method==='POST')return await historyWrite(req);
   if(path.startsWith('/api/'))return json({error:'Not found'},404);

@@ -2,7 +2,7 @@ import {historyRows} from './history-shards';
 import {savedRankings} from './rankings';
 import {database,json} from './store';
 import {keepBird} from './bird-lifecycle.mjs';
-import {historyResponse} from './history-response.mjs';
+import {historyMonths,historyResponse} from './history-response.mjs';
 import {migrationSeasons} from './migration-stats.mjs';
 
 export async function GET(req:Request){
@@ -19,8 +19,7 @@ export async function GET(req:Request){
  if(url.searchParams.has('start')||url.searchParams.has('end')){
   const start=Number(url.searchParams.get('start')),end=Number(url.searchParams.get('end'));
   if(!url.searchParams.has('start')||!url.searchParams.has('end')||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<start||end-start>370*86400000||end>Date.now()+86400000)return json({error:'Invalid history window'},400);
-  const from=new Date(start-31*86400000).toISOString().slice(0,7),to=new Date(end+31*86400000).toISOString().slice(0,7);
-  const rows=await historyRows(id,"json_extract(summary,'$.preview') AS preview","AND month>=? AND month<=?",[from,to]);
+  const rows=await historyRows(id,"json_extract(summary,'$.preview') AS preview","AND month>=? AND month<=?",historyMonths(start,end));
   return historyResponse({},rows.map(r=>r.preview));
  }
  const state=await db.prepare('SELECT payload FROM history_state WHERE bird_id=?').bind(id).first();

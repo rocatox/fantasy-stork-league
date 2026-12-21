@@ -11,7 +11,20 @@ self.onmessage=async({data})=>{
  if(data.priorityState){priorityState=data.priorityState;return;}
  const {requestId,bird,start,end,background,overview}=data;
  running.add(requestId);
- try{await idle(background,requestId);const history=await loadTimeline(bird.id,overview?start:null,overview?end:null,bird.revision);await idle(background,requestId);const points=start===null?trackPoints(history.points):windowPoints([...history.points,[bird.longitude,bird.latitude,bird.latestValidFixUtc]],start,end);const trail=overview?overviewTrail(points,overview==='detail'):transferableTrail(points);
+ try{
+  await idle(background,requestId);
+  if(data.batchIds){
+   const readyIds=await loadTimeline.batch(data.batchIds,start,end,bird.revision);
+   if(!cancelled.has(requestId))self.postMessage({requestId,readyIds});
+   return;
+  }
+  const history=await loadTimeline(bird.id,overview?start:null,overview?end:null,bird.revision);await idle(background,requestId);const points=start===null?trackPoints(history.points):windowPoints([...history.points,[bird.longitude,bird.latitude,bird.latestValidFixUtc]],start,end);const trail=overview?overviewTrail(points,overview==='detail'):transferableTrail(points);
+ // Send small overview trails in one bounded message instead of waiting a
+ // frame for each level of detail. Keep chunking dense trails and replays.
+ if(overview&&trail.lods.reduce((n,l)=>n+l.segments.length,trail.points.length)<=1000){
+  self.postMessage({requestId,trail});
+  return;
+ }
  const arrays=[trail.points,[],...trail.lods.map(l=>l.segments)];
  self.postMessage({requestId,header:{segmentsFromLod:0,bounds:trail.bounds,tolerances:trail.lods.map(l=>l.tolerance)}});
  // Deliver bounded chunks instead of one large structured-clone task on the UI.

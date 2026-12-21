@@ -39,6 +39,7 @@ try{
     if(u.pathname==='/api/leagues')return send({signedIn:true,userId,leagues:[{...league,name:userId+' league'}]});
     if(u.pathname==='/api/lists')return send({lists:[]});
     if(u.pathname==='/api/notifications')return send({items:[],preferences:notificationDefaults});
+    if(u.pathname==='/api/history/batch')return send({birds:u.searchParams.getAll('bird').map(id=>({id,points:[]}))});
     if(u.pathname==='/api/history')return send({rankings:Object.fromEntries(birds.map(b=>[b.id,migration])),points:[],migration});
     return send({ok:true});
   });
