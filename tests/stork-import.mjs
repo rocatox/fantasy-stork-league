@@ -17,7 +17,7 @@ await build({entryPoints:['lib/snapshot-endpoint.ts','app/api/notifications/rout
  b.onResolve({filter:/^\.\/(replacements|disband)$/},a=>({path:a.path,namespace:'fixture'}));
  b.onResolve({filter:/lib\/auth$/},()=>({path:'auth',namespace:'fixture'}));
  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({loader:'js',contents:a.path==='env'?'export const env=globalThis.storkEnv;':a.path==='auth'?'export const getUser=async()=>globalThis.storkUser;':a.path==='./replacements'?'export const refreshReplacements=async()=>{};':'export const disbandExpired=async()=>{};'}));
- b.onLoad({filter:/data[\\/]seed\.json$/},()=>({loader:'json',contents:JSON.stringify({birds:[],studies:[{studyId:'isolated'},{studyId:'bulk'}]})}));
+ b.onLoad({filter:/data[\\/]seed\.json$/},()=>({loader:'json',contents:JSON.stringify({birds:[],studies:[{studyId:'isolated',eventPartition:'individual'},{studyId:'bulk'}]})}));
 }}]});
 const {POST}=await import('../.runner/stork-import/lib/snapshot-endpoint.mjs');
 const {GET:inbox,POST:changeInbox}=await import('../.runner/stork-import/app/api/notifications/route.mjs');
@@ -29,7 +29,28 @@ await account('reader',{action:'preferences',preferences:{email_draft:true,email
 await account('reader',{action:'preferences',preferences:{email_storks:true}},400);
 const bird=n=>({id:'isolated:Bird '+n,name:'Bird '+n,studyId:'isolated',individualId:n,latitude:40,longitude:-4,distanceToGermanyMiles:800,latestValidFixUtc:new Date().toISOString(),history:[],currentDeployment:true,recordedDead:false,reviewRequired:false});
 async function commit(birds,studyId='isolated'){const lease=crypto.randomUUID(),date=new Date().toISOString();sql.prepare('INSERT OR REPLACE INTO sync_state VALUES (?,?)').run('external-sync-lock',JSON.stringify({lease,studyId,expiresAt:Date.now()+60000}));const input={action:'commit',studyId,lease,birds,metadata:{individuals:[],deployments:[]},state:{lastSuccessAt:date,lastSuccessSlot:'fixture'},report:{studyId,status:'succeeded',startedAt:date,lastSuccessAt:date}};const r=await POST(new Request('https://isolated.test/api/snapshot',{method:'POST',headers:{authorization:'Bearer isolated'},body:JSON.stringify(input)}));assert.equal(r.status,200,await r.text());}
+async function sync(body,status=200){
+ const response=await POST(new Request('https://isolated.test/api/sync',{method:'POST',headers:{authorization:'Bearer isolated'},body:JSON.stringify({studyId:'isolated',...body})}));
+ assert.equal(response.status,status);
+ return response.json();
+}
+const context=await sync({action:'context',resumeDiscovery:true});
+assert.equal(context.discoveryCheckpoint,null);
+const checkpoint={started:Date.now(),data:'YWJj'};
+await sync({action:'checkpoint',lease:'wrong',checkpoint},409);
+await sync({action:'checkpoint',lease:context.lease,checkpoint:{...checkpoint,started:Date.now()-7200000}},400);
+await sync({action:'checkpoint',lease:context.lease,checkpoint});
+await sync({action:'release',lease:context.lease});
+await sync({action:'checkpoint',lease:context.lease,checkpoint},409);
+assert.equal(sql.prepare('SELECT count(*) n FROM birds').get().n,0);
+assert.equal(sql.prepare('SELECT count(*) n FROM sync_runs').get().n,0);
+const resumed=await sync({action:'context',resumeDiscovery:true});
+assert.deepEqual(resumed.discoveryCheckpoint,checkpoint);
+await sync({action:'commit',lease:resumed.lease},400);
+await sync({action:'release',lease:resumed.lease});
+assert.ok(sql.prepare("SELECT id FROM sync_state WHERE id='discovery:isolated'").get());
 await commit([bird('1')]);assert.equal(sql.prepare('SELECT count(*) n FROM stork_notification_events').get().n,0);
+assert.equal(sql.prepare("SELECT id FROM sync_state WHERE id='discovery:isolated'").get(),undefined);
 await commit([bird('1'),bird('2'),{...bird('3'),distanceToGermanyMiles:10}]);assert.equal(sql.prepare('SELECT count(*) n FROM stork_notification_events').get().n,2);
 await commit([{...bird('1'),recordedDead:true,mortalityDate:'2026-01-01'},bird('2'),bird('3')]);
 await commit([{...bird('1'),recordedDead:true,mortalityDate:'2026-01-01'},bird('2'),bird('3')]);

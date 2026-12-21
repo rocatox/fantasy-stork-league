@@ -4,9 +4,11 @@ import {distanceMiles,countryLabel,BOUNDARY_VERSION} from '../lib/geo';
 import {syncPolicy,speciesOf,sameRing} from '../lib/sync-policy.mjs';
 import {retryHistory} from '../lib/history-retry.mjs';
 import {studyFailure,studyProgress} from './study-diagnostics.mjs';
+import {discoveryKey,packDiscovery,unpackDiscovery} from './discovery-checkpoint.mjs';
+import {usableCheckpoint} from '../lib/discovery-checkpoint.mjs';
 const DAY=86400000;
 const stamp=(v:number)=>new Date(v).toISOString().replace(/[-:TZ.]/g,'');
-export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget}:any,progress=studyProgress(study.studyId,1,budget)){
+export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget,discoveryCheckpoint,saveCheckpoint}:any,progress=studyProgress(study.studyId,1,budget)){
  const deadline=Math.min(Date.now()+18*60000,budget?.deadline??Infinity);
  progress.deadline=deadline;
  function retry(operation:string,read:any){
@@ -34,7 +36,6 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   }
   progress.operation='prepare-events';
   const {individuals,deployments}=metadata;
-  const latest=new Map<string,any>(),hourly=new Map<string,Map<number,any>>();let valid=0;
   const query:any={sensor_type:'gps',timestamp_start:stamp(now-30*DAY),attributes:'individual_local_identifier,tag_local_identifier,timestamp,location_long,location_lat,visible,individual_taxon_canonical_name'};
   // Daily full reconciliation discovers new eligible birds and catches corrected records.
   // Other runs use the documented update timestamp, with overlap for late telemetry.
@@ -44,8 +45,33 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   // white-stork individual without relying on metadata freshness to omit birds.
   const partitions=study.eventPartition==='individual'?individuals.filter((a:any)=>speciesOf(a)==='Ciconia ciconia').map((a:any)=>({...query,individual_id:a.id})):[query];
   progress.partitionsTotal=partitions.length;
+  // Only new Workers advertise support (null means no saved progress).
+  const enabled=discovery&&!force&&study.eventPartition==='individual'&&discoveryCheckpoint!==undefined&&saveCheckpoint;
+  const key=enabled?discoveryKey(study,policy.slot,state,metadata):null;
+  const restored=enabled?unpackDiscovery(discoveryCheckpoint,key,partitions.length,now):null;
+  const latest=restored?.latest??new Map(),hourly=restored?.hourly??new Map();
+  let valid=restored?.valid??0,saved=restored?.completed??0;
+  if(restored){
+   report.resumedPartitions=progress.partitionsCompleted=saved;
+   report.eventRows=progress.eventRows=restored.rows;
+   console.log(JSON.stringify({...progress.fields(),status:'discovery-resumed'}));
+  }
+  async function checkpoint(){
+   const done=progress.partitionsCompleted;
+   if(!enabled||done<=saved||done>=partitions.length||budget?.remaining?.()<5000)return;
+   try{
+    const value=packDiscovery(key,restored?.started??now,done,report.eventRows,valid,hourly);
+    if(!usableCheckpoint(value,Date.now()))throw Error('Checkpoint unavailable');
+    await saveCheckpoint(value);
+    saved=done;
+   }catch{
+    // Optional acceleration must never mask a source error or abort a good export.
+    console.warn(JSON.stringify({studyId:study.studyId,status:'checkpoint-unavailable',partitionsCompleted:done}));
+   }
+  }
   let lastProgress=Date.now();
-  for(const part of partitions){
+  try{
+  for(const part of partitions.slice(saved)){
    progress.operation='events';progress.sourceAttempt=undefined;
    if(Date.now()>=deadline)throw Error('Study download budget exhausted; previous snapshot retained');
    // Stage each attempt separately: a broken stream must not leave partial fixes
@@ -70,7 +96,9 @@ export async function buildStudy({study,current,metadata,state,token,force=false
    }
    for(const [name,e] of staged.latest)if(!latest.has(name)||timestamp(e.timestamp)>timestamp(latest.get(name).timestamp))latest.set(name,e);
    for(const [name,slots] of staged.hourly){if(!hourly.has(name))hourly.set(name,new Map());for(const [bucket,e] of slots){const prior=hourly.get(name)!.get(bucket);if(!prior||timestamp(e.timestamp)>timestamp(prior.timestamp))hourly.get(name)!.set(bucket,e);}}
+   if(enabled&&progress.partitionsCompleted%24===0)await checkpoint();
   }
+  }catch(error){await checkpoint();throw error;}
   progress.operation='validate-events';
   report.validEventRows=valid; if(discovery&&report.eventRows===0&&current.some(b=>b.studyId===study.studyId&&Date.parse(b.latestValidFixUtc)>=now-30*DAY))throw Error('Movebank unexpectedly returned an empty event export; existing data retained');
   progress.operation='assemble-snapshot';
