@@ -39,6 +39,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node scripts/build-runner.mjs
       - name: Sync and discover approved storks
+        id: studies
         if: ${{ !inputs.statistics_only }}
         run: node .runner/sync.mjs
         env:
@@ -74,6 +75,9 @@ jobs:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
 
       # Expose only the allowlisted cause to the monitor via GitHub's job steps.
+      - name: Sync diagnostic ${{ steps.studies.outputs.cause }}
+        if: ${{ failure() && steps.studies.outputs.cause != '' }}
+        run: echo "Study diagnostic recorded"
       - name: Sync diagnostic ${{ steps.history.outputs.cause }}
         if: ${{ failure() && steps.history.outputs.cause != '' }}
         run: echo "History diagnostic recorded"
