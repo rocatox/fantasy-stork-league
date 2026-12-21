@@ -138,6 +138,19 @@ In the **Sync and discover approved storks** step, group JSON records by
 `studyId` and `attempt`. Check the final `studies-queue-summary` even on
 successful jobs. A budget stop can leave later studies waiting.
 
+The runner checks each approved study once before starting any whole-study
+retries. Each new GitHub workflow run shifts the start by six places across
+the 17 studies. Three consecutive run numbers cover all 17 if each reaches
+at least six positions. Re-running the same workflow number keeps its order.
+Manual full reconciliation uses the same ordering and bypasses current-slot
+skips. Source retries within a study still honor Movebank backoff.
+
+The summary counts each study once. `completed` includes current-slot skips.
+`firstStudy` identifies the rotation, `unstarted` counts untouched studies,
+and `retriesStarted` and `retriesPending` describe the second pass.
+`unresolvedFailures` includes failures awaiting a retry when time runs out.
+Those still fail the job. A budget stop alone remains a normal deferral.
+
 - `source-request-retrying` identifies the operation, failed `sourceAttempt`,
   next request attempt and delay. A source retry stays within the same study
   attempt. A new study attempt starts the download over.
@@ -146,8 +159,9 @@ successful jobs. A budget stop can leave later studies waiting.
   count fully read partitions only. They describe in-memory work. Only a
   successful commit publishes the snapshot.
 - `study-failed` includes a fixed reason, HTTP status or recognized network
-  codes when available, elapsed time, remaining budgets and the planned delay
-  before another study attempt. A zero delay means no immediate retry.
+  codes when available, elapsed time and remaining budgets. If `retryQueued`
+  is true, `retryDelayMs` is the minimum delay. The runner releases the lease
+  immediately and counts time spent on other studies toward that delay.
   A commit failure marked `unconfirmed` requires checking the stored snapshot.
 - `study-deadline` means the 18-minute study download window closed before
   another partition could start. `stage-budget` identifies the shared
