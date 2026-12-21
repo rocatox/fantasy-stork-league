@@ -1,9 +1,8 @@
 import {t as tr,useLocale} from './locale';
 import {mapPriority} from '../lib/map-priority.mjs';
-import {prepareTrail} from '../lib/prepared-trail.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {DeferredMap as MigrationMap} from './DeferredView';
-import {loadRecentTrail} from '../lib/trail-loader';
+import {loadRecentTrail,preloadRecentTrails} from '../lib/trail-loader';
 const NO_TRACKS:any[]=[];
 export function useRecentTrails(birds:any[],filtered:any[],now:number,revision:string,enabled:boolean){
  const [histories,setHistories]=useState<Record<string,any>>({}),[loading,setLoading]=useState(false),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
@@ -38,24 +37,46 @@ export function useRecentTrails(birds:any[],filtered:any[],now:number,revision:s
   const flush=async()=>{try{await new Promise(r=>setTimeout(r,100));await mapPriority.wait(controller.signal);if(active){const batch=pending;pending={};setHistories(h=>({...h,...batch}));}}catch{}finally{flushing=null;}};
   const enqueue=(id:string,trail:any)=>{pending[id]=trail;if(!flushing)flushing=flush();};
   const start=refresh*600000-30*86400000,end=refresh*600000;
-  async function pass(batch:any[],detail:boolean){
+  async function prepare(batch:any[]){
    const queue=[...batch];
    async function worker(){
     while(queue.length&&active){
      const bird=queue.shift();
      try{
-      const prepared=await loadRecentTrail({...bird,revision},start,end,detail,controller.signal);
+      const prepared=await loadRecentTrail({...bird,revision},start,end,controller.signal);
       if(!active)return;
-      if(detail)finished.set(bird.id,prepared);
+      finished.set(bird.id,prepared);
       enqueue(bird.id,prepared);
      }catch(e:any){if(active&&e.name!=='AbortError')setFailed(true);}
     }
    }
    await Promise.all(Array.from({length:Math.min(3,queue.length)},worker));
   }
-  // Bounded cohorts retain their cached response through preview + detail,
-  // instead of evicting early birds before the detail pass on large rosters.
-  void (async()=>{for(let i=0;i<remaining.length&&active;i+=12){const batch=remaining.slice(i,i+12);await pass(batch,false);if(active)await pass(batch,true);}await flushing;if(active)setLoading(false);})();
+  // Overlap one network request with geometry processing. Each small group
+  // can go straight to full detail without screening and drawing it twice.
+  async function preload(offset:number){
+   const group=remaining.slice(offset,offset+6);
+   if(!group.length||!active)return [];
+   try{
+    const ready=await preloadRecentTrails(group.map(b=>b.id),revision,start,end,controller.signal);
+    if(active&&ready.length!==group.length)setFailed(true);
+    return group.filter(b=>ready.includes(b.id));
+   }catch{
+    if(active)setFailed(true);
+    return [];
+   }
+  }
+  void (async()=>{
+   let next=preload(0);
+   for(let i=0;i<remaining.length&&active;i+=6){
+    const group=await next;
+    if(!active)break;
+    next=preload(i+6);
+    await prepare(group);
+   }
+   await flushing;
+   if(active)setLoading(false);
+  })();
   return()=>{active=false;controller.abort();};
  },[enabled,key,membership,refresh,retry,revision]);
  return {histories,loading:enabled&&loading,failed:enabled&&failed,retry:()=>setRetry(v=>v+1)};
@@ -63,6 +84,6 @@ export function useRecentTrails(birds:any[],filtered:any[],now:number,revision:s
 export default function RecentMigrationMap({recent,...props}:any){useLocale();
  const {birds}=props;const {histories,loading,failed,retry}=recent;
  // Always rolling 30 days, independent of the racing calendar. Screen before clipping.
- const tracks=useMemo(()=>birds.map((bird:any)=>({bird,...(histories[bird.id]||prepareTrail([]))})),[birds,histories]);
+ const tracks=useMemo(()=>birds.filter((bird:any)=>histories[bird.id]).map((bird:any)=>({bird,...histories[bird.id]})),[birds,histories]);
  return <MigrationMap {...props} backgroundTracks={props.trail?.id?NO_TRACKS:tracks} backgroundStatus={loading?tr("Loading 30-day trails…"):failed?tr("Some recent trails could not load."):''} backgroundFailed={failed&&!loading} onRetryBackground={retry}/>;
 }

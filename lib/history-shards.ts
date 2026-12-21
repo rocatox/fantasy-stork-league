@@ -23,8 +23,11 @@ async function routes(birdId:string){
 export async function historyRows(birdId:string,columns:string,suffix='',params:any[]=[]){
  const entries=archiveEntries(),assigned=await routes(birdId);
  const sources=await Promise.all(entries.map(e=>e.store.prepare(`SELECT month,${columns} FROM history_chunks WHERE bird_id=? ${suffix}`).bind(birdId,...params).all()));
+ return mergeHistoryRows(entries,assigned,sources.map(s=>s.results));
+}
+export function mergeHistoryRows(entries:{key:string}[],assigned:Map<string,string>,sources:any[][]){
  const merged=new Map<string,any>();
- for(let i=0;i<entries.length;i++)for(const row of sources[i].results){
+ for(let i=0;i<entries.length;i++)for(const row of sources[i]){
   const old=merged.get(row.month);if(old&&old.key===assigned.get(row.month))continue;
   merged.set(row.month,{key:entries[i].key,row});
  }

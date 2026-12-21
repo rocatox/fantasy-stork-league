@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 globalThis.lazyLoads=[];globalThis.lazyCalls=[];globalThis.fetch=async()=>{throw Error('External HTTP forbidden');};
-const routeNames=['capacity','notification-email','notification-delivery','sync-timer.mjs','race-endpoint','snapshot-endpoint','history-endpoint','history-read'];
+const routeNames=['capacity','notification-email','notification-delivery','sync-timer.mjs','race-endpoint','snapshot-endpoint','history-endpoint','history-read','history-batch'];
 await build({entryPoints:['worker/index.ts'],outdir:'.runner/lazy-worker',entryNames:'index',outExtension:{'.js':'.mjs'},bundle:true,splitting:true,format:'esm',platform:'node',plugins:[{name:'fixtures',setup(b){
  b.onResolve({filter:/^cloudflare:workers$/},()=>({path:'env',namespace:'fixture'}));
  b.onResolve({filter:/app\/api\/|lib\//},a=>{const name=a.path.split('/').at(-1);return a.path.includes('app/api/')||routeNames.includes(name)?{path:a.path,namespace:'fixture'}:null;});
@@ -40,6 +40,10 @@ assert.equal((await request('/api/birds')).status,200);assert.equal((await reque
 hit=false;
 assert.equal((await request('/api/history?bird=fixture')).status,200);assert.ok(lazyLoads.every(x=>x.endsWith('history-read')));
 await request('/api/history?bird=fixture');assert.equal(lazyLoads.length,1,'Modules initialize once');
+assert.equal((await request('/api/history/batch','POST')).status,405);
+assert.equal(lazyLoads.length,1);
+assert.equal((await request('/api/history/batch')).status,200);
+assert.ok(lazyLoads.at(-1).endsWith('history-batch'));
 await worker.scheduled({cron:'* * * * *'},env);assert.equal(lazyCalls.at(-1).name,'email');assert.ok(!lazyLoads.some(x=>x.endsWith('race-endpoint')));
 await worker.scheduled({cron:'11,26,41,56 * * * *'},env);assert.ok(lazyCalls.some(c=>c.name==='notifications'&&c.args[1]===true&&c.args[2]===12));
 for(const path of ['/api/leagues','/api/sync','/api/race']){await request(path,'POST');await Promise.all(pending);assert.equal(lazyCalls.at(-1).name,'notifications');assert.deepEqual(lazyCalls.at(-1).args.slice(1),[false,4]);}

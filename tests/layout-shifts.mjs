@@ -39,6 +39,7 @@ async function check(width,view,order,locale='en-US'){
       await gates.birds.promise;
       return route.fulfill({json:{birds,asOf:new Date(now).toISOString(),sources:[]}});
     }
+    if(u.pathname==='/api/history/batch')return route.fulfill({json:{birds:u.searchParams.getAll('bird').map(id=>({id,points:[]}))}});
     if(key==='/api/history'){
       if(u.searchParams.has('rankings'))await gates.rankings.promise;
       return route.fulfill({json:{rankings,points:[],migration}});

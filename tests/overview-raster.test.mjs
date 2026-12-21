@@ -3,6 +3,27 @@ import assert from 'node:assert/strict';
 import {createOverviewRaster} from '../lib/overview-raster.mjs';
 import {mercator} from '../lib/map-geometry.mjs';
 function surface(){const calls=[];const ctx={setTransform(){},clearRect(){},drawImage(...args){calls.push(args)},createLinearGradient(){return {addColorStop(){}}},beginPath(){},moveTo(){},lineTo(){},stroke(){}};return {width:800,height:600,getContext:()=>ctx,calls};}
+test('append draws only new legs, while changed geometry, order, colors and filters redraw',()=>{
+ const canvas=surface(),cache=createOverviewRaster(()=>canvas,{retained:true});
+ const ctx=canvas.getContext(),camera={x:0,y:0,units:1},size={w:390,h:440};
+ const track=x=>({bird:{shade:'#c29a34'},points:[[x,0,'2026-01-01'],[x+1,0,'2026-01-02']],segments:[{from:[x,0],to:[x+1,0],index:0}]});
+ const a=track(1),b=track(2),c=track(3),d=track(4);
+ let strokes=[];
+ ctx.moveTo=x=>strokes.push(x-size.w/2-128);
+ function draw(tracks,expected){
+  strokes=[];
+  cache.draw(canvas,camera,size,tracks,bird=>bird.shade,2);
+  assert.deepEqual(strokes,expected);
+ }
+ draw([a],[1]);
+ draw([{...a},b],[2]);
+ draw([b,a,c],[2,1,3]);
+ draw([b,a],[2,1]);
+ draw([b,track(5),c],[2,5,3]);
+ b.bird.shade='#202b4d';
+ draw([b,a,c,d],[2,1,3,4]);
+});
+
 test('overview reuses bitmap through small pans and zooms; settles at exact camera',()=>{
  const target=surface(),cache=createOverviewRaster(surface),tracks=[],color=()=> '#c29a34',size={w:800,h:600},camera={x:0,y:0,units:1};
  assert.equal(cache.draw(target,camera,size,tracks,color,1).rebuilt,true);
@@ -12,6 +33,17 @@ test('overview reuses bitmap through small pans and zooms; settles at exact came
  assert.equal(cache.draw(target,{...camera,units:.9},size,tracks,color,1,true).rebuilt,true);
  assert.equal(cache.draw(target,{...camera,units:.9},size,tracks,color,1,true).rebuilt,false);
 });
+test('a covered button zoom reuses the bitmap until settling and respects uncovered edges',()=>{
+ const canvas=surface(),cache=createOverviewRaster(()=>canvas,{retained:true});
+ const size={w:335,h:440},tracks=[],color=()=>'#c29a34';
+ const draw=(units,settled=false,x=0)=>cache.draw(canvas,{x,y:0,units},size,tracks,color,2,settled);
+ draw(1);
+ assert.equal(draw(.7).rebuilt,false);
+ assert.equal(draw(.7,true).rebuilt,true);
+ assert.equal(draw(.98).rebuilt,false);
+ assert.equal(draw(.98,false,200).rebuilt,true);
+});
+
 test('cached trail endpoint matches marker projection through fractional pans, zooms and settling',()=>{
  const point=[8,48,'2026-11-01T00:00:00Z'],xy=mercator(point),from=[xy[0]-.1,xy[1]-.1];
  const tracks=[{bird:{},points:[[7.9,47.9,'2026-10-31T00:00:00Z'],point],segments:[{from,to:xy,index:0,at:Date.parse('2026-10-31'),bt:Date.parse('2026-11-01')}]}];

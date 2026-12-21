@@ -9,7 +9,7 @@ function client(background:boolean){
   if(!worker){
    worker=new Worker(new URL('./trail-worker.ts',import.meta.url),{type:'module'});
    if(background)worker.postMessage({priorityState:mapPriority.state()});
-   worker.onmessage=({data})=>{const task=pending.get(data.requestId);if(!task||!receiveTrail(task,data))return;pending.delete(data.requestId);if(data.error)task.reject(new Error(data.error));else task.resolve(data.trail);};
+   worker.onmessage=({data})=>{const task=pending.get(data.requestId);if(!task||(!data.readyIds&&!receiveTrail(task,data)))return;pending.delete(data.requestId);if(data.error)task.reject(new Error(data.error));else task.resolve(data.readyIds??data.trail);};
    worker.onerror=()=>{worker?.terminate();worker=null;for(const task of pending.values())task.reject(new Error('Trail processing failed. Please retry.'));pending.clear();};
   }
   const requestId=++nextId;
@@ -17,10 +17,14 @@ function client(background:boolean){
    const cleanup=()=>signal?.removeEventListener('abort',abort);
    const abort=()=>{pending.delete(requestId);worker?.postMessage({cancel:requestId});cleanup();reject(new DOMException('Cancelled','AbortError'));};
    signal?.addEventListener('abort',abort,{once:true});
-   pending.set(requestId,{resolve:trail=>{cleanup();resolve(trail);},reject:error=>{cleanup();reject(error);}});worker!.postMessage({requestId,background,bird:{id:bird.id,revision:bird.revision,longitude:bird.longitude,latitude:bird.latitude,latestValidFixUtc:bird.latestValidFixUtc},start,end,overview});});
+   pending.set(requestId,{resolve:trail=>{cleanup();resolve(trail);},reject:error=>{cleanup();reject(error);}});worker!.postMessage({requestId,background,bird:{id:bird.id,revision:bird.revision,longitude:bird.longitude,latitude:bird.latitude,latestValidFixUtc:bird.latestValidFixUtc},start,end,overview,batchIds:bird.batchIds});});
  };
 }
 const backgroundRequest=client(true),priorityRequest=client(false);
+export async function preloadRecentTrails(ids:string[],revision:string,start:number,end:number,signal:AbortSignal):Promise<string[]>{
+ await mapPriority.wait(signal);
+ return backgroundRequest({batchIds:ids,revision},start,end,null,signal);
+}
 let backgroundTail:Promise<any>=Promise.resolve();
 export function loadWindowTrail(bird:any,start:number,end:number,signal?:AbortSignal):Promise<any>{
  const task=backgroundTail.then(async()=>{await mapPriority.wait(signal);const trail=await backgroundRequest(bird,start,end,null,signal);await mapPriority.wait(signal);return trail;});
@@ -37,9 +41,9 @@ export const loadFullTrail=(id:string)=>loadPriorityTrail({id},null,null);
 export const loadSelectedWindowTrail=(bird:any,start:number,end:number)=>loadPriorityTrail(bird,start,end);
 
 // Recent-map requests may fetch concurrently; geometry delivery still yields to
-// selection and camera gestures. Each bounded cohort receives previews before detailed refinement.
-export async function loadRecentTrail(bird:any,start:number,end:number,detail=false,signal?:AbortSignal){
+// selection and camera gestures.
+export async function loadRecentTrail(bird:any,start:number,end:number,signal?:AbortSignal){
  await mapPriority.wait(signal);
- const trail=await backgroundRequest(bird,start,end,detail?'detail':'preview',signal);
+ const trail=await backgroundRequest(bird,start,end,'detail',signal);
  await mapPriority.wait(signal);return trail;
 }
