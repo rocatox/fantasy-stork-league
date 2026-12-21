@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
+import {pendingHistories,maintenanceCurrent,finishMaintenance} from '../lib/maintenance-window.mjs';
+import {pendingStatistics} from '../lib/statistics-queue.mjs';
+import {syncPolicy} from '../lib/sync-policy.mjs';
 const RealDate=Date;const clock=Date.parse('2026-10-27T20:00:00Z');globalThis.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
 const sql=new DatabaseSync(':memory:'),archive=new DatabaseSync(':memory:');
 sql.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE sync_runs(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE leagues(id TEXT PRIMARY KEY,state TEXT,revision INTEGER DEFAULT 0);');
@@ -42,14 +45,61 @@ assert.equal(removedClaim.status,400);assert.equal((await removedClaim.json()).c
 const invalidClaim=await POST(request({action:'claim',birdId:bird.id,lease:'invalid'}));
 assert.equal(invalidClaim.status,400);assert.deepEqual(await invalidClaim.json(),{error:'Invalid claim identifier'});
 // A bird can age out after queue selection but before the runner claims it.
-const aging={...bird,id:'24442409:Aging fixture',name:'Aging fixture',recordedDead:false,latestValidFixUtc:new Date(now).toISOString()};
+const aging={...bird,id:'24442409:Aging fixture',name:'Aging fixture',individualId:'22',recordedDead:false,latestValidFixUtc:new Date(now).toISOString()};
 sql.prepare('INSERT INTO birds VALUES(?,?)').run(aging.id,JSON.stringify(aging));
 const agingQueue=await (await POST(request({action:'queue'}))).json();assert.ok(agingQueue.birds.some(b=>b.id===aging.id));
 sql.prepare('UPDATE birds SET payload=? WHERE id=?').run(JSON.stringify({...aging,latestValidFixUtc:new Date(now-31*86400000).toISOString()}),aging.id);
 const agedClaim=await POST(request({action:'claim',birdId:aging.id,lease:crypto.randomUUID()}));
 assert.equal(agedClaim.status,400);assert.equal((await agedClaim.json()).code,'BIRD_NO_LONGER_ELIGIBLE');
 assert.equal(sql.prepare('SELECT COUNT(*) n FROM sync_state WHERE id=?').get('history-lock:'+aging.id).n,0);
-await cleanupBirds(now);
+// A failed source must not turn elapsed time into permission to purge.
+for(const db of [sql,archive]){
+ db.prepare('INSERT INTO history_chunks VALUES(?,?,?,?)').run(aging.id,'2026-09','data','{}');
+ db.prepare('INSERT INTO history_parts VALUES(?,?,?,?,?)').run(aging.id,'2026-09','old',0,'data');
+}
+for(const key of ['ranking:','statistics-blocked:'])sql.prepare('INSERT INTO sync_state VALUES(?,?)').run(key+aging.id,'{}');
+assert.deepEqual(await cleanupBirds(now),[]);
+assert.equal((await getBirds()).length,0);
+assert.equal((await GET(new Request('https://test/api/history?bird='+encodeURIComponent(aging.id)))).status,404);
+const db=globalThis.cleanupEnv.DB,slot=syncPolicy(now).maintenanceSlot;
+assert.equal(await pendingHistories(db,slot,now),0);
+assert.deepEqual(await pendingStatistics(db,now),[]);
+assert.equal(await finishMaintenance(db,slot,now),true);
+assert.equal(await maintenanceCurrent(db,now),true);
+const held=await (await sync(request({action:'context',studyId:aging.studyId,prepareRoster:true}))).json();
+assert.equal(JSON.parse(held.roster.find(b=>b.id===aging.id).fullBird).individualId,'22');
+const oldFix=new Date(now-31*86400000).toISOString();
+async function reconcile(lease,time,fix,full){
+ const date=new Date(time).toISOString();
+ const res=await sync(request({action:'commit',lease,studyId:aging.studyId,
+  birds:[{...aging,syncedAt:date,latestValidFixUtc:fix}],
+  metadata:{individuals:[{id:'22',local_identifier:aging.name}],deployments:[{individual_id:'22'}]},
+  state:{lastSuccessAt:date,lastSuccessSlot:slot},
+  report:{startedAt:date,lastSuccessAt:date,studyId:aging.studyId,status:'succeeded',metadataRefreshed:full,validEventRows:20}}));
+ assert.equal(res.status,200);
+}
+await reconcile(held.lease,now-3000,oldFix,false);
+assert.deepEqual(await cleanupBirds(now),[]);
+const claim=async()=>await (await sync(request({action:'context',studyId:aging.studyId}))).json();
+const retry=await claim();
+assert.equal(retry.metadata.individuals[0].id,'22');
+await reconcile(retry.lease,now-2000,new Date(now-1000).toISOString(),true);
+assert.equal((await getBirds())[0].id,aging.id);
+assert.equal(await maintenanceCurrent(db,now),false);
+assert.equal(await pendingHistories(db,slot,now),1);
+assert.equal((await pendingStatistics(db,now)).length,1);
+assert.deepEqual(await cleanupBirds(now),[]);
+for(const store of [sql,archive])for(const table of ['history_chunks','history_parts'])
+ assert.equal(store.prepare(`SELECT count(*) n FROM ${table} WHERE bird_id=?`).get(aging.id).n,1);
+assert.ok(sql.prepare('SELECT payload FROM sync_state WHERE id=?').get('ranking:'+aging.id));
+// Simulate a later confirmed gap. Only a complete post-threshold discovery removes it.
+await reconcile((await claim()).lease,now-1000,oldFix,true);
+assert.equal(sql.prepare("SELECT id FROM sync_state WHERE id='history-maintenance'").get(),undefined);
+assert.deepEqual(await cleanupBirds(now),[aging.id]);
+for(const store of [sql,archive])for(const table of ['history_chunks','history_parts'])
+ assert.equal(store.prepare(`SELECT count(*) n FROM ${table} WHERE bird_id=?`).get(aging.id).n,0);
+assert.equal(sql.prepare('SELECT count(*) n FROM history_state WHERE bird_id=?').get(aging.id).n,0);
+console.log('PASS outage hold, archive and identity recovery, maintenance resumption and verified inactivity purge.');
 assert.equal((await POST(request({action:'chunk',birdId:bird.id,lease:'old'}))).status,409);
 assert.equal((await GET(new Request('https://test/api/history?bird='+encodeURIComponent(bird.id)))).status,404);
 // A later fresh observation can rediscover an inactive bird and queue a full backfill.

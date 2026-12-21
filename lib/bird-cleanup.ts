@@ -2,13 +2,28 @@ import {archiveStores,shardedHistory} from './history-shards';
 import {refreshReplacements} from './replacements';
 import {env} from 'cloudflare:workers';
 import {database} from './store';
-import {keepBird,birdRecord,rosterMetadata} from './bird-lifecycle.mjs';
+import {keepBird,birdRecord,rosterMetadata,retentionDecision} from './bird-lifecycle.mjs';
+
+async function removableBirds(db:any,birds:any[],now:number){
+ const candidates=birds.filter(b=>!keepBird(b,now));
+ const ids=[...new Set(candidates.filter(b=>retentionDecision(b,null,now)==='hold').map(b=>b.studyId))];
+ const reports=new Map();
+ if(ids.length){
+  // Join by the exact success timestamp written in the snapshot transaction.
+  // Never substitute the latest global run or a previous successful discovery.
+  const rows=await db.prepare(`SELECT s.id,r.payload FROM sync_state s JOIN sync_runs r
+   ON r.id=json_extract(s.payload,'$.lastSuccessAt')||':'||substr(s.id,7)
+   WHERE s.id IN (${ids.map(()=>'?').join(',')})`).bind(...ids.map(id=>'study:'+id)).all();
+  for(const row of rows.results)reports.set(row.id.slice(6),JSON.parse(row.payload));
+ }
+ return candidates.filter(b=>retentionDecision(b,reports.get(b.studyId),now)==='remove');
+}
 // Called by the scheduled history queue even when no GPS import is due.
 // Delete the roster row last: interrupted cross-database cleanup is retried.
 export async function cleanupBirds(now=Date.now()){
  const db=database(),archive=(env as any).HISTORY_ARCHIVE;
  let birds=(await db.prepare('SELECT payload FROM birds').all()).results.map((r:any)=>JSON.parse(r.payload));
- if(!birds.some((b:any)=>!keepBird(b,now)))return [];
+ if(!(await removableBirds(db,birds,now)).length)return [];
  await refreshReplacements(now);
  const lease=crypto.randomUUID();
  await db.prepare("DELETE FROM sync_state WHERE id='external-sync-lock' AND json_extract(payload,'$.expiresAt')<?").bind(now).run();
@@ -18,7 +33,8 @@ export async function cleanupBirds(now=Date.now()){
  birds=(await db.prepare('SELECT payload FROM birds').all()).results.map((r:any)=>JSON.parse(r.payload));
  const removed=[];
  // Bound each invocation for the free Worker; remaining birds drain on later runs.
- for(const bird of birds.filter((b:any)=>!keepBird(b,now)).slice(0,3)){
+ const candidates=await removableBirds(db,birds,now);
+ for(const bird of candidates.slice(0,3)){
   const lock=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind('history-lock:'+bird.id).first();
   // Let an already-authorized writer finish/expire before deleting either database.
   if(lock&&JSON.parse(lock.payload).expiresAt>=now)continue;

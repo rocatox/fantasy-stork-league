@@ -44,6 +44,7 @@ test('a 215-partition discovery resumes across leases and matches an uninterrupt
  const resumed=await run();
  assert.deepEqual(requests,ids.slice(162));
  assert.equal(resumed.report.resumedPartitions,162);
+ assert.equal(resumed.report.discoveryStartedAt,new Date(start).toISOString());
  assert.equal(resumed.report.validEventRows,645);
  const full=await run({force:true});
  assert.deepEqual(requests,ids);
