@@ -352,3 +352,10 @@ label.map-options{display:flex;align-items:center;justify-content:space-between;
  .migration-map>.map-options select{font-size:16px}
  .timeline-compact .playback-controls{grid-template-columns:minmax(0,1fr) 72px}
 }
+
+/* Size the explorer before the deferred map stylesheet and module arrive.
+   The fallback uses the same .map height as the finished overview. */
+.explorer.interactive-explorer{height:auto;align-items:start}
+.explorer.interactive-explorer .birdlist{contain:size;height:auto;max-height:none;align-self:stretch;overflow:auto}
+@media(max-width:650px){.explorer.interactive-explorer .birdlist{contain:none;height:320px;max-height:320px}}
+.map-loading{display:grid;place-items:center;width:100%;color:var(--muted);background:transparent}
