@@ -11,7 +11,7 @@ const secret=process.env.SYNC_SECRET,token=process.env.MOVEBANK_API_TOKEN;
 if(!secret||!token)throw Error('Required sync credentials are missing');
 if(new URL(origin).origin!==origin||!origin.startsWith('https://'))throw Error('Invalid app origin');
 const ids=studyOrder();
-async function api(body:any){const r=await fetch(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal(),redirect:'error'});if(!r.ok)throw Error(`Snapshot API returned HTTP ${r.status}`);return r.json() as Promise<any>;}
+async function api(body:any){const r=await fetch(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal(body.action==='checkpoint'?5000:undefined),redirect:'error'});if(!r.ok)throw Error(`Snapshot API returned HTTP ${r.status}`);return r.json() as Promise<any>;}
 // A whole-study retry goes behind every first attempt. A retry always gets
 // fresh context and a fresh lease. Never hold a lease during the cooldown.
 const queue=ids.map(studyId=>({studyId,attempt:1,readyAt:0}));
@@ -31,18 +31,19 @@ for(const {studyId,attempt,readyAt} of queue){
  let lease;
  try{
   const force=process.env.FORCE_RECONCILE==='true';
-  const context=await api({action:'context',studyId,skipCurrent:!force,prepareRoster:true});
+  const context=await api({action:'context',studyId,skipCurrent:!force,prepareRoster:true,resumeDiscovery:!force});
   lease=context.lease;
   if(!force&&(context.skipped||context.state?.lastSuccessSlot===syncPolicy().slot)){
    console.log(JSON.stringify({studyId,attempt,status:'skipped'}));
   }else{
    progress.operation='roster';
    const current=context.roster?studyRoster(studyId,context.roster,context.identities):context.current;
-   const snapshot=await buildStudy({...context,current,token,budget,force},progress);
+   const saveCheckpoint=(checkpoint:any)=>api({action:'checkpoint',studyId,lease,checkpoint});
+   const snapshot=await buildStudy({...context,current,token,budget,force,saveCheckpoint},progress);
    progress.operation='commit';
    await api({...snapshot,action:'commit',lease});
    lease=null;
-   console.log(JSON.stringify({...progress.fields(),status:'succeeded',updated:snapshot.report.updated,lastSuccessAt:snapshot.report.lastSuccessAt,discovered:snapshot.report.discovered}));
+   console.log(JSON.stringify({...progress.fields(),status:'succeeded',resumedPartitions:snapshot.report.resumedPartitions,updated:snapshot.report.updated,lastSuccessAt:snapshot.report.lastSuccessAt,discovered:snapshot.report.discovered}));
   }
   failures.delete(studyId);
   completed++;

@@ -6,6 +6,7 @@ import {env} from 'cloudflare:workers';
 import {database,json} from './store';
 import {disbandExpired} from './disband';
 import {validateSnapshot} from './snapshot.mjs';
+import {checkpointLifetime,usableCheckpoint} from './discovery-checkpoint.mjs';
 import seed from '../data/seed.json';
 import {keepBird,rosterMetadata} from './bird-lifecycle.mjs';
 import {archiveCandidate} from './rules.mjs';
@@ -29,6 +30,8 @@ export async function POST(req:Request){
  let input:any;try{input=JSON.parse(raw);}catch{return json({error:'Invalid JSON'},400);}
  const study=seed.studies.find(s=>s.studyId===input.studyId);if(!study)return json({error:'Study is not approved'},400);
  const db=database(),now=Date.now(),lockId='external-sync-lock';
+ const checkpointId='discovery:'+study.studyId;
+ const partitioned='eventPartition' in study&&study.eventPartition==='individual';
  if(input.action==='context'){
   await disbandExpired(now);
   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.expiresAt')<?").bind(lockId,now).run();
@@ -40,7 +43,12 @@ export async function POST(req:Request){
   if(input.skipCurrent===true&&previous?.lastSuccessSlot===syncPolicy(now).slot)return json({lease,state:previous,skipped:true});
   const identities=await db.prepare("SELECT bird_id,json_extract(payload,'$.individualId') individualId FROM history_state WHERE bird_id LIKE ?").bind(study.studyId+':%').all();
   const roster=await importRoster(db,study.studyId,now,true);
-  const context={lease,study,state:previous,metadata:metadata?JSON.parse(metadata.payload):null};
+  const context:any={lease,study,state:previous,metadata:metadata?JSON.parse(metadata.payload):null};
+  if(partitioned&&input.resumeDiscovery===true){
+   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.started')<=?").bind(checkpointId,now-checkpointLifetime).run();
+   const saved=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(checkpointId).first();
+   context.discoveryCheckpoint=saved?JSON.parse(saved.payload):null;
+  }
   // Allow older runners to finish during a rolling deployment. New runners
   // decode tracks and resolve display names on GitHub instead of the Worker.
   if(input.prepareRoster===true)return json({...context,roster,identities:identities.results});
@@ -50,6 +58,14 @@ export async function POST(req:Request){
  if(!owner||owner.lease!==input.lease||owner.studyId!==study.studyId||owner.expiresAt<now)return json({error:'Sync lease expired or invalid'},409);
  if(input.action==='release'){
   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease).run();return json({released:true});
+ }
+ if(input.action==='checkpoint'){
+  if(!partitioned||!usableCheckpoint(input.checkpoint,now))return json({error:'Invalid checkpoint'},400);
+  const {started,data}=input.checkpoint;
+  const result=await db.prepare(`INSERT INTO sync_state(id,payload) SELECT ?,? WHERE EXISTS
+   (SELECT 1 FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=? AND json_extract(payload,'$.expiresAt')>?)
+   ON CONFLICT(id) DO UPDATE SET payload=excluded.payload`).bind(checkpointId,JSON.stringify({started,data}),lockId,input.lease,Date.now()).run();
+  return result.meta.changes?json({saved:true}):json({error:'Sync lease expired'},409);
  }
  if(input.action!=='commit'||!validateSnapshot(input,now))return json({error:'Invalid snapshot'},400);
  const oldBirds=(await db.prepare(`SELECT id,${identityFields} FROM birds WHERE id LIKE ?`).bind(study.studyId+':%').all()).results;
@@ -76,6 +92,7 @@ export async function POST(req:Request){
  // A later stale fix must not cause a queued archive to disappear.
  const candidates=input.birds.filter((b:any)=>archiveCandidate(b,now)).map((b:any)=>b.id);
  if(candidates.length)rows.push(db.prepare(`INSERT OR IGNORE INTO history_state(bird_id,payload) SELECT value,? FROM json_each(?) WHERE ${guard}`).bind(JSON.stringify({version:1,complete:false,queuedAt:new Date(now).toISOString()}),JSON.stringify(candidates),input.lease));
+ if(partitioned)rows.push(db.prepare(`DELETE FROM sync_state WHERE id=? AND ${guard}`).bind(checkpointId,input.lease));
  rows.push(db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease));
  const results=await db.batch(rows);if(!results[2].meta.changes)return json({error:'Snapshot was not committed'},409);
  await refreshReplacements(now);
