@@ -3,8 +3,8 @@ import {transferableTrail,overviewTrail} from './prepared-trail.mjs';
 import {loadTimeline} from './timeline-cache.mjs';
 import {windowPoints} from './league-trails.mjs';
 const cancelled=new Set<number>(),running=new Set<number>();
-let priorityState={until:0,active:0};
-async function idle(background:boolean,requestId:number){while(background&&(priorityState.active||Date.now()<priorityState.until)){if(cancelled.has(requestId))throw Error('Cancelled');await new Promise(resolve=>setTimeout(resolve,80));}if(cancelled.has(requestId))throw Error('Cancelled');}
+let priorityState={until:0,downloadUntil:0,active:0};
+async function idle(background:boolean,requestId:number,download=false){while(background&&(priorityState.active||Date.now()<(download?priorityState.downloadUntil:priorityState.until))){if(cancelled.has(requestId))throw Error('Cancelled');await new Promise(resolve=>setTimeout(resolve,80));}if(cancelled.has(requestId))throw Error('Cancelled');}
 // Fetching, JSON decoding, sorting and GPS screening run off the UI thread.
 self.onmessage=async({data})=>{
  if(data.cancel){if(running.has(data.cancel))cancelled.add(data.cancel);return;}
@@ -12,7 +12,7 @@ self.onmessage=async({data})=>{
  const {requestId,bird,start,end,background,overview}=data;
  running.add(requestId);
  try{
-  await idle(background,requestId);
+  await idle(background,requestId,!!data.batchIds);
   if(data.batchIds){
    const readyIds=await loadTimeline.batch(data.batchIds,start,end,bird.revision);
    if(!cancelled.has(requestId))self.postMessage({requestId,readyIds});

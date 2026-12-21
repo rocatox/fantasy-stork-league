@@ -22,7 +22,7 @@ function client(background:boolean){
 }
 const backgroundRequest=client(true),priorityRequest=client(false);
 export async function preloadRecentTrails(ids:string[],revision:string,start:number,end:number,signal:AbortSignal):Promise<string[]>{
- await mapPriority.wait(signal);
+ await mapPriority.waitForDownload(signal);
  return backgroundRequest({batchIds:ids,revision},start,end,null,signal);
 }
 let backgroundTail:Promise<any>=Promise.resolve();

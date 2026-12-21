@@ -50,8 +50,9 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
 
  function stopZoom(cancelWheel=true){cancelAnimationFrame(zoomFrame.current);zoomFrame.current=0;if(cancelWheel)wheelCancel.current();}
  useEffect(()=>()=>{stopZoom();cancelAnimationFrame(panFrame.current);},[]);
- function animateCamera(target:typeof camera,duration=480){
-  mapPriority.hold(duration+1200);
+ function animateCamera(target:typeof camera,duration=480,automatic=false){
+  if(automatic)mapPriority.fit(prefs.reduced?0:duration+100);
+  else mapPriority.hold(duration+1200);
   stopZoom();
   if(prefs.reduced){setCamera(target);return;}
   const start=camera,began=performance.now();
@@ -127,7 +128,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  function togglePlay(){manualView.current=true;if(playing){setPlaying(false);return;}if(cursor>=last)setTime(first);setPlaying(true);}
  // Hold the current view while history loads, then ease into the complete trail.
  const fittedOnce=useRef(false);
- useEffect(()=>{if(manualView.current||playing||follow&&trail?.id)return;stopZoom();if(!group&&trail?.replay&&!points.length)return;const target=fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h);if(fittedOnce.current)animateCamera(target,750);else {setCamera(target);fittedOnce.current=true;}},[trackKey,group?points.length:last,size.w,size.h,defaultBounds]);
+ useEffect(()=>{if(manualView.current||playing||follow&&trail?.id)return;stopZoom();if(!group&&trail?.replay&&!points.length)return;const target=fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h);if(fittedOnce.current)animateCamera(target,750,!league&&!trail);else {setCamera(target);fittedOnce.current=true;}},[trackKey,group?points.length:last,size.w,size.h,defaultBounds]);
  const resetCamera=useMemo(()=>fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h),[points.length,routeBounds,defaultBounds,size.w,size.h]);
  const atResetView=Math.abs(camera.x-resetCamera.x)<=resetCamera.units&&Math.abs(camera.y-resetCamera.y)<=resetCamera.units&&Math.abs(camera.units/resetCamera.units-1)<.001;
  function reset(){manualView.current=false;setFollow(false);setPlaying(false);animateCamera(resetCamera,750);}
