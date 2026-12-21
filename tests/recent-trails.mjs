@@ -8,7 +8,8 @@ import {mapHistory} from './fixtures/map-history.mjs';
 
 const baseline=process.argv.includes('--baseline');
 const touch=process.argv.includes('--touch');
-const benchmark=process.argv.includes('--benchmark')||touch,single=process.argv.includes('--single');
+const idle=process.argv.includes('--idle'),priority=process.argv.includes('--priority');
+const benchmark=process.argv.includes('--benchmark')||touch||idle,single=process.argv.includes('--single');
 const recovery=process.argv.includes('--recovery');
 // Compare --filters --unfiltered-build on G5.9 with --filters on G5.11.1.
 const filters=process.argv.includes('--filters'),unfiltered=process.argv.includes('--unfiltered-build');
@@ -43,6 +44,8 @@ async function measure(mobile){
   if(mobile)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   const errors=[],requests=[];
   const batches=[];
+  let resumeFirst;
+  const firstResponse=new Promise(resolve=>{resumeFirst=resolve;});
   let first=0,failedIds=[];
   let historyBytes=0,revision=now;
   page.on('pageerror',e=>errors.push(e.message));
@@ -60,6 +63,7 @@ async function measure(mobile){
       const ids=u.searchParams.getAll('bird');
       batches.push(ids);requests.push(...ids);
       const call=batches.length;
+      if(priority&&call===1)await firstResponse;
       if(benchmark||recovery)await new Promise(r=>setTimeout(r,110));
       if(recovery&&call===1){failedIds.push(...ids);return route.fulfill({status:503,json:{error:'offline'}});}
       const response=await history.read(u);
@@ -86,6 +90,28 @@ async function measure(mobile){
   const cached=()=>page.locator('main').getAttribute('data-recent-trails-cached');
   const waitAll=()=>page.waitForFunction(()=>document.querySelector('main')?.dataset.recentTrailsCached==='191',null,{timeout:90000});
   try{
+    if(priority){
+      // Hold the first response in flight until a real gesture takes priority.
+      const initial=page.waitForRequest(r=>r.url().includes('/api/history/batch'));
+      await page.goto('http://127.0.0.1:4198/?view=map');
+      await initial;
+      const zoom=page.getByRole('button',{name:'Zoom in',exact:true});
+      if(mobile)await zoom.tap();else await zoom.click();
+      resumeFirst();
+      await page.waitForTimeout(650);
+      assert.equal(batches.length,1);
+      assert.equal(await cached(),'0');
+      await page.waitForFunction(()=>Number(document.querySelector('main')?.dataset.recentTrailsCached)>0);
+      await page.locator('.birdrow').first().click();
+      await page.locator('input[aria-label="Migration timeline"]').first().waitFor();
+      const paused=batches.length;
+      assert(paused<Math.ceil(birds.length/6));
+      await page.waitForTimeout(1500);
+      assert.equal(batches.length,paused);
+      assert.deepEqual(errors,[]);
+      console.log('PASS zoom defers prefetch and drawing, selection stops queue',{mobile,paused});
+      return;
+    }
     if(benchmark||recovery){
       const before=history.count(),start=Date.now();
       await page.addInitScript(()=>{
@@ -115,6 +141,8 @@ async function measure(mobile){
           await page.waitForFunction(target=>Number(document.querySelector('main')?.dataset.recentTrailsCached)>=target,1+i*17);
           await (i%2?out:zoom).tap();
         }
+      }else if(idle){
+        // Leave the initial camera fit uninterrupted for load measurements.
       }else if(mobile)await zoom.tap();
       else await zoom.click();
       if(recovery){
@@ -124,7 +152,7 @@ async function measure(mobile){
       await page.locator('.map-trail-status').waitFor({state:'hidden',timeout:90000});
       const elapsed=Date.now()-start,queue=Date.now()-first;
       const stats=await page.evaluate(()=>({longTasks:long.length,maxTask:Math.max(0,...long),zoomEvent:Math.max(0,...events),gradients:window.strokes,clicks:window.clicks}));
-      console.log({mobile,single,recovery,elapsed,queue,firstTrail,...stats,requests:batches.length,sql:history.count()-before,historyBytes});
+      console.log({mobile,single,recovery,elapsed,queue,firstRequest:first-start,firstTrail,...stats,requests:batches.length,sql:history.count()-before,historyBytes});
       assert.deepEqual(requests.slice(0,165).sort(),birds.slice(0,165).map(b=>b.id).sort());
       assert.deepEqual(requests.slice(165).sort(),failedIds.sort());
       assert.equal(batches.length,single?165:recovery?30:28);
@@ -248,7 +276,7 @@ async function measure(mobile){
       console.log('PASS selected bird opens without background trails',{mobile});
     }
     assert.deepEqual(errors,[]);
-  }finally{await ctx.close();}
+  }finally{resumeFirst();await ctx.close();}
 }
 try{for(const mobile of touch?[true]:[false,true])await measure(mobile);}
 finally{await browser.close();}
