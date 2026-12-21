@@ -6,6 +6,8 @@ import {build} from 'esbuild';
 
 const day=86400000,end=Date.parse('2026-11-20T12:00:00Z'),start=end-30*day;
 const ids=Array.from({length:165},(_,i)=>'study:'+i);
+ids[0]='212096177:Sample / DER AX123 (eobs 1000)';
+ids[1]='173641633:Étoile + Côte & Lac #2';
 const stores=ids.slice(0,3).map(()=>new DatabaseSync(':memory:'));
 const [main]=stores;
 main.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT)');
@@ -70,7 +72,7 @@ test('batch parity, bounds and database work',async t=>{
  const totals=()=>({statements:calls.length,returned:calls.reduce((n,c)=>n+c.rows,0)});
  const expected=[];
  for(const id of ids){
-  const res=await single(new Request('https://test/api/history?timeline=1&bird='+id+'&start='+start+'&end='+end));
+  const res=await single(new Request('https://test/api/history?timeline=1&bird='+encodeURIComponent(id)+'&start='+start+'&end='+end));
   assert.equal(res.status,200);
   expected.push({id,...await res.json()});
  }
@@ -90,7 +92,7 @@ test('batch parity, bounds and database work',async t=>{
   console.log({size,requests:Math.ceil(ids.length/size),before,after:totals()});
  }
  calls=[];
- for(const group of [[],[''],[' '],['a','a'],['x'.repeat(129)],ids.slice(0,7)]){
+ for(const group of [[],[''],[' '],['a\0b'],['a\nb'],['a','a'],['x'.repeat(129)],ids.slice(0,7)]){
   assert.equal((await batch(request(group))).status,400);
  }
  for(const params of ['','start=1','end=2','start=1&end=1','start=3&end=2','start=-1&end=2','start=1&end=Infinity','start=1&end=2&end=3','start=1&end=2&rankings=1','start=1&end='+ (30*day+2),'start='+end+'&end='+(end+day+1)]){
