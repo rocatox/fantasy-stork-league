@@ -47,13 +47,12 @@ function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
      <span className="scout-where">{location} · {distance} <span className="scout-destination">{tr("to Germany")}</span></span>
      {!eligible(bird,now)&&<small>{tr("Currently ineligible")}</small>}
     </span></span>
-    {note?<span className="scout-note">{note}</span>:<>
-     <span className="scout-date"><small>{tr("Typical arrival")}</small>{date}</span>
-     <span className="scout-record"><small>{tr("Successful arrivals")}</small><span><bdi dir="ltr">{rank.successes}/{rank.attempts}</bdi>
-      <em className="scout-percent">{Math.round(rank.successes*100/rank.attempts)}%</em></span>
+    {note&&<span className="scout-note">{note}</span>}
+     <span className="scout-date" aria-hidden={!!note}><small>{tr("Typical arrival")}</small>{date}</span>
+     <span className="scout-record" aria-hidden={!!note}><small>{tr("Successful arrivals")}</small><span>{note?'—':<><bdi dir="ltr">{rank.successes}/{rank.attempts}</bdi>
+      <em className="scout-percent">{Math.round(rank.successes*100/rank.attempts)}%</em></>}</span>
      </span>
-     <span className="scout-spread"><small>{tr("Spread")}</small>{spread==null?'—':spread.toLocaleString(currentLocale(),{maximumFractionDigits:1})+' '+tr("d")}</span>
-    </>}
+     <span className="scout-spread" aria-hidden={!!note}><small>{tr("Spread")}</small>{spread==null?'—':spread.toLocaleString(currentLocale(),{maximumFractionDigits:1})+' '+tr("d")}</span>
     <span className="scout-country" aria-hidden="true">{location}</span>
     <span className="scout-distance" aria-hidden="true">{distance}</span>
     <svg className="scout-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
@@ -69,11 +68,11 @@ function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
  </div>;
 }
 
-export default function ScoutProfiles({birds,now,revision,starred,onStar,onMap,orderKey,orderRef,waiting,loaded,rankings,failed}:any){useLocale();
+export default function ScoutProfiles({birds,now,revision,starred,onStar,onMap,orderKey,orderRef,waiting,loaded,loading,rankings,failed}:any){useLocale();
  const order=stableScoutOrder(orderRef.current,waiting&&orderRef.current?orderRef.current.key:orderKey,birds);
  if(!waiting)orderRef.current=order;
  const byId=new Map(birds.map((b:any)=>[b.id,b]));
- return <div className="scout-board">
+ return <div className="scout-board" aria-busy={loading}>
   <div className="scout-compact">
    {birds.length>0&&<div className="scout-columns" aria-hidden="true">
     <span>{tr("Stork")}</span><span>{tr("Typical arrival")}</span><span>{tr("Successful arrivals")}</span><span>{tr("Spread")}</span><span>{tr("Country")}</span><span>{tr("To Germany")}</span>

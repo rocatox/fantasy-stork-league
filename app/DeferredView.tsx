@@ -13,16 +13,16 @@ class ViewError extends Component<{children:ReactNode}> {
   }
 }
 
-export function deferredView<P extends object>(load:()=>Promise<{default:ComponentType<P>}>){
+export function deferredView<P extends object>(load:()=>Promise<{default:ComponentType<P>}>,loadingClass?:string){
   const View=lazy(load);
   return function Deferred(props:P){
     useLocale();
     return <ViewError>
-      <Suspense fallback={<div role="status">{tr("Loading…")}</div>}>
+      <Suspense fallback={<div className={loadingClass} role="status">{tr("Loading…")}</div>}>
         <View {...props}/>
       </Suspense>
     </ViewError>;
   };
 }
 
-export const DeferredMap=deferredView(()=>import('./MigrationMap'));
+export const DeferredMap=deferredView(()=>import('./MigrationMap'),'map map-loading');

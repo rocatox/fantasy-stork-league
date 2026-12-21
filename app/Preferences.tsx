@@ -5,7 +5,7 @@ import DeleteAccount from './DeleteAccount';
 import AccountPrivacy from './AccountPrivacy';
 import HelpSettings from './HelpSettings';
 import {NotificationSettings} from './Notifications';
-import {createContext,useContext,useEffect,useState,useRef} from 'react';
+import {createContext,useContext,useEffect,useLayoutEffect,useState,useRef} from 'react';
 import {defaults,preferences,distanceValue} from '../lib/preferences.mjs';
 import './Settings.css';
 import {watchDevicePreferences,resolvedPreferences} from '../lib/device-preferences.mjs';
@@ -23,7 +23,8 @@ export function PreferencesProvider({auth,children}:any){useLocale();
  const [browserLanguages,setBrowserLanguages]=useState(()=>navigator.languages?.length?[...navigator.languages]:[navigator.language]);
  useEffect(()=>{const change=()=>setBrowserLanguages(navigator.languages?.length?[...navigator.languages]:[navigator.language]);window.addEventListener('languagechange',change);return()=>window.removeEventListener('languagechange',change);},[]);
  const locale=resolveLanguage(value.language,browserLanguages);
- useEffect(()=>{setLanguage(locale);document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';},[locale]);
+ // Apply document direction before the toolbar and results are painted.
+ useLayoutEffect(()=>{setLanguage(locale);},[locale]);
  const {dark,reduced}=resolvedPreferences(value,{dark:systemDark,reduced:systemReduced});
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.reducedMotion=String(reduced);},[dark,reduced]);
  async function update(patch:any){const next=preferences({...value,...patch}),current=key;setValue(next);setError('');try{localStorage.setItem(key,JSON.stringify(next));}catch{setError(tr("Device storage is unavailable."));}if(auth?.signedIn&&auth?.savePreferences){setSaving(true);try{await auth.savePreferences(next);}catch{if(owner.current===current)setError(tr("Saved on this device; account sync failed. Try saving again."));}finally{if(owner.current===current)setSaving(false);}}}

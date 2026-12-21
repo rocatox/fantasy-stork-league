@@ -80,3 +80,17 @@ html[data-theme=dark] .scout-board{--card:#19243b;--wash:#29344b;--secondary:#bd
  .scout-board .scout-summary{grid-template-columns:1fr 1.15fr .75fr 14px}
  .scout-summary:has(.scout-record) .scout-chevron{grid-row:2/4}
 }
+
+/* Keep the footer below the fold until we know the roster size. */
+.scout-board[aria-busy=true]{min-height:100svh}
+/* Rows already show the loading state. Keep its announcement out of the toolbar layout. */
+.scout-loading-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* On narrow screens the localized labels determine the height of the stats.
+   Keep their grid tracks in place behind loading and unavailable notes. */
+.scout-summary :is(.scout-date,.scout-record,.scout-spread)[aria-hidden=true]{visibility:hidden}
+@media(max-width:880px){
+ .scout-note{grid-row:2/4;align-self:center}
+}
+@media(min-width:881px){
+ .scout-summary :is(.scout-date,.scout-record,.scout-spread)[aria-hidden=true]{display:none}
+}
