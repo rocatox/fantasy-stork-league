@@ -132,8 +132,19 @@ const previousAlertCounts=managers.map(id=>account(id).events.length);const send
 pass('Delayed GPS arrival takes first place and revises other scores; repeat imports create no duplicate alerts or emails');
 histories.set(late,histories.get(late).map(e=>({...e,...(e.event_id.includes('-arrival')||e.event_id.includes('-confirm')?{visible:'false'}:{})})));now+=DAY;await all();assert.equal(board().birds.find(b=>b.birdId===late).points,0);assert.equal(board().birds.find(b=>b.birdId===pre).points,47.5);
 pass('Withdrawn GPS evidence retracts arrival and restores tied points');
-// After season-end coverage and the 72-hour review interval, finalize without inbox visits.
-now=Date.parse('2027-07-02T12:00:00Z');await all();assert.equal(board().status,'reconciling');now+=4*DAY;await notificationTick(now);await finish();assert.equal(board().status,'complete');
+// One source stays unavailable through the end of review. Timer ticks and
+// successful checks for the other 47 picks must not announce a winner.
+now=Date.parse('2027-07-02T12:00:00Z');await all();assert.equal(board().status,'reconciling');
+now+=4*DAY;
+for(const p of l.picks)if(p.birdId!==pre)await commit(p);
+await notificationTick(now);await finish();
+assert.equal(board().status,'reconciling');assert.equal(board().dataStale,true);
+assert.equal(board().birds.find(b=>b.birdId===pre).points,47.5);
+for(const id of managers)assert.ok(!account(id).events.some(e=>e.title==='Final results'));
+assert.deepEqual((await (await admin({action:'queue'})).json()).targets.map(t=>t.birdId),[pre]);
+now+=20*60000;await commit(l.picks.find(p=>p.birdId===pre));
+await notificationTick(now);await finish();assert.equal(board().status,'complete');
+pass('Final notifications wait for the last post-review export while prior tied points remain visible');
 assert.equal(board().birds.filter(b=>b.status==='nonfinisher').length,46);assert.equal(board().birds.find(b=>b.birdId===deadKept).points,0);
 for(const id of managers){const a=account(id),finals=a.events.filter(e=>e.title==='Final results');assert.equal(finals.length,1);assert.equal(finals.filter(e=>!e.suppressed).length,a.preferences.race?1:0);const t=board().teams.find(t=>t.userId===id);assert.ok(finals[0].body.includes('#'+t.rank));assert.ok(finals[0].body.includes(t.points+' points'));}
 pass('46 nonfinishers score zero, team ties settle, and final results follow My race updates only');
@@ -143,8 +154,10 @@ user('outsider');assert.equal((await (await inboxGet(new Request('https://storkl
 const before=sent.length;await finish();assert.equal(sent.length,before);assert.ok(sent.length>0);assert.ok(sent.every(m=>m.to.map(t=>t.email).every(to=>to.endsWith('@example.test'))));
 assert.equal(sql.prepare("SELECT COUNT(*) n FROM notification_email_queue WHERE status='pending'").get().n,0);
 pass('Private inboxes, email transport mocked exclusively to example.test, empty retry queues, and no real external requests');
-// A partial final verification must leave only unfinished birds due on retry.
+// The next daily check must leave only unfinished birds due on retry.
 const queueSize=async(force=false)=>(await (await admin({action:'queue',force})).json()).targets.length;
+assert.equal(await queueSize(),0);
+now+=DAY;
 assert.equal(await queueSize(),48);
 await commit(l.picks[0]);
 assert.equal(await queueSize(),47);

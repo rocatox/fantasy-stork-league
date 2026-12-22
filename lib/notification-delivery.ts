@@ -27,11 +27,18 @@ export async function deliverNotificationEvent(now=Date.now()){
   const event=await db.prepare(eligibleQuery).first();
   if(!event)return {status:'empty'};
   const payload=JSON.parse(event.payload),league=payload.league;
+  // SQLite triggers store whole seconds. Recover the precise time from checks
+  // already in this snapshot, never from later imports or the delivery clock.
+  let snapshotAt=event.created_at;
+  if(snapshotAt%1000===0)for(const result of payload.results||[]){
+   const checked=Date.parse(result.checkedAt);
+   if(checked>snapshotAt&&checked<event.created_at+1000&&checked<=now)snapshotAt=checked;
+  }
   if(payload.cycleId){
    const snapshot=await db.prepare('SELECT l.payload,c.closed_at FROM race_notification_cycle_leagues l JOIN race_notification_cycles c ON c.id=l.cycle_id WHERE l.cycle_id=? AND l.league_id=?').bind(payload.cycleId,league.id).first();
    if(!snapshot)throw Error('Cycle snapshot missing; retaining notification');
-   league.standings=cycleStandings(payload,JSON.parse(snapshot.payload),event.created_at,snapshot.closed_at);
-  }else league.standings=standings(league,payload.results,event.created_at);
+   league.standings=cycleStandings(payload,JSON.parse(snapshot.payload),snapshotAt,snapshot.closed_at);
+  }else league.standings=standings(league,payload.results,snapshotAt);
   for(const member of league.members){
    if(member.deleted)continue;
    let saved=false;

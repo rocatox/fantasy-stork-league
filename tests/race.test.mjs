@@ -14,7 +14,8 @@ const event=(id,time,extra={})=>({event_id:id,timestamp:time,individual_local_id
 const collect=(events,now=end+10*86400000,individual=animal)=>{const c=arrivalCollector({year,individual,deployments,now,classify:germanyPosition});events.forEach(e=>c.add(e));return c.result();};
 const league={year,status:'ready',size:2,members:[{id:'alice',name:'Alice'},{id:'bob',name:'Bob'},{id:'cara',name:'Cara'}],picks:[['a','alice'],['b','bob'],['c','cara'],['d','alice'],['e','bob'],['f','cara']].map(([birdId,userId])=>({birdId,userId}))};
 const corroborate=events=>events.flatMap(e=>[e,{...e,event_id:e.event_id+'-confirmation',timestamp:new Date(Date.parse(e.timestamp)+10*60000).toISOString()}]);
-const result=(birdId,events,at,previous)=>reconcileResult(previous,{birdId,year,boundaryVersion:'fixture',...collect(corroborate(events),at)},at);
+const result=(birdId,events,at,previous)=>reconcileResult(previous,{birdId,year,startedAt:new Date(at).toISOString(),boundaryVersion:'fixture',...collect(corroborate(events),at)},at);
+const recheck=(s,at)=>reconcileResult(s,{...s,startedAt:new Date(at).toISOString()},at);
 export function simulate(){
  const feb=iso('2027-02-02T12:00:00Z'),tie='2027-02-01T10:00:00Z';
  let states=league.picks.map(p=>result(p.birdId,[],feb));
@@ -33,9 +34,12 @@ export function simulate(){
  update('f',[event('last',new Date(end-1).toISOString()),event('late',new Date(end).toISOString())],july);
  update('e',[event('hidden',tie,{visible:'false'}),event('boundary',tie,{location_long:String(boundaryPoint[0]),location_lat:String(boundaryPoint[1])})],july);
  update('d',[event('outside',tie,{location_long:'2'})],july);
- states=states.map(s=>reconcileResult(s,{...s},july));
+ states=states.map(s=>recheck(s,july));
  board=standings(league,states,july);assert.equal(board.birds.find(b=>b.birdId==='f').points,4);assert.equal(board.birds.find(b=>b.birdId==='d').status,'nonfinisher');assert.equal(board.status,'reconciling');steps.push({stage:'Late June 30 fix; nonfinishers score zero',board});
- const final=iso('2027-07-06T12:00:00Z');board=standings(league,states,final);assert.equal(board.status,'complete');assert.equal(board.provisional,false);assert.deepEqual(board.teams.map(t=>[t.name,t.points,t.rank]),[['Alice',5.5,1],['Bob',5.5,1],['Cara',4,3]]);steps.push({stage:'Settled season',board});
+ const final=iso('2027-07-06T12:00:00Z');
+ assert.equal(standings(league,states,final).status,'reconciling');
+ states=states.map(s=>recheck(s,final));
+ board=standings(league,states,final);assert.equal(board.status,'complete');assert.equal(board.provisional,false);assert.deepEqual(board.teams.map(t=>[t.name,t.points,t.rank]),[['Alice',5.5,1],['Bob',5.5,1],['Cara',4,3]]);steps.push({stage:'Settled season',board});
  // Later correction still reopens results rather than silently retaining wrong scores.
  update('a',[event('a',tie,{visible:'false'})],final+1000);board=standings(league,states,final+1000);assert.equal(board.status,'reconciling');assert.equal(board.provisional,true);steps.push({stage:'Post-review correction reopens standings',board});
  return steps;
@@ -53,6 +57,40 @@ test('a line crossing Germany between two outside fixes is not a recorded arriva
 test('a scan begun before season end cannot finalize missing arrivals',()=>{
  const states=league.picks.map(p=>({...result(p.birdId,[],end+1),startedAt:new Date(end-1).toISOString()}));
  const board=standings(league,states,end+5*86400000);assert.equal(board.status,'reconciling');assert.equal(board.provisional,true);assert.equal(board.dataPending,true);
+});
+
+test('stale exports preserve supported points and keep unverified birds awaiting data',()=>{
+ const at=iso('2027-03-01'),states=league.picks.map(p=>result(p.birdId,p.birdId==='a'?[event('first','2027-02-01')]:[],at));
+ for(const now of [at+7200001,end+PROVISIONAL_MS]){
+  const board=standings(league,states,now);
+  assert.equal(board.dataStale,true);assert.equal(board.provisional,true);
+  assert.equal(board.birds[0].points,6);assert.equal(board.birds[0].status,'arrived');
+  assert.ok(board.birds.slice(1).every(b=>b.status==='awaiting-data'));
+ }
+});
+
+test('review requires a valid export begun after the deadline for every pick, including finishers',()=>{
+ const due=end+PROVISIONAL_MS;
+ const states=league.picks.map(p=>recheck(result(p.birdId,p.birdId==='a'?[event('first','2027-02-01')]:[],end),due));
+ const stamp=t=>new Date(t).toISOString();
+ for(const patch of [{startedAt:stamp(due-1)},{startedAt:null},{startedAt:stamp(due+1)},{checkedAt:null},{checkedAt:stamp(due+1)},{changedAt:'invalid'}]){
+  const board=standings(league,[{...states[0],...patch},...states.slice(1)],due);
+  assert.equal(board.status,'reconciling');assert.equal(board.provisional,true);
+  assert.equal(board.birds[0].points,6);
+ }
+ assert.equal(standings(league,states,due).status,'complete');
+ const repaired=recheck({...states[0],changedAt:null},due+1);
+ assert.equal(repaired.changedAt,stamp(due+1));
+ assert.equal(standings(league,[repaired,...states.slice(1)],due+1).status,'reconciling');
+ assert.equal(standings(league,states,due+180*86400000).status,'complete');
+ const corrected=result('b',[event('earlier','2027-01-25')],due+1,states[1]);
+ states[1]=corrected;
+ const next=due+1+PROVISIONAL_MS;
+ states[1]=recheck(corrected,next);
+ const waiting=standings(league,states,next);
+ assert.equal(waiting.status,'reconciling');assert.equal(waiting.birds[0].birdId,'b');
+ assert.equal(waiting.birds[1].points,5);
+ assert.equal(standings(league,states.map(s=>recheck(s,next)),next).status,'complete');
 });
 
 test('isolated German outlier never scores; fresh arrival waits for independent corroboration',()=>{

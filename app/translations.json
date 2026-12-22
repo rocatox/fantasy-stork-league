@@ -1943,11 +1943,11 @@
     "fr": "Classement de la ligue",
     "ar": "ترتيب الدوري"
   },
-  "Some birds are awaiting their first season check.": {
-    "es": "Algunas aves esperan su primera revisión de temporada.",
-    "de": "Einige Vögel warten auf ihre erste Saisonprüfung.",
-    "fr": "Certains oiseaux attendent leur première vérification de saison.",
-    "ar": "تنتظر بعض الطيور أول فحص لها هذا الموسم."
+  "Some season checks are pending.": {
+    "es": "Hay revisiones de temporada pendientes.",
+    "de": "Einige Saisonprüfungen stehen noch aus.",
+    "fr": "Certaines vérifications de saison sont en attente.",
+    "ar": "بعض فحوص الموسم لا تزال معلّقة."
   },
   "Some season checks are overdue.": {
     "es": "Algunas revisiones de temporada están atrasadas.",

@@ -21,6 +21,12 @@ now+=3600000;commit('bird-b',{migrationStart:{observedAt:'2027-03-01T09:00:00Z',
 now+=3600000;commit('bird-a',{arrival:null,revision:3,changedAt:new Date(now).toISOString()});now+=3600000;commit('bird-a',{arrival,revision:4,changedAt:new Date(now).toISOString()});
 // Cover the whole race after its end, then run the same settlement snapshot as the timer.
 now=Date.parse('2027-07-01T06:00:00Z');commit('bird-a');commit('bird-b');now+=4*day;
+commit('bird-a');
+for(const c of cases)assert.ok(!c.accounts.a.events.some(e=>e.title==='Final results'));
+// Routine unchanged checks skip the optimized trigger. Compare both paths at
+// the next settlement tick, when the last verification is visible to both.
+const stamp=new Date(now).toISOString();
+for(const c of cases)c.db.prepare("UPDATE race_results SET payload=json_set(payload,'$.startedAt',?,'$.checkedAt',?) WHERE bird_id='bird-b'").run(stamp,stamp);
 for(const c of cases){const results=c.db.prepare('SELECT payload FROM race_results').all().map(r=>JSON.parse(r.payload));c.db.prepare('INSERT INTO notification_outbox(event_key,created_at,payload) VALUES(?,?,?)').run('settlement',now,JSON.stringify({league,results}));}compare();assert.ok(cases[1].accounts.a.events.some(e=>e.title==='Final results'));
 // Correction after finalization must reopen and preserve the same update notifications.
 now+=3600000;commit('bird-a',{arrival:null,revision:5,changedAt:new Date(now).toISOString()});
