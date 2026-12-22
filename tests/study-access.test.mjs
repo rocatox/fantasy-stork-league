@@ -4,6 +4,16 @@ import {expectedStudyLicense} from '../lib/study-access.mjs';
 import {readFileSync} from 'node:fs';
 import {STUDY_IDS} from '../lib/operational-policy.mjs';
 const seed=JSON.parse(readFileSync(new URL('../data/seed.json',import.meta.url)));
+test('Bavaria credits the 2026 dataset revision and keeps the live study license',()=>{
+ const study=seed.studies.find(s=>s.studyId==='24442409');
+ assert.equal(study.attribution,'Fiedler W, Leppelsack E, Leppelsack H, Stahl T, Wieding O, Wikelski M. 2026. Data from: Study "LifeTrack White Stork Bavaria" (2014-2023). Movebank Data Repository.');
+ assert.equal(study.citationUrl,'https://doi.org/10.5441/001/1.v1cs4nn0_3');
+ // Movebank lists the revised DOI before the resolver has registered it.
+ assert.equal(study.repositoryUrl,'https://datarepository.movebank.org/handle/10255/move.902_3');
+ assert.equal(expectedStudyLicense(study),'CC_BY');
+ assert.equal(study.licenseUrl,'https://creativecommons.org/licenses/by/4.0/');
+});
+
 test('Saintonge collaborator access is scoped and citation preserved verbatim',()=>{
  const study=seed.studies.find(s=>s.studyId==='247772625');
  assert.equal(expectedStudyLicense(study),'CUSTOM');
