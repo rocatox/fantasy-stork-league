@@ -1,6 +1,7 @@
 // Isolated combined season: production handlers, in-memory SQLite and intercepted HTTP.
 // Never reads production credentials or dispatches external network requests.
 import assert from 'node:assert/strict';
+import {recordStudyCheck} from './fixtures/study-check.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -77,6 +78,14 @@ assert.equal(stored(lid).trades.find(t=>t.id===cancelled).status,'cancelled');as
 pass('Pool swap transfers ownership, cancels impossible proposal, and notifies only the other manager');
 const pre=owned('p2')[0],during=owned('p3')[0],deadSwap=owned('p4')[0],deadKept=owned('p5')[0],late=owned('p6')[0];
 for(const id of [pre,during])changeBird(id,{latestValidFixUtc:'2026-11-01T00:00:00Z'});
+recordStudyCheck(sql,now-8*3600000,stored(lid).picks.filter(p=>[pre,during].includes(p.birdId)));
+await get();await drain();
+for(const id of ['p2','p3']){
+ assert.equal(stored(lid).picks.find(p=>p.birdId===owned(id)[0]).replacementRequired,undefined);
+ assert.equal(account(id).events.some(e=>e.category==='replacements'),false);
+}
+pass('An overdue study does not announce replacement opportunities for stale observations');
+recordStudyCheck(sql,now,stored(lid).picks.filter(p=>[pre,during].includes(p.birdId)));
 for(const id of [deadSwap,deadKept])changeBird(id,{recordedDead:true});await get();await drain();await mail();
 for(const id of [pre,during,deadSwap,deadKept])assert.ok(stored(lid).picks.find(p=>p.birdId===id).replacementRequired);
 changeBird(pre,{latestValidFixUtc:new Date(now).toISOString(),distanceToGermanyMiles:100});await get();assert.equal(stored(lid).picks.find(p=>p.birdId===pre).replacementRequired,undefined);
