@@ -24,7 +24,16 @@ function scenario({label,signal,afterSeason=false,delayedDrain=false}){
  if(!signal&&!afterSeason)assert.equal(cases[1].jobs,2,'league snapshot plus one neutral initial baseline');
  if(signal==='arrival'){assert.ok(cases[1].accounts.a.events.some(e=>e.title==='Arrival confirmed'));assert.ok(cases[1].accounts.a.events.some(e=>e.title==='Race score updated'&&e.body.includes('8 points')),'last neutral import must unlock points');}
  if(signal==='migration')assert.ok(cases[1].accounts.a.events.some(e=>e.title==='Migration detected'));
- if(afterSeason){now+=4*day;for(const c of cases){const results=c.db.prepare('SELECT payload FROM race_results').all().map(r=>JSON.parse(r.payload));c.db.prepare('INSERT INTO notification_outbox(event_key,created_at,payload) VALUES(?,?,?)').run('settlement',now,JSON.stringify({league,results}));}drain();assert.ok(cases[1].accounts.a.events.some(e=>e.title==='Final results'));}
+ if(afterSeason){
+  now+=4*day;
+  const stamp=new Date(now).toISOString();
+  for(const c of cases){
+   c.db.prepare("UPDATE race_results SET payload=json_set(payload,'$.startedAt',?,'$.checkedAt',?)").run(stamp,stamp);
+   const results=c.db.prepare('SELECT payload FROM race_results').all().map(r=>JSON.parse(r.payload));
+   c.db.prepare('INSERT INTO notification_outbox(event_key,created_at,payload) VALUES(?,?,?)').run('settlement',now,JSON.stringify({league,results}));
+  }
+  drain();assert.ok(cases[1].accounts.a.events.some(e=>e.title==='Final results'));
+ }
  for(const c of cases)c.db.close();
  console.log('PASS initial import:',label,cases.map(c=>c.jobs));
 }

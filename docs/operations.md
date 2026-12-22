@@ -37,8 +37,10 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 
 The race runner checks active seasons first, then unresolved seasons, then finalized seasons. It checks the oldest results first within each group. Each bird gets at most one download per season per pass, using the fastest schedule required by its leagues.
 
+Final standings require a successful full-season export for every pick, started at or after the later of 72 hours past season end and 72 hours past the league’s latest result change. A roster import cannot substitute for a race export. During an outage, confirmed arrivals retain their points in the provisional standings. Birds without arrivals show “Awaiting data” when checks are missing or overdue. Check the race queue for unresolved birds before investigating missing final notifications. Once verified, results stay final through later maintenance outages unless a correction reopens review.
+
 - After the July 1 Eastern midnight finish, unresolved results use the six-hour maintenance windows even during a later live season.
-- Finalized results get a check after the 72-hour review, then one check per Eastern calendar day through July 31 and one per Eastern calendar month starting August 1. A scoring correction reopens review. A late change in an older season may take until the next monthly check to surface.
+- After verification, finalized results get one check per Eastern calendar day through July 31 and one per Eastern calendar month starting August 1. A scoring correction reopens review. A late change in an older season may take until the next monthly check to surface.
 - Only committed exports count. The export start determines the period so a check spanning midnight does not consume the next period. Missed birds stay due on the next run. Rule, migration detector or boundary version mismatches bypass the longer intervals.
 - Manual `reconcile` requests include all eligible seasons and bypass the usual same-slot skip. Workflow budgets still apply. Scheduled queue totals omit previous-season checks that are already current.
 

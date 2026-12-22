@@ -61,7 +61,10 @@ for(const m of members){globalThis.seasonNotificationUser={userId:m.id};const sn
 await setPrefs(members[3],{race:true,leagueRace:true});globalThis.seasonNotificationUser={userId:'neither'};assert.equal((await (await inboxGet(new Request('https://season.test/api/notifications'))).json()).items.filter(e=>e.title==='Migration detected').length,0);await setPrefs(members[3],{race:false,leagueRace:false});globalThis.seasonNotificationUser=null;
 // All four migrants finish; the control birds remain nonfinishers.
 for(const b of birds.filter(b=>b.kind==='migrant')){histories.get(b.id).push(...[0,1].map(h=>({...events(b)[0],event_id:`${b.individual.id}-arrival-${h}`,timestamp:new Date(Date.parse('2027-03-01T10:00Z')+b.offset*DAY+h*3600000).toISOString(),location_long:'10',location_lat:'51'})));}
-for(let day=0;day<4;day++){now=Date.parse('2027-03-01T12:00Z')+day*DAY;for(const b of birds)await commit(b);await background();}
+for(let day=0;day<4;day++){now=Date.parse('2027-03-01T12:00:00.375Z')+day*DAY;for(const b of birds)await commit(b);await background();}
+// SQLite trigger time is rounded down to the second but the captured checks
+// include milliseconds. The last check must still release provisional points.
+for(const m of members)assert.equal(account(m.id).raceSnapshots[league.id].birds.filter(b=>b.points>0).length,4);
 for(const m of members)assert.equal(account(m.id).events.filter(e=>e.title==='Arrival confirmed'&&!e.suppressed).length,expected[m.id]);
 // Final results settle while the app is closed and obey only My race updates.
 now=Date.parse('2027-07-05T12:00Z');for(const b of birds)await commit(b);await background();
