@@ -1,21 +1,14 @@
 import {archiveStores,shardedHistory} from './history-shards';
 import {refreshReplacements} from './replacements';
+import {inactivityReports} from './inactivity-reports';
 import {env} from 'cloudflare:workers';
 import {database} from './store';
 import {keepBird,birdRecord,rosterMetadata,retentionDecision} from './bird-lifecycle.mjs';
 
 async function removableBirds(db:any,birds:any[],now:number){
  const candidates=birds.filter(b=>!keepBird(b,now));
- const ids=[...new Set(candidates.filter(b=>retentionDecision(b,null,now)==='hold').map(b=>b.studyId))];
- const reports=new Map();
- if(ids.length){
-  // Join by the exact success timestamp written in the snapshot transaction.
-  // Never substitute the latest global run or a previous successful discovery.
-  const rows=await db.prepare(`SELECT s.id,r.payload FROM sync_state s JOIN sync_runs r
-   ON r.id=json_extract(s.payload,'$.lastSuccessAt')||':'||substr(s.id,7)
-   WHERE s.id IN (${ids.map(()=>'?').join(',')})`).bind(...ids.map(id=>'study:'+id)).all();
-  for(const row of rows.results)reports.set(row.id.slice(6),JSON.parse(row.payload));
- }
+ const ids=new Set(candidates.filter(b=>retentionDecision(b,null,now)==='hold').map(b=>b.studyId));
+ const reports=await inactivityReports(db,ids);
  return candidates.filter(b=>retentionDecision(b,reports.get(b.studyId),now)==='remove');
 }
 // Called by the scheduled history queue even when no GPS import is due.

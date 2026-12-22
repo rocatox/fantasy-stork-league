@@ -1,6 +1,7 @@
 import {database} from './store';
 import {cutoff,DAY} from './rules.mjs';
-import {birdStatus} from './bird-lifecycle.mjs';
+import {birdStatus,confirmedInactivity} from './bird-lifecycle.mjs';
+import {inactivityReports} from './inactivity-reports';
 
 // Persist the replacement right before off-season cleanup removes the live bird.
 // Recovery clears the replacement alert; the flag never disqualifies race evidence.
@@ -8,7 +9,9 @@ export async function refreshReplacements(now=Date.now(),userId?:string,birdId?:
  const db=database();
  // Race claims inspect one bird. Healthy birds with no replacement flag need
  // no league JSON returned; dormant/deceased birds still get the original rules.
- const fields="id,json_extract(payload,'$.studyId') AS studyId,json_extract(payload,'$.latestValidFixUtc') AS latestValidFixUtc,json_extract(payload,'$.recordedDead') AS recordedDead";
+ const fields=`id,json_extract(payload,'$.studyId') AS studyId,json_extract(payload,'$.latestValidFixUtc') AS latestValidFixUtc,
+  json_extract(payload,'$.recordedDead') AS recordedDead,json_extract(payload,'$.individualId') AS individualId,
+  json_extract(payload,'$.syncedAt') AS syncedAt`;
  const one=birdId?await db.prepare('SELECT '+fields+' FROM birds WHERE id=?').bind(birdId).first():null;
  if(birdId&&!one)return;
  const bird=one;
@@ -28,6 +31,12 @@ export async function refreshReplacements(now=Date.now(),userId?:string,birdId?:
    for(const b of found.results)birds.set(b.id,b);
   }
  }
+ const pending=new Set<string>();
+ for(const {league} of loaded)for(const pick of league.picks){
+  const b=birds.get(pick.birdId);
+  if(!pick.replacementRequired&&b?.studyId&&b.individualId&&birdStatus(b,now)==='inactive')pending.add(b.studyId);
+ }
+ const reports=await inactivityReports(db,pending);
  for(const {row,league} of loaded){
   const start=cutoff(league.year);let changed=false;
   for(const pick of league.picks){
@@ -37,6 +46,12 @@ export async function refreshReplacements(now=Date.now(),userId?:string,birdId?:
    const status=birdStatus(bird,now);
    if(status==='active'&&pick.replacementRequired){delete pick.replacementRequired;changed=true;}
    if(pick.replacementRequired)continue;
+   // An unverified gap must not create a replacement notice or make
+   // cleanTrades cancel a pending offer. Existing rights survive outages.
+   if(status==='inactive'){
+    if(pick.individualId&&String(pick.individualId)!==String(bird.individualId))continue;
+    if(!confirmedInactivity(bird,reports.get(bird.studyId),now))continue;
+   }
    // A gap already over 30 days at the deadline can be recognized by the first
    // post-deadline job. Death first reported after the start is not backdated.
    const inactiveBeforeStart=Date.parse(bird.latestValidFixUtc)+30*DAY<start&&status==='inactive';

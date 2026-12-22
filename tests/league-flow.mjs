@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {build} from 'esbuild';
 import {readFileSync} from 'node:fs';
 import {standings} from '../lib/race.mjs';
+import {recordStudyCheck} from './fixtures/study-check.mjs';
 import {cutoff,turn,eligible} from '../lib/rules.mjs';
 const RealDate=Date;let now=Date.parse('2027-01-10T12:00:00Z');
 globalThis.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};
@@ -50,6 +51,7 @@ const readyId=l.id;let readyPicks=l.picks;
 // per-league uniqueness and optimistic concurrency.
 changeBird('bird-0',{recordedDead:true});
 changeBird('bird-1',{latestValidFixUtc:'2026-11-01T00:00:00Z'});
+recordStudyCheck(sql,now,[l.picks[1]]);
 user(order[0]);await get();
 assert.equal(stored(readyId).picks[0].replacementRequired.reason,'deceased');
 assert.equal(stored(readyId).picks[1].replacementRequired.reason,'inactive');
@@ -183,11 +185,46 @@ now=Date.parse('2027-01-10T12:00:00Z');sql.exec('DELETE FROM leagues');seedBirds
 let replacementLeague=await league(2);user('owner');replacementLeague=await post({action:'start',id:replacementLeague.id});
 for(let i=0;i<2;i++){user(replacementLeague.members[turn(i,2)].id);replacementLeague=await post({action:'pick',id:replacementLeague.id,birdId:'bird-'+i});}
 changeBird('bird-0',{recordedDead:true});changeBird('bird-1',{latestValidFixUtc:'2026-11-01T00:00:00Z'});
+recordStudyCheck(sql,now,[replacementLeague.picks[1]]);
 for(let i=0;i<2;i++){user(replacementLeague.picks[i].userId);await get();const before=JSON.stringify(stored(replacementLeague.id).picks);for(const action of ['replace','swap'])await post({action,id:replacementLeague.id,originalBirdId:'bird-'+i,birdId:'bird-'+(30+i)},409);assert.equal(JSON.stringify(stored(replacementLeague.id).picks),before);}
 for(let i=2;i<12;i++){user(replacementLeague.members[turn(i,2)].id);replacementLeague=await post({action:'pick',id:replacementLeague.id,birdId:'bird-'+i});}
 assert.equal(replacementLeague.status,'ready');
 for(let i=0;i<2;i++){user(replacementLeague.picks[i].userId);replacementLeague=await post({action:i===0?'swap':'replace',id:replacementLeague.id,originalBirdId:'bird-'+i,birdId:'bird-'+(30+i)});assert.ok(replacementLeague.picks.some(p=>p.birdId==='bird-'+(30+i)&&!p.replacementRequired));}
 console.log('PASS: deceased and inactive replacements rejected during drafting and allowed after the entire league finishes.');
+// An outage must not invalidate a pending offer or grant a replacement right.
+const rid=replacementLeague.id;
+const [offered,requested]=replacementLeague.picks;
+user(offered.userId);
+const proposal=await post({action:'proposeTrade',id:rid,to:requested.userId,offer:[offered.birdId],request:[requested.birdId]});
+const offerId=proposal.trades.at(-1).id;
+const offerStatus=()=>stored(rid).trades.find(t=>t.id===offerId).status;
+const flag=()=>stored(rid).picks.find(p=>p.birdId===offered.birdId).replacementRequired;
+changeBird(offered.birdId,{latestValidFixUtc:'2026-11-01T00:00:00Z'});
+recordStudyCheck(sql,now-8*3600000,[offered]);
+for(const report of [null,{metadataRefreshed:false},{validEventRows:0},{resumedPartitions:3}]){
+ if(report)recordStudyCheck(sql,now,[offered],report);
+ await get();
+ assert.equal(flag(),undefined);
+ await post({action:'replace',id:rid,originalBirdId:offered.birdId,birdId:'bird-33'},409);
+ assert.equal(offerStatus(),'pending');
+}
+changeBird(offered.birdId,{latestValidFixUtc:new Date(now).toISOString()});
+await get();assert.equal(offerStatus(),'pending');assert.equal(flag(),undefined);
+user(requested.userId);await post({action:'acceptTrade',id:rid,tradeId:offerId});
+assert.equal(offerStatus(),'accepted');
+user(offered.userId);
+await post({action:'proposeTrade',id:rid,to:requested.userId,offer:[requested.birdId],request:[offered.birdId]});
+changeBird(offered.birdId,{latestValidFixUtc:'2026-11-01T00:00:00Z'});
+recordStudyCheck(sql,now,[{...offered,individualId:'wrong'}]);
+await get();assert.equal(stored(rid).trades.at(-1).status,'pending');
+recordStudyCheck(sql,now,[offered]);
+await get();assert.equal(flag().reason,'inactive');assert.equal(stored(rid).trades.at(-1).status,'cancelled');
+const prior=flag();
+sql.prepare('DELETE FROM sync_state WHERE id=?').run('study:24442409');
+await get();assert.deepEqual(flag(),prior);
+changeBird(offered.birdId,{latestValidFixUtc:new Date(now).toISOString()});
+await get();assert.equal(flag(),undefined);assert.equal(stored(rid).trades.at(-1).status,'cancelled');
+console.log('PASS: outage preserves pending offers, recovery allows acceptance, verified inactivity cancels and existing rights survive.');
 // Leaving is a member-only invite-phase action and never removes the host.
 now=Date.parse('2027-01-10T12:00:00Z');sql.exec('DELETE FROM leagues');seedBirds(40);
 let leaveLeague=await league(2);const leaveId=leaveLeague.id,leaveInvite=leaveLeague.invite;
