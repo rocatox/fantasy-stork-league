@@ -1,3 +1,5 @@
+import {recoverDraft} from './draft-recovery.mjs';
+import {cutoff} from './rules.mjs';
 import {anonymizeLeague,anonymizeSnapshot,anonymizeNotifications} from './account-deletion-policy.mjs';
 import {deletionEnabled} from './account-deletion-state';
 
@@ -71,8 +73,9 @@ export async function processDeletion(config:any,{now=Date.now(),deleteIdentity=
   if(!row){await db.prepare('UPDATE account_deletions SET stage=stage+1,cursor=0,retry_at=0,last_error=NULL WHERE user_id=?').bind(job.user_id).run();return {status:'progress'};}
   let statements:any[]=[];
   if(table==='leagues'){
-   const value=JSON.parse(row.state);capture(meta,value,job);const next=anonymizeLeague(value,job),serialized=JSON.stringify(next);
-   if(serialized!==row.state)statements.push(db.prepare('UPDATE leagues SET state=?,invite=?,revision=revision+1 WHERE id=? AND revision=?').bind(serialized,next.invite||row.invite,row.id,row.revision));
+   const value=JSON.parse(row.state);capture(meta,value,job);const next=anonymizeLeague(value,job);
+   const recovered=recoverDraft(next,now),serialized=JSON.stringify(next);
+   if(serialized!==row.state)statements.push(db.prepare('UPDATE leagues SET state=?,invite=?,revision=revision+1 WHERE id=? AND revision=?'+(recovered?" AND unixepoch('now')<?":'')).bind(serialized,next.invite||row.invite,row.id,row.revision,...(recovered?[cutoff(next.year)/1000]:[])));
   }else if(table==='notification_outbox'||table==='race_notification_cycle_leagues'){
    const value=JSON.parse(row.payload);capture(meta,value,job);const serialized=JSON.stringify(anonymizeSnapshot(value,job));
    if(serialized!==row.payload)statements.push(db.prepare(`UPDATE ${table} SET payload=? WHERE rowid=?`).bind(serialized,row._row));

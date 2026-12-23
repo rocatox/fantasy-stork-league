@@ -272,4 +272,25 @@ assert.equal(stored(zeroLeague.id).status,'disbanded');
 assert.equal(stored(unrelatedId).status,'lobby');
 await disbandExpired(now);assert.equal(stored(unrelatedId).status,'disbanded');
 console.log('PASS: scoped league reads preserve global background expiry and do not touch unrelated leagues.');
+// Existing deleted seat, fourth round of an eight-manager draft.
+now=Date.parse('2027-01-10T12:00:00Z');seedBirds(60);
+const seats=Array.from({length:8},(_,i)=>({id:'seat'+i,name:'Seat '+i,deleted:i===1}));
+const partial=Array.from({length:27},(_,i)=>({userId:seats[turn(i,8)].id,birdId:'bird-'+i,individualId:String(i+1),pickedAt:new Date(now).toISOString()}));
+const stuck={id:'stuck',invite:'stuck-code',owner:'seat0',year:2027,name:'Fixture',status:'draft',size:6,members:seats,picks:partial};
+sql.prepare('INSERT INTO leagues(id,invite,state) VALUES(?,?,?)').run(stuck.id,stuck.invite,JSON.stringify(stuck));
+user('seat0');conflict=true;await get();assert.equal(stored('stuck').members.length,8);
+await get();let recovered=stored('stuck');
+assert.deepEqual(recovered.picks,partial.filter(p=>p.userId!=='seat1'));
+assert.deepEqual(recovered.members,seats.filter(m=>!m.deleted));assert.equal(recovered.picks.length,24);
+await disbandExpired(now);assert.deepEqual(stored('stuck'),recovered);
+const remaining=Array.from({length:21},(_,i)=>seats[turn(i+27,8)]).filter(m=>!m.deleted);
+const released=partial.filter(p=>p.userId==='seat1').map(p=>p.birdId);
+user('seat0');await post({action:'pick',id:'stuck',birdId:released[0]},409);
+for(const [i,m] of remaining.entries()){
+ user(m.id);
+ recovered=await post({action:'pick',id:'stuck',birdId:released[i]??'bird-'+(27+i)});
+}
+assert.equal(recovered.status,'ready');assert.equal(recovered.picks.length,42);
+assert.equal(standings(recovered,[],cutoff(2027)+1).status,'racing');
+console.log('PASS existing draft recovery, concurrent revision retry, released birds, 18 remaining turns and 42 scoring slots.');
 sql.close();globalThis.Date=RealDate;
