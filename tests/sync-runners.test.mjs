@@ -36,10 +36,11 @@ async function run(t,stage,minutes,respond){
 
 test('study runner stops between studies without taking another lease',async t=>{
  const {calls,summary}=await run(t,'sync',41,({action},advance)=>{
+  if(action==='pendingDiscoveries')return {studyIds:[]};
   if(action==='context'){advance(35000);return {state:{lastSuccessSlot:syncPolicy(start).slot},lease:'held'};}
   if(action==='release')return {};
  });
- assert.deepEqual(calls,['context','release']);
+ assert.deepEqual(calls,['pendingDiscoveries','context','release']);
  assert.equal(summary.remaining,16);
  assert.equal(summary.reason,'budget');
 });
@@ -218,6 +219,7 @@ test('statistics retry repairs sparse evidence before certifying the year and sk
 test('live runner decodes study tracks and checks cross-study rings before committing',async t=>{
  let committed,contextRequest,previous;
  const {calls,summary}=await run(t,'sync',41,(request,advance)=>{
+  if(request.action==='pendingDiscoveries')return {studyIds:[]};
   if(request.action==='context'){
    contextRequest=request;
    // Return the roster for whichever approved study starts this workflow run.
@@ -231,7 +233,7 @@ test('live runner decodes study tracks and checks cross-study rings before commi
   if(request.action==='commit'){committed=request;advance(35000);return {status:'succeeded'};}
   if(request.action==='release')return {};
  });
- assert.deepEqual(calls,['context','event','commit']);
+ assert.deepEqual(calls,['pendingDiscoveries','context','event','commit']);
  assert.ok(contextRequest.prepareRoster&&contextRequest.skipCurrent);
  assert.equal(summary.completed,1);
  assert.equal(committed.birds.length,1);

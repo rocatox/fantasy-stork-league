@@ -6,7 +6,7 @@ import {env} from 'cloudflare:workers';
 import {database,json} from './store';
 import {disbandExpired} from './disband';
 import {validateSnapshot} from './snapshot.mjs';
-import {checkpointLifetime,usableCheckpoint} from './discovery-checkpoint.mjs';
+import {currentDiscovery,checkpointLimit,usableCheckpoint} from './discovery-checkpoint.mjs';
 import seed from '../data/seed.json';
 import {keepBird,keepForImport,retentionDecision,rosterMetadata} from './bird-lifecycle.mjs';
 import {archiveCandidate} from './rules.mjs';
@@ -28,6 +28,18 @@ export async function POST(req:Request){
  const secret=(env as any).SYNC_SECRET;if(!secret||req.headers.get('authorization')!==`Bearer ${secret}`)return json({error:'Unauthorized'},401);
  const raw=await req.text();if(raw.length>2000000)return json({error:'Payload too large'},413);
  let input:any;try{input=JSON.parse(raw);}catch{return json({error:'Invalid JSON'},400);}
+ // Scheduling hints only. Keep compressed tracks inside the leased context.
+ if(input.action==='pendingDiscoveries'){
+  const now=Date.now(),slot=syncPolicy(now).slot;
+  const approved=seed.studies.filter(s=>'eventPartition' in s&&s.eventPartition==='individual').map(s=>s.studyId);
+  const rows=await database().prepare(`SELECT p.value studyId,json_extract(c.payload,'$.started') started
+   FROM json_each(?) p JOIN sync_state c ON c.id='discovery:'||p.value
+   LEFT JOIN sync_state s ON s.id='study:'||p.value
+   WHERE json_valid(c.payload) AND json_extract(s.payload,'$.lastSuccessSlot') IS NOT ?
+   AND length(json_extract(c.payload,'$.data')) BETWEEN 1 AND ?`).bind(JSON.stringify(approved),slot,checkpointLimit).all();
+  const pending=rows.results.filter((r:any)=>currentDiscovery(r.started,now)).map((r:any)=>r.studyId);
+  return json({studyIds:pending});
+ }
  const study=seed.studies.find(s=>s.studyId===input.studyId);if(!study)return json({error:'Study is not approved'},400);
  const db=database(),now=Date.now(),lockId='external-sync-lock';
  const checkpointId='discovery:'+study.studyId;
@@ -45,9 +57,11 @@ export async function POST(req:Request){
   const roster=await importRoster(db,study.studyId,now,true);
   const context:any={lease,study,state:previous,metadata:metadata?JSON.parse(metadata.payload):null};
   if(partitioned&&input.resumeDiscovery===true){
-   await db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.started')<=?").bind(checkpointId,now-checkpointLifetime).run();
    const saved=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind(checkpointId).first();
-   context.discoveryCheckpoint=saved?JSON.parse(saved.payload):null;
+   let value=null;
+   if(saved)try{value=JSON.parse(saved.payload);}catch{/* Discard malformed progress and restart. */}
+   context.discoveryCheckpoint=usableCheckpoint(value,now)?value:null;
+   if(saved&&!context.discoveryCheckpoint)await db.prepare("DELETE FROM sync_state WHERE id=? AND EXISTS (SELECT 1 FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?)").bind(checkpointId,lockId,lease).run();
   }
   // Allow older runners to finish during a rolling deployment. New runners
   // decode tracks and resolve display names on GitHub instead of the Worker.
