@@ -22,6 +22,20 @@ assert.equal(sql.prepare('SELECT COUNT(*) n FROM notification_outbox').get().n,1
 assert.ok(!sql.prepare('SELECT payload FROM notification_outbox').get().payload.includes('secret-invite'));
 // No browser/inbox request. A partial failure leaves the source event and safely resumes.
 failUser='b';await assert.rejects(deliver(now),/interrupted/);assert.equal(account('a').events.length,2);await drain();assert.equal(account('a').events.length,2);assert.equal(account('b').events.length,1);
+// With no visitors, repeated maintenance must queue a single reminder without
+// mutating the league or repeatedly rewriting every manager's inbox.
+now+=86400000-1;await tick(now);
+const queued=()=>sql.prepare('SELECT count(*) n FROM notification_outbox').get().n;
+assert.equal(queued(),0);now++;await tick(now);await tick(now);assert.equal(queued(),1);
+await drain();await tick(now);assert.equal(queued(),0);
+assert.equal(account('a').events.filter(e=>e.title==='Draft reminder').length,1);
+assert.equal(account('b').events.some(e=>e.title==='Draft reminder'),false);
+assert.equal(sql.prepare('SELECT revision FROM leagues').get().revision,0);
+// The turn changes while the reminder is queued. Do not deliver a stale prompt.
+l.picks=[{birdId:'one',userId:'a',pickedAt:new Date(now).toISOString()}];update();await drain();
+now+=86400000;update();await tick(now);assert.equal(queued(),2);
+l.picks=[];l.draftStartedAt=new Date(now).toISOString();l.draftRevision=1;update();await drain();
+assert.equal(account('b').events.some(e=>e.title==='Draft reminder'),false);
 // Hosts receive joins under draft settings, including a distinct rejoin.
 l.owner='a';update();await drain();now+=1000;l.members.push({id:'c',name:'Chris'});update();await drain();assert.equal(account('a').events.filter(e=>e.title==='A manager joined').length,1);assert.equal(account('b').events.filter(e=>e.title==='A manager joined').length,0);
 l.members=l.members.filter(m=>m.id!=='c');update();await drain();now+=1000;l.members.push({id:'c',name:'Chris'});update();await drain();assert.equal(account('a').events.filter(e=>e.title==='A manager joined').length,2);l.members=l.members.filter(m=>m.id!=='c');update();await drain();
@@ -58,4 +72,15 @@ assert.equal((await pump({SYNC_SECRET:'fixture',APP_ORIGIN:'https://app.test'},f
 globalThis.fetch=async()=>new Response(null,{status:302,headers:{location:'https://other.test'}});await assert.rejects(pump({SYNC_SECRET:'fixture',APP_ORIGIN:'https://app.test'},false,4),/HTTP 302/);globalThis.fetch=originalFetch;
 console.log('PASS: transactional capture, rollback, offline draft/trade/race/deadlines, partial-failure retry, deduplication, Free query budget, no GPS inbox data, private access and read/settings persistence.');
 
+// Many idle leagues share a single enqueue statement. Repeated checks after
+// delivery leave the queue empty across all leagues.
+now=Date.parse('2027-01-09T12:00:00Z');
+for(let i=0;i<52;i++){
+ const draft={id:'slow'+i,name:'Fixture',status:'draft',size:2,year:2027,owner:'u'+i,
+  members:[{id:'u'+i},{id:'v'+i}],picks:[],draftStartedAt:new Date(now).toISOString()};
+ sql.prepare('INSERT INTO leagues(id,state,invite) VALUES(?,?,?)').run(draft.id,JSON.stringify(draft),'private'+i);
+}
+await drain();now+=86400000;queries=0;await tick(now);assert.ok(queries<50);
+assert.equal(queued(),52);await drain();await tick(now);assert.equal(queued(),0);
+console.log('PASS stalled draft reminders across 52 leagues without repeated delivery.');
 const emptyChanges=sql.prepare('SELECT total_changes() AS n').get().n;await drain();assert.equal(sql.prepare('SELECT total_changes() AS n').get().n,emptyChanges,'empty delivery does not write a lock');

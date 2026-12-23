@@ -169,6 +169,19 @@ globalThis.fetch=async(url,o)=>{
 };
 const seed=()=>{reset();sql.exec("DELETE FROM sync_state WHERE id IN ('email-provider-cooldown','email-timer')");account={...newNotificationAccount(now-1000),preferences:{...notificationDefaults,email_draft:true},emailUnsubscribeToken:token};jobCalls=0;brevoMode='ok';};
 try{
+ // The real queue and sender must revalidate a stalled turn before mailing.
+ for(const picked of [false,true]){
+  seed();
+  const draft={id:'l',name:'Fixture',owner:'u',size:2,year:new Date(now).getUTCFullYear()+1,
+   status:'draft',members:fixtureLeague.members,picks:[],draftStartedAt:new Date(now-86400000).toISOString()};
+  account=reconcileNotifications(account,[draft],'u',now);save();
+  if(picked)draft.picks.push({birdId:'test',userId:'u',pickedAt:new Date(now).toISOString()});
+  sql.prepare('UPDATE leagues SET state=? WHERE id=?').run(JSON.stringify(draft),'l');
+  assert.equal((await deliverReadyEmail(now)).status,picked?'skipped':'accepted');
+  assert.equal(calls.length,picked?0:1);
+  if(!picked)assert.match(JSON.parse(calls[0].body).subject,/Draft reminder/);
+  assert.equal((await deliverReadyEmail(now)).status,'empty');
+ }
  seed();assert.equal((await pumpEmails(globalThis.emailEnv)).status,'idle');assert.equal(jobCalls,0);assert.equal(calls.length,0);
  for(let i=0;i<100;i++)event();
  let ticks=0;while(sql.prepare("SELECT count(*) n FROM notification_email_queue WHERE status='pending'").get().n){const before=jobCalls;await pumpEmails(globalThis.emailEnv);assert.ok(jobCalls-before<=6);ticks++;assert.ok(ticks<=17);now+=60000;}
