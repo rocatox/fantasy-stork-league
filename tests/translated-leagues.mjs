@@ -26,7 +26,7 @@ let items=Array.from({length:13},(_,i)=>({id:'n'+i,title:'Trade proposal',body:'
 await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());if(u.origin!=='http://127.0.0.1:4197'){await route.abort();return;}if(!u.pathname.startsWith('/api/')){await route.continue();return;}
  const send=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
  if(u.pathname==='/api/birds')return failBirds?send({error:'offline fixture'},503):send({birds,asOf:new Date(now).toISOString(),sources:[],syncActive:true});
- if(u.pathname==='/api/leagues'){if(req.method()==='POST'){leagueWrites++;await new Promise(r=>setTimeout(r,200));}return failLeague?send({error:'League request failed; retry.'},503):send({signedIn:true,userId:'audit-alice',leagues:[league],league});}
+ if(u.pathname==='/api/leagues'){if(req.method()==='POST'){leagueWrites++;await new Promise(r=>setTimeout(r,200));}return failLeague?send({error:'League request failed; retry.'},503):send({signedIn:true,userId:'audit-alice',leagues:[league.status==='draft'?{...league,picks:[{...league.picks[0],pickedAt:new Date(now-25*3600000).toISOString()}]}:league],league});}
  if(u.pathname==='/api/account'&&req.method()==='POST'){assert.deepEqual(req.postDataJSON(),{action:'delete',confirmation:'DELETE'});return send({accepted:true,status:'cleanup'});}
  if(u.pathname==='/api/bug-reports'&&req.method()==='POST')return send({id:req.postDataJSON().id});
  if(u.pathname==='/api/lists')return send({lists:[{id:'mvp',name:'MVPs',icon:'trophy',birdIds:['audit-1']}]});
@@ -61,6 +61,10 @@ try{
    league.standings={year:2026,status:'complete',provisional:true,teams:league.members.map(m=>({userId:m.id,name:m.name,rank:1,arrivals:2,points:8.5})),birds:league.picks.map((p,i)=>({birdId:p.birdId,userId:p.userId,rank:i<2?1:i+1,points:i<2?4.5:0,status:i===5?'nonfinisher':'racing',arrival:i<2?{observedAt:'2026-03-21T12:00:00Z'}:null}))};
    await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.getByRole('heading',{name:league.name,exact:true}).waitFor();
    await page.getByRole('button',{name:tr('← Back to leagues'),exact:true}).waitFor();
+   if(stage==='draft'){
+    const wait=page.locator('.draft-turn-heading .draft-wait');
+    assert.ok((await wait.innerText()).replace(/[\u2068\u2069]/g,'').includes(tr('Turn open for {0} h').replace('{0}','25')));
+   }
    if(stage==='race'){
     await page.locator('.team-standings-table').waitFor();assert.equal(await page.locator('.team-standings-table tbody tr').count(),2);
     assert.equal(await page.locator('.team-standings-table tbody tr').first().locator('td').last().innerText(),(8.5).toLocaleString(lang));
@@ -86,6 +90,13 @@ try{
     }
    }
    await scan(`${lang} ${width} ${theme} ${stage}`);
+   if(stage==='draft'){
+    await page.getByRole('button',{name:tr('← Back to leagues'),exact:true}).click();
+    const delay=page.locator('.league-prompt .draft-wait');
+    await delay.waitFor();
+    assert.ok((await delay.innerText()).replace(/[\u2068\u2069]/g,'').includes(tr('Turn open for {0} h').replace('{0}','25')));
+    await scan(`${lang} ${width} ${theme} draft card`);
+   }
    if(stage==='race')await page.screenshot({path:`${out}/${lang}-${width}-${theme}-race.png`,fullPage:true});
   }
   await page.getByRole('button',{name:new RegExp('^'+tr('Notifications'))}).click();

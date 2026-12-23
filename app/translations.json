@@ -1,4 +1,28 @@
 {
+  "Draft reminder": {
+    "es": "Recordatorio de selección",
+    "de": "Erinnerung zur Auswahl",
+    "fr": "Rappel de sélection",
+    "ar": "تذكير بالاختيار"
+  },
+  "Your turn has been open for at least 24 hours. Pick a stork so the draft can continue.": {
+    "es": "Llevas al menos 24 horas de turno. Elige una cigüeña para que continúe la selección.",
+    "de": "Du bist seit mindestens 24 Stunden am Zug. Wähle einen Storch, damit die Auswahl weitergeht.",
+    "fr": "C’est votre tour depuis au moins 24 heures. Choisissez une cigogne pour que la sélection continue.",
+    "ar": "حان دورك منذ 24 ساعة على الأقل. اختر لقلقًا حتى يستمر الاختيار."
+  },
+  "Turn open for {0} h": {
+    "es": "Turno abierto hace {0} h",
+    "de": "Seit {0} Std. am Zug",
+    "fr": "Tour en cours depuis {0} h",
+    "ar": "الدور مفتوح منذ {0} ساعة"
+  },
+  "After 24 hours on the same turn, only the manager up next gets a reminder under Draft & league stages. In the final 24 hours, Preseason reminders take over.": {
+    "es": "Tras 24 horas en el mismo turno, solo quien debe elegir recibe un aviso de selección. En las últimas 24 horas se usan los avisos de pretemporada.",
+    "de": "Nach 24 Stunden am Zug erhält nur das Mitglied, das an der Reihe ist, eine Erinnerung zur Auswahl. In den letzten 24 Stunden gelten die Erinnerungen zur Vorsaison.",
+    "fr": "Après 24 heures sur le même tour, seule la personne qui doit choisir reçoit un rappel de sélection. Durant les dernières 24 heures, les rappels de présaison prennent le relais.",
+    "ar": "بعد 24 ساعة على الدور نفسه، يتلقى المدير الذي حان دوره وحده تذكيرًا بالاختيار. وفي آخر 24 ساعة تحل محله تذكيرات ما قبل الموسم."
+  },
   "Create list and add {0}": {
     "es": "Crear lista y añadir a {0}",
     "de": "Liste erstellen und {0} hinzufügen",
@@ -527,11 +551,11 @@
     "fr": "Sélection et phases de la ligue",
     "ar": "الاختيار ومراحل الدوري"
   },
-  "New managers joining your league, draft turns, and stage changes.": {
-    "es": "Nuevos participantes en tu liga, turnos de selección y cambios de fase.",
-    "de": "Neue Mitglieder deiner Liga, Auswahlzüge und Phasenwechsel.",
-    "fr": "Nouveaux membres de votre ligue, tours de sélection et changements de phase.",
-    "ar": "انضمام مدراء جدد إلى دوريك، وأدوار الاختيار، وتغيّر المراحل."
+  "New managers, draft turns, one reminder after 24 hours on your turn, and stage changes.": {
+    "es": "Nuevos participantes, turnos de selección, un aviso tras 24 horas de turno y cambios de fase.",
+    "de": "Neue Mitglieder, Auswahlzüge, eine Erinnerung nach 24 Stunden am Zug und Phasenwechsel.",
+    "fr": "Nouveaux membres, tours de sélection, un rappel après 24 heures sur votre tour et changements de phase.",
+    "ar": "انضمام مدراء جدد وأدوار الاختيار وتذكير واحد بعد 24 ساعة على بدء دورك وتغيّر المراحل."
   },
   "Trades": {
     "es": "Intercambios",
