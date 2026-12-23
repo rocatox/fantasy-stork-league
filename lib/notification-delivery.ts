@@ -4,7 +4,8 @@ import {expireRaceNotificationCycle} from './race-notification-cycles';
 import {cycleStandings} from './cycle-standings.mjs';
 import {database} from './store';
 import {standings} from './race.mjs';
-import {cutoff,DAY} from './rules.mjs';
+import {deadlineReminder} from './deadline-reminder.mjs';
+import {DAY} from './rules.mjs';
 import {newNotificationAccount,reconcileNotifications} from './notifications.mjs';
 import {draftWait} from './draft-wait.mjs';
 import {disbandExpired} from './disband';
@@ -38,6 +39,15 @@ export async function deliverNotificationEvent(now=Date.now()){
     return {status:'delivered',eventId:event.id};
    }
   }
+  // Replay other events at their original time, but never issue a deadline
+  // warning for an elapsed window or a draft that has already finished.
+  const captured=deadlineReminder(league,event.created_at);
+  let deadlineSource;
+  if(captured){
+   const row=await db.prepare('SELECT state FROM leagues WHERE id=?').bind(league.id).first();
+   const live=row&&JSON.parse(row.state);
+   deadlineSource=deadlineReminder(live,now)?.tier===captured.tier?live:null;
+  }
   // SQLite triggers store whole seconds. Recover the precise time from checks
   // already in this snapshot, never from later imports or the delivery clock.
   let snapshotAt=event.created_at;
@@ -58,7 +68,7 @@ export async function deliverNotificationEvent(now=Date.now()){
     const state=row?JSON.parse(row.payload):newNotificationAccount(event.created_at);
     if((state.sourceCursors?.[league.id]||0)>=event.id){saved=true;break;}
     const scoped={...state,events:state.events.filter((e:any)=>e.leagueId===league.id)};
-    const next=reconcileNotifications(scoped,[league],member.id,event.created_at,{createDraftReminder:!!payload.draftReminder});
+    const next=reconcileNotifications(scoped,[league],member.id,event.created_at,{createDraftReminder:!!payload.draftReminder,deadlineSource});
     next.events=[...state.events.filter((e:any)=>e.leagueId!==league.id),...next.events].filter((e:any)=>e.createdAt>=now-90*DAY).sort((a:any,b:any)=>b.createdAt-a.createdAt).slice(0,200);
     next.raceSnapshots={...state.raceSnapshots,...next.raceSnapshots};
     next.sourceCursors={...state.sourceCursors,[league.id]:event.id};
@@ -77,20 +87,36 @@ export async function notificationTick(now=Date.now()){
  const db=database();
  await disbandExpired(now); // Persist newly inactive picks and close expired leagues/trades even with no visitors.
  const rows=await db.prepare("SELECT state,revision FROM leagues WHERE json_extract(state,'$.status') IN ('lobby','draft','ready')").all();
- const reminders=[];
+ const reminders=[],deadlines=[];
  for(const row of rows.results){
-  const l=JSON.parse(row.state),deadline=cutoff(l.year),raceEnd=Date.parse(`${l.year}-07-01T04:00:00Z`);
+  const l=JSON.parse(row.state),deadline=deadlineReminder(l,now),raceEnd=Date.parse(`${l.year}-07-01T04:00:00Z`);
   const wait=draftWait(l,now);
   if(wait?.reminder){
    reminders.push({id:l.id,revision:row.revision,key:wait.reminder,recipient:wait.manager});
    continue;
   }
   let key='';
-  if(now<deadline&&now>=deadline-DAY)key=`deadline:${l.id}:${now>=deadline-3600000?'1h':'24h'}`;
+  if(deadline)deadlines.push({id:l.id,revision:row.revision,tier:deadline.tier});
   else if(l.status==='ready'&&now>=raceEnd&&now<raceEnd+90*DAY)key=`settlement:${l.id}:${Math.floor(now/900000)}`;
   if(!key)continue;
   await db.prepare("INSERT OR IGNORE INTO notification_outbox(event_key,created_at,payload) SELECT ?,?,json_object('league',json_remove(state,'$.invite'),'results',json(COALESCE((SELECT json_group_array(json(payload)) FROM race_results WHERE year=json_extract(leagues.state,'$.year') AND bird_id IN (SELECT json_extract(value,'$.birdId') FROM json_each(leagues.state,'$.picks'))),'[]'))) FROM leagues WHERE id=?").bind(key,now,l.id).run();
  }
+ // The outbox key only deduplicates until the job drains. Check the durable
+ // recipient snapshots too, so each window does not rewrite every inbox on
+ // every 15-minute tick. League edits have their own transactional triggers.
+ if(deadlines.length)await db.prepare(`WITH due AS (
+  SELECT json_extract(value,'$.id') leagueId,json_extract(value,'$.revision') expected,
+         json_extract(value,'$.tier') tier FROM json_each(?)
+ )
+ INSERT OR IGNORE INTO notification_outbox(event_key,created_at,payload)
+ SELECT 'deadline:'||l.id||':'||due.tier,?,json_object('league',json_remove(l.state,'$.invite'),'results',json('[]'),'deadline',due.tier)
+ FROM due JOIN leagues l ON l.id=due.leagueId AND l.revision=due.expected
+ WHERE EXISTS(
+  SELECT 1 FROM json_each(l.state,'$.members') m WHERE json_extract(m.value,'$.deleted') IS NOT 1 AND NOT EXISTS(
+   SELECT 1 FROM notification_accounts a,json_each(a.payload,'$.leagueSnapshots') s
+   WHERE a.user_id=json_extract(m.value,'$.id') AND s.key=l.id AND json_extract(s.value,'$.deadline')=due.tier
+  )
+ )`).bind(JSON.stringify(deadlines),now).run();
  // One statement for all stalled drafts. Parallel ticks share a unique outbox
  // key. Once delivered, the manager's snapshot prevents requeueing even if
  // their reminder is later evicted from the inbox. No league writes required.

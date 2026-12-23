@@ -15,7 +15,7 @@ await new Promise(r=>server.listen(4197,'127.0.0.1',r));
 const browser=await (process.env.AUDIT_BROWSER==='firefox'?firefox.launch({headless:true}):chromium.launch({...(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{}),headless:true}));const context=await browser.newContext({viewport:{width:1440,height:1000},hasTouch:process.env.AUDIT_MOBILE==='true',serviceWorkers:'block'});let page=await context.newPage();
 // Pin the fixture season so January deadlines cannot make CI change with the calendar.
 const now=Date.parse('2026-11-08T12:00:00Z');
-await context.addInitScript(({now})=>{const RealDate=Date;class FixtureDate extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}window.Date=FixtureDate;},{now});
+await context.addInitScript(({now})=>{const RealDate=Date;class FixtureDate extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return window.fixtureNow??now;}}window.Date=FixtureDate;},{now});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await context.addInitScript(()=>localStorage.setItem('stork-stars-v1','["audit-1"]'));
 const birds=Array.from({length:12},(_,i)=>({id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-5+i*.4,latitude:37+i*.2,distanceToGermanyMiles:900,latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',sourceUrl:'https://example.test/study',studyId:'audit',portraitId:i+1}));
@@ -134,6 +134,28 @@ try{
   await scan(`${lang} ${width} ${theme} scouting`);
   await page.screenshot({path:`${out}/${lang}-${width}-${theme}-scouting.png`,fullPage:true});
   console.log(`${lang} ${width} ${theme}: passed`);
+ }
+ // Cross midnight Eastern with cached leagues and failing network reads.
+ // A pageshow event also exercises restoration from the back-forward cache.
+ const jump=async time=>page.evaluate(t=>{window.fixtureNow=t;window.dispatchEvent(new Event('pageshow'));},Date.parse(time));
+ for(const [stage,selector] of [['lobby','.invite-code'],['draft','.draft-turn'],['ready','.trade-panel']]){
+  await context.setOffline(false);
+  failBirds=false;failLeague=false;league.year=2027;league.status=stage;
+  await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');
+  await page.locator(selector).first().waitFor();
+  failBirds=true;failLeague=true;
+  await context.setOffline(true);
+  await jump('2027-01-16T04:59:59.999Z');
+  assert.ok(await page.locator(selector).first().isVisible());
+  await jump('2027-01-16T05:00:00Z');
+  await page.locator(selector).first().waitFor({state:'detached'});
+  assert.equal(await page.locator('.league-entry-section').count(),0);
+  assert.ok((await page.locator('.season-deadline').innerText()).includes('2027'));
+  if(stage==='lobby'){
+   await jump('2027-07-01T04:00:00Z');
+   await page.locator('.league-entry-section').waitFor();
+   assert.ok((await page.locator('.season-deadline').innerText()).includes('2028'));
+  }
  }
  const failures=results.filter(r=>r.overflow||r.violations?.length);fs.writeFileSync(out+'/results.json',JSON.stringify({results,errors,leagueWrites,realEmailsSent:0},null,2));
  console.log(JSON.stringify({checks:results.length,failures,errors,leagueWrites,realEmailsSent:0},null,2));assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);assert.equal(leagueWrites,0);

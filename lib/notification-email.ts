@@ -1,3 +1,4 @@
+import {deadlineReminder} from './deadline-reminder.mjs';
 import {deletionMaintenance} from './account-deletion-state';
 import {deliverOperationalEmail} from './operational-email';
 import {EMAIL_URGENT_SQL} from './email-priority.mjs';
@@ -26,6 +27,7 @@ async function recipient(userId:string,config:any){
  return typeof address?.email_address==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email_address)?address.email_address:null;
 }
 export async function deliverEmail(now=Date.now()){
+ const started=Date.now();
  const config:any=env,db=database();if(!emailConfigured(config))return {status:'not-configured'};
  const token=crypto.randomUUID();const lock=await db.prepare('INSERT INTO notification_email_lock(id,token,expires_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET token=excluded.token,expires_at=excluded.expires_at WHERE expires_at<?').bind(token,now+180000,now).run();if(!lock.meta.changes)return {status:'busy'};
  const finish=async(status:string)=>{await db.prepare("INSERT INTO sync_state(id,payload) VALUES('email-processor',?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(JSON.stringify({lastCheckedAt:new Date(now).toISOString(),status})).run();return {status};};
@@ -59,7 +61,33 @@ export async function deliverEmail(now=Date.now()){
   const to=await recipient(userId,config);
   if(!to){if(batch)return await closeBatch('no-verified-email');await db.prepare("UPDATE notification_email_queue SET status='no-verified-email' WHERE user_id=? AND batch_id IS NULL AND status='pending'").bind(userId).run();return await finish('no-verified-email');}
   if(batch&&JSON.parse(batch.payload).message.to[0]!==to)return await closeBatch('recipient-changed');
-  if(!batch){const id=crypto.randomUUID(),events=rows.map(r=>JSON.parse(r.payload)),payload=JSON.stringify({provider:emailProvider(config),events,message:emailMessage(config.APP_ORIGIN,to,config.EMAIL_FROM,account.emailUnsubscribeToken,events)});
+  const events=batch?JSON.parse(batch.payload).events:rows.map(r=>JSON.parse(r.payload));
+  let refreshed=false;
+  // The queue freezes text at capture. Recheck after recipient lookup, which
+  // may itself span the last pick, a reminder boundary or the cutoff.
+  for(const event of events){
+   if(event.category!=='deadlines')continue;
+   const row=await db.prepare('SELECT state FROM leagues WHERE id=?').bind(event.leagueId).first();
+   const league=row&&JSON.parse(row.state);
+   const reminder=deadlineReminder(league,now+Math.max(0,Date.now()-started));
+   const valid=reminder&&event.id===league.id+':deadline:'+reminder.tier&&league.members.some((m:any)=>m.id===userId&&!m.deleted);
+   if(!valid){
+    if(batch)return await closeBatch('cancelled');
+    await db.prepare("UPDATE notification_email_queue SET status='cancelled' WHERE user_id=? AND event_id=? AND batch_id IS NULL").bind(userId,event.id).run();
+    return await finish('skipped');
+   }
+   if(event.body!==reminder.body||event.title!==reminder.title){
+    // Never change a provider payload after its first attempt.
+    if(batch?.attempts||batch?.first_attempt_at)return await closeBatch('cancelled');
+    event.body=reminder.body;event.title=reminder.title;refreshed=true;
+   }
+  }
+  const envelope=()=>JSON.stringify({provider:emailProvider(config),events,message:emailMessage(config.APP_ORIGIN,to,config.EMAIL_FROM,account.emailUnsubscribeToken,events)});
+  if(batch&&refreshed){
+   batch.payload=envelope();
+   await db.prepare("UPDATE notification_email_batches SET payload=? WHERE id=? AND first_attempt_at IS NULL AND attempts=0").bind(batch.payload,batch.id).run();
+  }
+  if(!batch){const id=crypto.randomUUID(),payload=envelope();
    await db.batch([db.prepare('INSERT INTO notification_email_batches(id,user_id,payload,created_at) VALUES(?,?,?,?)').bind(id,userId,payload,now),db.prepare('UPDATE notification_email_queue SET batch_id=? WHERE user_id=? AND event_id IN (SELECT value FROM json_each(?)) AND batch_id IS NULL').bind(id,userId,JSON.stringify(rows.map(r=>r.event_id)))]);batch={id,user_id:userId,payload,created_at:now,attempts:0,first_attempt_at:null};
   }
   const provider=JSON.parse(batch.payload).provider;

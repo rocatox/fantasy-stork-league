@@ -27,9 +27,14 @@ async function update(user:string,body:any){
   const leagues=await addStandings(own);
   // Inbox reads never create events or advance the background processor's race baseline.
   const current=reconcileNotifications(state,leagues,user,now);
-  const active=new Map(current.events.map((e:any)=>[e.id,e.active]));
+  const latest=new Map<string,any>(current.events.map((e:any)=>[e.id,e]));
   const available=new Set(own.filter((l:any)=>!['disbanded','abandoned'].includes(l.status)).map((l:any)=>l.id));
-  state.events=state.events.map((e:any)=>e.category==='storks'?e:({...e,active:!!active.get(e.id)&&available.has(e.leagueId),leagueAvailable:available.has(e.leagueId)}));
+  state.events=state.events.map((e:any)=>{
+   if(e.category==='storks')return e;
+   const currentEvent=latest.get(e.id),leagueAvailable=available.has(e.leagueId);
+   const active=!!currentEvent?.active&&leagueAvailable;
+   return {...e,active,leagueAvailable,...(active&&e.category==='deadlines'?{body:currentEvent.body}:{})};
+  });
   }
   if(body?.action==='preferences'){
    for(const [key,value] of Object.entries(body.preferences))if(key.startsWith('email_')&&value===true&&!state.preferences[key])state.emailEnabledSince={...state.emailEnabledSince,[key.slice(6)]:now};

@@ -45,8 +45,24 @@ now+=1000;l.picks=[{birdId:'one',userId:'a',bird:{name:'One'}}];update();now+=10
 // Proposal is cancelled before either manager visits; both transitions must survive.
 now+=1000;l.trades=[{id:'t',from:'b',to:'a',offer:['two'],request:['one'],status:'pending',createdAt:new Date(now).toISOString()}];update();now+=1000;l.trades[0].status='cancelled';l.trades[0].resolvedAt=new Date(now).toISOString();update();await drain();
 assert.ok(account('a').events.some(e=>e.title==='Trade proposal'&&!e.active));assert.ok(account('a').events.some(e=>e.title==='Trade cancelled'));assert.ok(account('b').events.some(e=>e.title==='Your pick'&&!e.active));
-// Tick records both deadline tiers with no open app, then closes the unfinished league.
-now=Date.parse('2027-01-15T06:00:00Z');await tick(now);await drain();now=Date.parse('2027-01-16T04:15:00Z');await tick(now);await drain();assert.equal(account('a').events.filter(e=>e.category==='deadlines').length,2);
+// The same reminder must reflect a draft that finished while the queue was delayed.
+now=Date.parse('2027-01-15T05:00:00Z');
+const extra={...l,id:'delayed',status:'draft',picks:[],trades:[],draftCompletedAt:null};
+sql.prepare('INSERT INTO leagues(id,state,invite) VALUES(?,?,?)').run(extra.id,JSON.stringify(extra),'test-code');
+await tick(now);
+extra.status='ready';extra.picks=l.picks;
+const setExtra=()=>sql.prepare('UPDATE leagues SET state=?,revision=revision+1 WHERE id=?').run(JSON.stringify(extra),extra.id);
+setExtra();await drain();await tick(now);assert.equal(queued(),0);
+const notices=()=>account('a').events.filter(e=>e.leagueId===extra.id&&e.category==='deadlines');
+assert.equal(notices().length,1);assert.match(notices()[0].body,/trades and swaps/);
+extra.status='draft';extra.picks=[];setExtra();await drain();assert.match(notices()[0].body,/Finish drafting/);
+extra.status='ready';extra.picks=l.picks;setExtra();
+const liveInbox=await (await GET(new Request('https://app.test/api/notifications'))).json();
+assert.match(liveInbox.items.find(e=>e.id===notices()[0].id).body,/trades and swaps/);
+await drain();assert.equal(notices().length,1);
+sql.prepare('DELETE FROM leagues WHERE id=?').run(extra.id);
+// Tick records both deadline tiers with no open app.
+now=Date.parse('2027-01-15T06:00:00Z');await tick(now);await drain();now=Date.parse('2027-01-16T04:15:00Z');await tick(now);await drain();assert.equal(account('a').events.filter(e=>e.category==='deadlines'&&e.leagueId===l.id).length,2);
 // Race snapshots preserve each committed arrival/correction while everyone is offline.
 now=Date.parse('2027-03-01T13:00:00Z');const arrival={eventId:'one',observedAt:'2027-03-01T12:00:00.000Z',longitude:13.4,latitude:52.5,tagId:'tag',qualityVersion:4,support:'repeat-inside',confirmation:{eventId:'two',observedAt:'2027-03-01T12:10:00.000Z',longitude:13.4,latitude:52.5,tagId:'tag'}};
 const race=(id,a)=>{now+=1000;const r={birdId:id,year:2027,version:4,arrival:a,checkedAt:new Date(now).toISOString(),changedAt:new Date(now).toISOString(),startedAt:new Date(now).toISOString()};sql.prepare('INSERT INTO race_results VALUES(?,?,?) ON CONFLICT(bird_id,year) DO UPDATE SET payload=excluded.payload').run(id,2027,JSON.stringify(r));};

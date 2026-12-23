@@ -20,7 +20,8 @@ import ScoutProfiles from './ScoutProfiles';
 import RecentMigrationMap,{useRecentTrails} from './RecentMigrationMap';
 import LeagueMap from './LeagueMap';
 import {birdStatus} from '../lib/bird-lifecycle.mjs';
-import {easternParts,syncPolicy} from '../lib/sync-policy.mjs';
+import {watchSeasonClock} from '../lib/season-clock.mjs';
+import {easternParts,syncPolicy,shouldDisband} from '../lib/sync-policy.mjs';
 import {eligible,cutoff} from '../lib/rules.mjs';
 import {explorerBirds,explorerColor,compareBirds,leagueMapBirds} from '../lib/map-birds.mjs';
 import Portrait from './Portrait';
@@ -45,7 +46,9 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const actionPending=useRef(false);const [trackingError,setTrackingError]=useState(false);
  const signedIn=!!auth?.signedIn;const leagueRequest=useRef(0);const [leagueError,setLeagueError]=useState('');
  const [syncInfo,setSyncInfo]=useState<any>({syncActive:false,sources:[],asOf:initialAsOf}); const profileRef=useRef<HTMLElement>(null); const [trail,setTrail]=useState<any>(null); const [trailStatus,setTrailStatus]=useState(''),[trailRetry,setTrailRetry]=useState(0);
- const [birds,setBirds]=useState<any[]>([]),[view,setView]=useState(()=>{const p=new URLSearchParams(location.search),v=p.get('view');if(v&&['map','birds','leagues','rules','settings'].includes(v))return v;if(p.has('invite')||p.has('league'))return 'leagues';if(p.has('bird'))return 'map';try{const saved=sessionStorage.getItem('stork-view');return saved&&['map','birds','leagues','rules','settings'].includes(saved)?saved:'map';}catch{return 'map';}}),[selected,setSelected]=useState<any>(null),[query,setQuery]=useState(''),[only,setOnly]=useState(true),[leagues,setLeagues]=useState<any[]>([]),[leagueId,setLeagueId]=useState(()=>{const p=new URLSearchParams(location.search);return p.has('invite')?'':p.get('league')||'';}),[userId,setUserId]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState(''),[invite,setInvite]=useState(''),[now,setNow]=useState(Date.now()),[team,setTeam]=useState('all'),[sort,setSort]=useState('name'),[loaded,setLoaded]=useState(false);
+ const [birds,setBirds]=useState<any[]>([]),[view,setView]=useState(()=>{const p=new URLSearchParams(location.search),v=p.get('view');if(v&&['map','birds','leagues','rules','settings'].includes(v))return v;if(p.has('invite')||p.has('league'))return 'leagues';if(p.has('bird'))return 'map';try{const saved=sessionStorage.getItem('stork-view');return saved&&['map','birds','leagues','rules','settings'].includes(saved)?saved:'map';}catch{return 'map';}}),[selected,setSelected]=useState<any>(null),[query,setQuery]=useState(''),[only,setOnly]=useState(true),[loadedLeagues,setLeagues]=useState<any[]>([]),[leagueId,setLeagueId]=useState(()=>{const p=new URLSearchParams(location.search);return p.has('invite')?'':p.get('league')||'';}),[userId,setUserId]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState(''),[invite,setInvite]=useState(''),[now,setNow]=useState(Date.now()),[team,setTeam]=useState('all'),[sort,setSort]=useState('name'),[loaded,setLoaded]=useState(false);
+ useEffect(()=>watchSeasonClock(setNow),[]);
+ const leagues=useMemo(()=>loadedLeagues.filter(l=>!shouldDisband(l,now)),[loadedLeagues,now]);
  const poolReturnTeam=useRef<{leagueId:string,team:string}|null>(null);
  const settingsReturnView=useRef('map');
  useEffect(()=>{if(view!=='settings')settingsReturnView.current=view;},[view]);
@@ -58,7 +61,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   const controller=new AbortController();let active=true;setRankingsLoading(true);setRankingsError(false);
   fetch('/api/history?rankings=1',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error(tr("Rankings unavailable"));const d:any=await r.json();if(!d.rankings)throw Error(tr("Rankings unavailable"));if(active)setRankings({asOf:syncInfo.asOf,values:d.rankings,checkedAt:Date.now(),pending:Object.values(d.rankings).some((r:any)=>r.pendingYears>0)});}).catch(e=>{if(active&&e.name!=='AbortError')setRankingsError(true);}).finally(()=>{if(active)setRankingsLoading(false);});
   return()=>{active=false;controller.abort();};
- },[needsRankings,loaded,syncInfo.asOf,rankingsRetry,now]);
+ },[needsRankings,loaded,syncInfo.asOf,rankingsRetry,birds]);
  async function loadBirds(){try{const r=await fetchWithTimeout('/api/birds?view=summary');const d:any=await r.json();if(!r.ok||d.notice)throw Error(tr("Tracking is temporarily unavailable. Your picks and leagues are safe."));setBirds(d.birds);setLoaded(true);setTrackingError(false);setSyncInfo(d);setNow(Date.now());setSelected((old:any)=>d.birds.find((b:any)=>b.id===(old?.id||new URLSearchParams(location.search).get('bird')))||null);setTrail((old:any)=>old&&d.birds.some((b:any)=>b.id===old.id)?old:null);return d.birds;}catch{setTrackingError(true);return null;}}
  async function loadLeagues(){const request=++leagueRequest.current;const current=authRef.current;if(!current?.ready||!current.signedIn){setLeagues([]);setUserId('');setLeagueError('');return;}try{const r=await authFetch('/api/leagues');const d:any=await r.json();if(!r.ok)throw Error(d.error||tr("League access is temporarily unavailable. Please retry."));if(request!==leagueRequest.current||current.userId!==authRef.current?.userId)return;if(!d.signedIn)throw Error(tr("You are signed in, but the server could not verify your session. Sign out and sign in again, then retry."));setLeagues(d.leagues);setLeagueId(previous=>d.leagues.some((l:any)=>l.id===previous&&!['disbanded','abandoned'].includes(l.status))?previous:'');setUserId(d.userId||'');setLeagueError('');return true;}catch(e:any){if(request===leagueRequest.current)setLeagueError(e.message||tr("Could not load leagues. Please retry."));}}
 

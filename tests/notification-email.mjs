@@ -169,6 +169,41 @@ globalThis.fetch=async(url,o)=>{
 };
 const seed=()=>{reset();sql.exec("DELETE FROM sync_state WHERE id IN ('email-provider-cooldown','email-timer')");account={...newNotificationAccount(now-1000),preferences:{...notificationDefaults,email_draft:true},emailUnsubscribeToken:token};jobCalls=0;brevoMode='ok';};
 try{
+ // Reproduce delayed deadline delivery, including quota-held batches and
+ // ambiguous retries. The provider is mocked and Date.now follows the fixture.
+ const savedNow=now;
+ for(const scenario of ['queued','held','attempted','hour','cutoff','unchanged']){
+  seed();now=Date.parse('2027-01-15T06:00:00Z');
+  const draft={id:'l',name:'Fixture',owner:'u',size:2,year:2027,status:'draft',members:fixtureLeague.members,picks:[]};
+  const publish=()=>sql.prepare('UPDATE leagues SET state=? WHERE id=?').run(JSON.stringify(draft),'l');
+  publish();account=newNotificationAccount(now-1);account.emailUnsubscribeToken=token;account.preferences.email_deadlines=true;
+  account=reconcileNotifications(account,[draft],'u',now);save();
+  if(scenario==='held'){
+   sql.prepare('INSERT INTO notification_email_budget VALUES(?,264)').run('day:2027-01-15');
+   assert.equal((await deliverReadyEmail(now)).status,'free-limit');
+   sql.exec('DELETE FROM notification_email_budget');
+  }
+  if(['attempted','unchanged'].includes(scenario)){
+   brevoMode='timeout';assert.equal((await deliverReadyEmail(now)).status,'retry-needed');
+   assert.match(JSON.parse(calls[0].body).textContent,/Finish drafting/);
+   brevoMode='ok';now+=60000;
+  }
+  if(scenario==='hour')now=Date.parse('2027-01-16T04:00:00Z');
+  else if(scenario==='cutoff')now=Date.parse('2027-01-16T05:00:00Z');
+  else if(scenario!=='unchanged'){draft.status='ready';publish();}
+  const result=await deliverReadyEmail(now);
+  if(scenario==='attempted'){assert.equal(result.status,'cancelled');assert.equal(calls.length,1);}
+  else if(scenario==='unchanged'){assert.equal(result.status,'accepted');assert.deepEqual(calls[0],calls[1]);}
+  else if(scenario==='hour'||scenario==='cutoff'){assert.equal(result.status,'skipped');assert.equal(calls.length,0);}
+  else{
+   assert.equal(result.status,'accepted');assert.equal(calls.length,1);
+   const msg=JSON.parse(calls[0].body);
+   for(const content of [msg.textContent,msg.htmlContent]){assert.match(content,/Finish trades and swaps/);assert.doesNotMatch(content,/disbanded/);}
+  }
+  assert.equal((await deliverReadyEmail(now)).status,'empty');
+ }
+ now=savedNow;
+ console.log('PASS deadline email refresh, quota hold, stable retries, stale cancellation, final hour and exact cutoff.');
  // The real queue and sender must revalidate a stalled turn before mailing.
  for(const picked of [false,true]){
   seed();
