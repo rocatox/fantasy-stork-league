@@ -9,3 +9,16 @@ export function studyOrder(runNumber=process.env.GITHUB_RUN_NUMBER){
  const offset=Number.isSafeInteger(run)&&run>0?((run-1)%STUDY_IDS.length)*stride%STUDY_IDS.length:0;
  return [...STUDY_IDS.slice(offset),...STUDY_IDS.slice(0,offset)];
 }
+
+// Keep rotation within each group. Multiple slow discoveries must still
+// leave first-attempt opportunities for studies without saved progress.
+export function prioritizeDiscoveries(order,studyIds){
+ const pending=new Set(Array.isArray(studyIds)?studyIds:[]);
+ const resume=order.filter(id=>pending.has(id)),other=order.filter(id=>!pending.has(id));
+ const result=[];
+ for(let i=0;i<Math.max(resume.length,other.length);i++){
+  if(i<resume.length)result.push(resume[i]);
+  if(i<other.length)result.push(other[i]);
+ }
+ return result;
+}

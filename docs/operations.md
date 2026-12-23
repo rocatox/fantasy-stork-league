@@ -32,6 +32,8 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 - `EMAIL_ENABLED=false` pauses sending without changing saved opt-ins. Player email can expire while paused; see the email guide. It does not stop in-app event capture.
 - The dispatcher checks active runs, uses a lease and 30-minute cooldown, and allows at most three attempts per slot. A successful GitHub dispatch response only means accepted, not imported.
 - Location imports and race reconciliation run every two hours during racing (January 16 through June 30) and every six hours otherwise. Slots start on even Eastern hours in season. Discovery is daily within approved studies. Slot checks may skip sources already imported by another trigger.
+- Normal runs ask the authenticated sync endpoint for approved study IDs with pending discovery checkpoints. They alternate unfinished and other studies, starting with an unfinished study and preserving rotation within each group. If the lookup fails, the ordinary rotation still runs. Whole-study retries remain behind first attempts.
+- Individual discovery checkpoints expire at the next Eastern sync boundary or after the original interval (six hours outside racing, two during racing), whichever comes first. Retries keep the original start time. Each resume rechecks access, metadata and prior import state. Forced reconciliation bypasses saved progress. Check the runner logs for `discovery-resumed` and confirm a successful commit before treating a source as current.
 
 ### Previous-season race checks
 

@@ -1,4 +1,4 @@
-import {studyOrder} from './study-order.mjs';
+import {studyOrder,prioritizeDiscoveries} from './study-order.mjs';
 import {studyRoster} from '../lib/study-roster.mjs';
 import {buildStudy} from './build-study';
 import {syncPolicy} from '../lib/sync-policy.mjs';
@@ -10,8 +10,18 @@ const origin=process.env.APP_ORIGIN||'https://fantasy-stork-league.rocatox.worke
 const secret=process.env.SYNC_SECRET,token=process.env.MOVEBANK_API_TOKEN;
 if(!secret||!token)throw Error('Required sync credentials are missing');
 if(new URL(origin).origin!==origin||!origin.startsWith('https://'))throw Error('Invalid app origin');
-const ids=studyOrder();
-async function api(body:any){const r=await fetch(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal(body.action==='checkpoint'?5000:undefined),redirect:'error'});if(!r.ok)throw Error(`Snapshot API returned HTTP ${r.status}`);return r.json() as Promise<any>;}
+const force=process.env.FORCE_RECONCILE==='true';
+let ids=studyOrder();
+async function api(body:any){const r=await fetch(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal((body.action==='checkpoint'||body.action==='pendingDiscoveries')?5000:undefined),redirect:'error'});if(!r.ok)throw Error(`Snapshot API returned HTTP ${r.status}`);return r.json() as Promise<any>;}
+// A slow or older Worker must not prevent the ordinary rotated pass.
+if(!force&&budget.canStart()){
+ try{
+  const hints=await api({action:'pendingDiscoveries'});
+  const pending=ids.filter(id=>Array.isArray(hints?.studyIds)&&hints.studyIds.includes(id));
+  ids=prioritizeDiscoveries(ids,pending);
+  if(pending.length)console.log(JSON.stringify({status:'discovery-priority',count:pending.length}));
+ }catch{console.warn('Discovery priorities unavailable; using normal rotation.');}
+}
 // A whole-study retry goes behind every first attempt. A retry always gets
 // fresh context and a fresh lease. Never hold a lease during the cooldown.
 const queue=ids.map(studyId=>({studyId,attempt:1,readyAt:0}));
@@ -30,7 +40,6 @@ for(const {studyId,attempt,readyAt} of queue){
  const progress=studyProgress(studyId,attempt,budget);
  let lease;
  try{
-  const force=process.env.FORCE_RECONCILE==='true';
   const context=await api({action:'context',studyId,skipCurrent:!force,prepareRoster:true,resumeDiscovery:!force});
   lease=context.lease;
   if(!force&&(context.skipped||context.state?.lastSuccessSlot===syncPolicy().slot)){

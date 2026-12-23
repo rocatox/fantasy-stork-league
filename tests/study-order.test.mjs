@@ -27,7 +27,7 @@ test('rotation covers all approved IDs even across the wrap and never changes th
 
 // Drive the bundled runner with virtual elapsed time and no external requests.
 // Each plan gives an individual study's first attempt and optional retry.
-async function simulate(t,plan,{run=1,force=false}={}){
+async function simulate(t,plan,{run=1,force=false,pending=[]}={}){
  const env=process.env,exit=process.exitCode;
  process.env={APP_ORIGIN:'https://app.invalid',SYNC_SECRET:'fake',MOVEBANK_API_TOKEN:'fake',
   SYNC_STARTED_MS:String(start),GITHUB_RUN_NUMBER:String(run),FORCE_RECONCILE:String(force)};
@@ -46,6 +46,11 @@ async function simulate(t,plan,{run=1,force=false}={}){
   if(u.pathname==='/api/birds')return Response.json({birds:[],sources:[]});
   if(u.pathname==='/api/sync'){
    const {action,studyId,lease,skipCurrent}=JSON.parse(options.body);
+   if(action==='pendingDiscoveries'){
+    if(force||held||contexts.length)violations.push(action);
+    if(pending===null)return new Response('',{status:400});
+    return Response.json({studyIds:pending});
+   }
    if(action==='context'){
     if(held||skipCurrent===force)violations.push(action);
     held=studyId;
@@ -93,6 +98,21 @@ async function simulate(t,plan,{run=1,force=false}={}){
   t.mock.restoreAll();process.env=env;process.exitCode=exit;
  }
 }
+
+test('discovery priority interleaves fresh work, filters hints and retains back-of-queue retries',async t=>{
+ const pending=[tail[2],slow,slow,'unknown'];
+ const {contexts,summary,exit}=await simulate(t,{[slow]:[[0,403],[0]]},{pending});
+ const remaining=STUDY_IDS.filter(id=>!pending.includes(id));
+ assert.deepEqual(contexts,[slow,remaining[0],tail[2],...remaining.slice(1),slow]);
+ assert.equal(summary.completed,17);
+ assert.equal(exit,0);
+});
+
+test('unavailable priority lookup preserves the normal rotated queue',async t=>{
+ const result=await simulate(t,{},{run:3,pending:null});
+ assert.deepEqual(result.contexts,studyOrder(3));
+ assert.equal(result.exit,0);
+});
 
 test('four overdue studies: one slow failure cannot spend both attempts ahead of healthy imports',async t=>{
  const plan={[slow]:['deadline','deadline'],[tail[0]]:[[7*minute]],
