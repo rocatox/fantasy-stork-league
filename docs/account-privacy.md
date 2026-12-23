@@ -47,11 +47,14 @@ Policy:
   Join order is recorded before future draft shuffles. For older already-drafted
   leagues without it, the user approved the first remaining stored member as the
   fallback. Draft order is never re-sorted for a transfer.
-- Drafted membership, roster ownership, bird evidence, ranks and points are retained
+- After draft completion, membership, roster ownership, bird evidence, ranks and points are retained
   under Deleted manager. Identity photos, email/name fields are removed. Pending
   trades involving the deleted manager are cancelled; no new trade may target it.
-- An incomplete draft retains its existing turn/order and disbands at the normal
-  deadline if still unfinished. No replacement manager or automatic picks are added.
+- Before the deadline, deletion removes the seat and releases its picks in an
+  unfinished draft. Remaining managers keep their picks, order and roster size.
+  Fewer than two managers disbands the league. Otherwise a full roster opens
+  trading immediately. League maintenance also repairs previously deleted seats.
+  Expired drafts follow normal disbanding rules.
 - Older notifications lack reliable structured actor metadata. Their text in
   affected leagues is replaced with a neutral earlier-update message, while the
   event remains in-app. Affected queued mail is cancelled/cleared rather than
