@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs';import path fro
 import {notificationDefaults} from '../lib/notifications.mjs';
 import {checkStorkNotifications} from './stork-notification-ui.mjs';
 import {auditMobile} from './mobile-ux.mjs';
+import {checkLeagueRecovery} from './league-recovery-ui.mjs';
 import {checkAccountLayout} from './account-layout-ui.mjs';
 const require=createRequire(import.meta.url),{chromium,firefox}=require('playwright');
 const out=path.resolve('.runner/desktop-ui');fs.mkdirSync(out,{recursive:true});
@@ -48,6 +49,7 @@ try{
   await browser.close();server.close();assert.equal(failures.length,0);assert.equal(errors.length,0);process.exit(0);
  }
  if(process.env.AUDIT_PRIVACY_ONLY!=='true'){
+ await checkLeagueRecovery({page,league,birds,results});
  for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});for(const view of ['rules','settings','birds','leagues','map']){await page.goto('http://127.0.0.1:4197/?view='+view+(view==='leagues'?'&league=audit-league':''));await page.waitForTimeout(1300);await scan(theme+' '+view);}}
  for(const width of [1440,390])for(const theme of ['light','dark']){
   await page.setViewportSize({width,height:1000});await page.emulateMedia({colorScheme:theme});await page.goto('http://127.0.0.1:4197/?view=settings');
