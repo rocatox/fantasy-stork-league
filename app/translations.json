@@ -2645,6 +2645,12 @@
     "fr": "Convenez d’un échange avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis. Les échanges inégaux sont autorisés, même avec plus de six cigognes dans une volée.",
     "ar": "وافق على تبادل أو استبدال قبل 15 يناير، الساعة 11:59 مساءً بالتوقيت الشرقي الأمريكي. يُسمح بالتبادلات غير المتساوية، بما فيها أسراب تتجاوز ستة لقالق."
   },
+  "No other managers are available to trade. You can still swap with the pool until January 15, 11:59 p.m. Eastern.": {
+    "es": "No hay otros participantes disponibles para intercambiar. Puedes seguir cambiando cigüeñas por otras disponibles hasta el 15 de enero a las 23:59, hora del Este de EE. UU.",
+    "de": "Es sind keine anderen Mitspieler zum Tauschen verfügbar. Du kannst noch bis zum 15. Januar um 23:59 Uhr (US-Ostküstenzeit) mit dem Vogelpool tauschen.",
+    "fr": "Aucun autre participant n’est disponible pour un échange. Vous pouvez toujours échanger avec la réserve jusqu’au 15 janvier à 23 h 59, heure de l’Est.",
+    "ar": "لا يوجد مديرون آخرون متاحون للتبادل. لا يزال بإمكانك الاستبدال من مجموعة الطيور حتى 15 يناير الساعة 11:59 مساءً بتوقيت شرق الولايات المتحدة."
+  },
   "Trade with a manager": {
     "es": "Intercambiar con un participante",
     "de": "Mit jemandem tauschen",
