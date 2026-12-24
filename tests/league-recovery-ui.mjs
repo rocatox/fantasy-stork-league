@@ -78,5 +78,42 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   await submit.click();await page.locator('.league-selection-heading').waitFor();
   assert.deepEqual(writes,['pick','pick','swap',...Array(4).fill('proposeTrade')]);
   results.push({label:'Stale picks, swaps and trades recover without replaying mutations',passed:true});
+  // A refresh may remove a selected manager while keeping their anonymized flock.
+  status=409;
+  const deleted={id:'retired',name:'Deleted manager',deleted:true};
+  const carol={id:'audit-carol',name:'Carol'};
+  state.members.push(deleted,carol);
+  state.picks.push({birdId:pool[8].id,bird:pool[8],userId:carol.id});
+  await page.goto(url);
+  const picker=form.locator('.bird-select-trigger');
+  await picker.click();
+  assert.deepEqual(await form.getByRole('option').allTextContents(),['Bob','Carol']);
+  await form.getByRole('option',{name:'Bob'}).click();
+  for(const id of [2,5])await form.locator('.trade-choice').filter({hasText:'Research Stork '+id}).locator('input').check();
+  state.members[1]={...deleted,id:'audit-bob'};
+  await submit.click();await changed.waitFor();
+  await form.getByText('Choose a player',{exact:true}).waitFor();
+  assert.ok(await submit.isDisabled());
+  assert.equal(await form.locator('.trade-profiles,.deal-summary').count(),0);
+  await picker.click();
+  assert.deepEqual(await form.getByRole('option').allTextContents(),['Carol']);
+  await form.getByRole('option',{name:'Carol'}).click();
+  assert.deepEqual(await form.locator('.trade-choice:has(input:checked)').allTextContents(),['Research Stork 2']);
+  assert.ok(await submit.isDisabled());
+  await form.locator('.trade-choice').filter({hasText:'Research Stork 9'}).locator('input').check();
+  assert.ok(await submit.isEnabled());
+  state.members[state.members.length-1]={...deleted,id:carol.id};
+  delete state.picks[0].replacementRequired;
+  await page.setViewportSize({width:390,height:850});
+  await submit.click();await page.getByText(/No other managers are available/).waitFor();
+  assert.equal(await form.count(),0);
+  assert.equal(await page.locator('.league-team').count(),4);
+  await swap.locator('.bird-select-trigger').last().click();
+  assert.ok(await swap.getByRole('option').count()>0);
+  await page.keyboard.press('Escape');
+  await page.goto('http://127.0.0.1:4197/?view=leagues');
+  await page.locator('.league-prompt').filter({hasText:'Swap with the pool'}).waitFor();
+  assert.deepEqual(writes,['pick','pick','swap',...Array(6).fill('proposeTrade')]);
+  results.push({label:'Deleted managers excluded on refresh, remaining choices and pool swaps preserved',passed:true});
  }finally{await page.unroute(pattern,handle);}
 }

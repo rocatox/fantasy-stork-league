@@ -1,6 +1,7 @@
 import {BirdLists} from './ScoutLists';
 import {useRef,useLayoutEffect,useState} from 'react';
 import {turn,teamSize,cutoff} from '../lib/rules.mjs';
+import {tradePartners} from '../lib/trades.mjs';
 import {birdName} from '../lib/bird-name.mjs';
 import {t as tr,localizedDate,useLocale} from './locale';
 import {usePreferences} from './Preferences';
@@ -27,7 +28,7 @@ export function leaguePrompt(l:any,user:string,now:number,available:number){
  if(l.status!=='ready')return '';
  const incoming=(l.trades||[]).filter((t:any)=>t.status==='pending'&&t.to===user).length;
  const replace=l.picks.filter((p:any)=>p.userId===user&&p.replacementRequired).length;
- return [replace&&tr("Replacements available")+' · '+replace,incoming&&tr("Review trades")].filter(Boolean).join(' / ')||tr("Trade with a manager");
+ return [replace&&tr("Replacements available")+' · '+replace,incoming&&tr("Review trades")].filter(Boolean).join(' / ')||(tradePartners(l,user).length?tr("Trade with a manager"):tr("Swap with the pool"));
 }
 
 export function DraftGuide({league:l,userId}:any){
