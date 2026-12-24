@@ -1,0 +1,40 @@
+.exchange-review{
+ --review-bg:#fff;--review-tint:#f0f3f8;--review-accent:#805700;
+ background:var(--review-bg);color:var(--ink);border:1px solid var(--line);
+ border-top:4px solid var(--gold);border-radius:10px;box-shadow:0 18px 70px #07122a48;
+ width:min(480px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);
+ padding:0;margin:auto;overflow-wrap:anywhere;text-align:start;
+}
+html[data-theme=dark] .exchange-review{--review-bg:#1c263a;--review-tint:#243149;--review-accent:#ffda76}
+.exchange-review::backdrop{background:rgb(7 15 31 / 62%)}
+body:has(.exchange-review[open]){overflow:hidden}
+.exchange-review[open]{display:flex;flex-direction:column}
+.exchange-review>.review-heading,.exchange-review>.review-actions{display:flex;align-items:center;gap:10px;padding:12px 18px;flex:none;background:none;border:0;margin:0;position:static}
+.exchange-review>.review-heading{justify-content:space-between;padding-block:8px;padding-inline-end:6px}
+.exchange-review>.review-heading h2{font-size:20px;line-height:1.2;margin:0;font-weight:850}
+/* The heading receives initial reading focus. Keep focus rings on all controls. */
+.exchange-review>.review-heading h2[tabindex="-1"]:focus{outline:none}
+.exchange-review .review-close{outline-offset:-4px;font-size:24px;background:transparent;color:inherit;border:none;padding:0;min-width:44px}
+.exchange-review>.review-actions{border-top:1px solid var(--line);justify-content:flex-end}
+.exchange-review>.review-actions button{min-height:44px;margin:0}
+.review-body{padding:0 18px 18px;overflow-y:auto;overscroll-behavior:contain;font-size:14px;line-height:1.45}
+.review-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.review-sides section{border-radius:6px;background:var(--review-tint);padding:12px}
+.exchange-review .review-body h3{font-size:14px;font-weight:800;margin:0;line-height:1.4}
+.review-bird{display:flex;align-items:center;gap:8px;font-weight:700;margin-top:8px}
+.review-bird .league-portrait{flex:none;width:34px;height:34px;border-radius:6px;object-fit:cover}
+.review-counts,.review-clear{margin-top:12px;font-size:13px}
+.review-conflicts{border-inline-start:3px solid var(--gold);padding-inline-start:12px;margin-top:18px}
+.exchange-review .review-conflicts h3{color:var(--review-accent)}
+.review-conflicts ul{list-style:none;margin:0;padding:0}
+.review-conflicts li{padding-top:9px;font-size:13px}
+.review-conflicts li+li{border-top:1px solid var(--line);margin-top:9px}
+.review-conflicts strong{display:block;font-size:14px;margin-bottom:3px}
+@media(max-width:480px){
+ .exchange-review>.review-heading,.review-body,.exchange-review>.review-actions{padding-inline:12px}
+ .exchange-review>.review-heading{padding-inline-end:3px}
+ .review-sides{gap:6px}
+ .review-sides section{padding:9px}
+ .review-bird{flex-wrap:wrap;gap:5px;font-size:13px}
+ .exchange-review>.review-actions button{flex:1;padding-inline:6px}
+}

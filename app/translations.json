@@ -1,4 +1,58 @@
 {
+  "Trade with {0}": {
+    "es": "Intercambio con {0}",
+    "de": "Tausch mit {0}",
+    "fr": "Échange avec {0}",
+    "ar": "تبادل مع {0}"
+  },
+  "You give": {
+    "es": "Entregas",
+    "de": "Du gibst",
+    "fr": "Vous donnez",
+    "ar": "تمنح"
+  },
+  "You receive": {
+    "es": "Recibes",
+    "de": "Du erhältst",
+    "fr": "Vous recevez",
+    "ar": "تحصل على"
+  },
+  "Proposals this will cancel": {
+    "es": "Tus propuestas que se cancelarán",
+    "de": "Diese Angebote werden storniert",
+    "fr": "Vos propositions qui seront annulées",
+    "ar": "عروضك التي ستُلغى"
+  },
+  "None of your other proposals will be cancelled.": {
+    "es": "No se cancelará ninguna de tus otras propuestas.",
+    "de": "Deine anderen Tauschangebote bleiben bestehen.",
+    "fr": "Aucune de vos autres propositions ne sera annulée.",
+    "ar": "لن يُلغى أي من عروضك الأخرى."
+  },
+  "Cancel": {
+    "es": "Cancelar",
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "ar": "إلغاء"
+  },
+  "Swap complete.": {
+    "es": "Cambio completado.",
+    "de": "Wechsel abgeschlossen.",
+    "fr": "Remplacement effectué.",
+    "ar": "اكتمل الاستبدال."
+  },
+  "Trade accepted.": {
+    "es": "Intercambio aceptado.",
+    "de": "Tausch angenommen.",
+    "fr": "Échange accepté.",
+    "ar": "تم قبول التبادل."
+  },
+  "Pending proposals changed. Review the exchange again.": {
+    "es": "Las propuestas pendientes han cambiado. Revisa el intercambio de nuevo.",
+    "de": "Offene Angebote haben sich geändert. Bitte prüfe den Tausch erneut.",
+    "fr": "Les propositions en attente ont changé. Vérifiez à nouveau cet échange.",
+    "ar": "تغيّرت العروض المعلّقة. راجع التبادل مرة أخرى."
+  },
   "Draft reminder": {
     "es": "Recordatorio de selección",
     "de": "Erinnerung zur Auswahl",

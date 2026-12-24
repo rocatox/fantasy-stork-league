@@ -55,6 +55,11 @@ try{
   const email=await page.getByRole('checkbox',{name:'Trades — Email',exact:true}).boundingBox(),inapp=await page.getByRole('checkbox',{name:'Trades — In-app',exact:true}).boundingBox();
   results.push({label:`${theme} ${width} notification columns`,passed:email.x<inapp.x&&await page.getByRole('checkbox',{name:'Stork updates — Email',exact:true}).count()===0});await page.getByRole('button',{name:'How to play',exact:true}).hover();await scan(`${theme} ${width} stork update settings`);
  }
+ league.trades=[
+  {id:'accept',from:'audit-bob',to:'audit-alice',offer:['audit-3','audit-4'],request:['audit-2'],status:'pending'},
+  {id:'outgoing',from:'audit-alice',to:'audit-bob',offer:['audit-2'],request:['audit-5'],status:'pending'},
+  {id:'other',from:'audit-alice',to:'audit-bob',offer:['audit-0'],request:['audit-5'],status:'pending'}
+ ];
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(1000);
  
@@ -65,23 +70,29 @@ try{
  
  
  const swapButton=page.locator('.pool-swap-row button.primary');
- const swapPrompts=[];
- const confirmSwap=async dialog=>{
-  swapPrompts.push(dialog.message());
-  if(swapPrompts.length===1)await dialog.dismiss();
-  else await dialog.accept();
- };
- page.on('dialog',confirmSwap);
- try{
-  await swapButton.click();
-  assert.equal(swapPrompts.length,1);
-  assert.match(swapPrompts[0],/Research Stork 3[\s\S]*Research Stork 12/);
-  assert.equal(leagueWrites,0);
-  assert.ok(await swapButton.isEnabled());
-  await swapButton.evaluate(e=>{e.click();e.click();});
-  await page.waitForTimeout(500);
-  results.push({label:'double swap submit sends once',passed:swapPrompts.length===2&&leagueWrites===1});
- }finally{page.off('dialog',confirmSwap);}
+ const modal=page.locator('dialog.exchange-review[open]');
+ const accept=page.locator('.trade-actions .primary').first();
+ await accept.click();
+ await modal.waitFor();
+ await scan('Trade review');
+ assert.equal(await modal.locator('li').count(),1);
+ assert.match(await modal.locator('li').innerText(),/Your proposal to Bob/);
+ assert.match(await modal.locator('.review-counts').innerText(),/Alice 4.*Bob 2/);
+ await modal.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal(leagueWrites,0);
+ await swapButton.click();
+ await modal.waitFor();
+ await scan('Swap review');
+ assert.match(await modal.innerText(),/Research Stork 3[\s\S]*Research Stork 12/);
+ assert.equal(await modal.locator('li').count(),2);
+ await page.keyboard.press('Escape');
+ await modal.waitFor({state:'detached'});
+ assert.equal(leagueWrites,0);
+ assert.ok(await swapButton.evaluate(e=>e===document.activeElement));
+ await swapButton.click();
+ await modal.locator('button.primary').evaluate(e=>{e.click();e.click();});
+ await page.waitForTimeout(500);
+ results.push({label:'double swap submit sends once',passed:leagueWrites===1});
  await page.getByRole('button',{name:/Notifications/}).click();await page.getByRole('button',{name:'Load older'}).click();await scan('notification dialog');
  
  await page.keyboard.press('Escape');results.push({label:'dialog Escape returns focus',passed:await page.getByRole('button',{name:/Notifications/}).evaluate(e=>e===document.activeElement)});await page.getByRole('button',{name:/Notifications/}).click();failNotifications=true;await page.locator('.notification-item').first().click();results.push({label:'failed notification read retains dialog',passed:await page.locator('dialog.notifications-dialog').evaluate(d=>d.open)});
