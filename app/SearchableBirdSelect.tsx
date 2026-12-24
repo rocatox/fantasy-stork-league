@@ -1,8 +1,8 @@
 import {birdSearchKey} from '../lib/bird-search.mjs';
 import {t as tr,useLocale} from './locale';
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useImperativeHandle,useId,useRef,useState} from 'react';
 type Option={value:string,label:string,search?:string};
-export default function SearchableBirdSelect({label,fieldLabel,value,options,onChange,placeholder,disabled=false,searchable=true}:{label:string,fieldLabel:string,value:string,options:Option[],onChange:(value:string)=>void,placeholder:string,disabled?:boolean,searchable?:boolean}){useLocale();
+export default function SearchableBirdSelect({openRef,label,fieldLabel,value,options,onChange,placeholder,disabled=false,searchable=true}:{openRef?:React.Ref<()=>void>,label:string,fieldLabel:string,value:string,options:Option[],onChange:(value:string)=>void,placeholder:string,disabled?:boolean,searchable?:boolean}){useLocale();
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(-1);
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),input=useRef<HTMLInputElement>(null),list=useRef<HTMLDivElement>(null),id=useId();
  const term=birdSearchKey(query);
@@ -10,6 +10,7 @@ export default function SearchableBirdSelect({label,fieldLabel,value,options,onC
  const current=options.find(o=>o.value===value),index=Math.min(active,Math.max(0,filtered.length-1));
  function close(focus=true){setOpen(false);if(focus)trigger.current?.focus();}
  function show(){if(disabled)return;setQuery('');setActive(-1);setOpen(true);}
+ useImperativeHandle(openRef,()=>()=>{show();root.current?.scrollIntoView({block:'center'});});
  function pick(value:string){onChange(value);close();}
  useEffect(()=>{if(!open)return;if(searchable)input.current?.focus();else list.current?.focus();const outside=(e:Event)=>{if(!root.current?.contains(e.target as Node))close(false);};document.addEventListener('pointerdown',outside);document.addEventListener('focusin',outside);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);};},[open]);
  useEffect(()=>{list.current?.querySelector('[data-active="true"]')?.scrollIntoView({block:'nearest'});},[index,query]);

@@ -55,6 +55,38 @@ try{
   const email=await page.getByRole('checkbox',{name:'Trades — Email',exact:true}).boundingBox(),inapp=await page.getByRole('checkbox',{name:'Trades — In-app',exact:true}).boundingBox();
   results.push({label:`${theme} ${width} notification columns`,passed:email.x<inapp.x&&await page.getByRole('checkbox',{name:'Stork updates — Email',exact:true}).count()===0});await page.getByRole('button',{name:'How to play',exact:true}).hover();await scan(`${theme} ${width} stork update settings`);
  }
+ // Replacement navigation must never submit a swap, even with a previous choice.
+ const [firstPick,secondPick,,otherPick]=league.picks;
+ for(const pick of [firstPick,secondPick,otherPick]){
+  pick.pickedAt=new Date(now).toISOString();
+  pick.replacementRequired={reason:'inactive'};
+ }
+ const previousItems=items;
+ items=[{...items[0],category:'replacements',actionable:true,title:'Replacement available',
+  id:league.id+':replacement:'+secondPick.birdId+':'+secondPick.pickedAt}];
+ await page.goto('http://127.0.0.1:4197/?view=leagues');
+ await page.locator('.notification-bell').click();
+ await page.locator('.notification-item').first().click();
+ const searchPool=page.locator('.pool-swap-row input'),outgoingPick=page.locator('.pool-swap-row .bird-select-trigger').first();
+ await searchPool.waitFor();
+ assert.ok(await searchPool.evaluate(e=>e===document.activeElement));
+ assert.match(await outgoingPick.innerText(),/Research Stork 2/);
+ assert.equal(await page.locator('.replace-pick').count(),2);
+ await searchPool.fill('12');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+ assert.ok(await page.locator('.pool-swap-row .primary').isEnabled());
+ await page.locator('.replace-pick').first().click();
+ assert.match(await outgoingPick.innerText(),/Research Stork 1/);
+ assert.equal(await searchPool.inputValue(),'');
+ assert.ok(await page.locator('.pool-swap-row .primary').isDisabled());
+ await page.keyboard.press('Escape');
+ await page.locator('.swap-affected-birds button').last().click();
+ assert.ok(await searchPool.evaluate(e=>e===document.activeElement));
+ assert.match(await outgoingPick.innerText(),/Research Stork 2/);
+ await page.keyboard.press('Escape');
+ assert.equal(leagueWrites,0);
+ results.push({label:'replacement shortcuts open a fresh pool search for the correct owned pick',passed:true});
+ items=previousItems;
+ for(const pick of [firstPick,secondPick,otherPick]){delete pick.replacementRequired;delete pick.pickedAt;}
  league.trades=[
   {id:'accept',from:'audit-bob',to:'audit-alice',offer:['audit-3','audit-4'],request:['audit-2'],status:'pending'},
   {id:'outgoing',from:'audit-alice',to:'audit-bob',offer:['audit-2'],request:['audit-5'],status:'pending'},
