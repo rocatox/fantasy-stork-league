@@ -139,7 +139,9 @@ tradeLeague=await propose(B,C,[bb[1]],[cc[2]]);const conflictB=tradeLeague.trade
 tradeLeague=await propose(C,A,[cc[3]],[aa[0]]);const conflictC=tradeLeague.trades.at(-1).id;
 user(A);await post({action:'acceptTrade',id:tid,tradeId:swap},409);user(C);await post({action:'cancelTrade',id:tid,tradeId:swap},409);await post({action:'declineTrade',id:tid,tradeId:swap},409);
 user(B);const before=JSON.stringify(stored(tid).picks);conflict=true;await post({action:'acceptTrade',id:tid,tradeId:swap},409);assert.equal(JSON.stringify(stored(tid).picks),before);
-tradeLeague=await post({action:'acceptTrade',id:tid,tradeId:swap});assert.equal(roster(A).length,7);assert.equal(roster(B).length,5);assert.equal(roster(C).length,6);assert.equal(new Set(tradeLeague.picks.map(p=>p.birdId)).size,18);
+await post({action:'acceptTrade',id:tid,tradeId:swap,reviewedConflicts:[]},409);
+assert.equal(JSON.stringify(stored(tid).picks),before);
+tradeLeague=await post({action:'acceptTrade',id:tid,tradeId:swap,reviewedConflicts:[conflictB]});assert.equal(roster(A).length,7);assert.equal(roster(B).length,5);assert.equal(roster(C).length,6);assert.equal(new Set(tradeLeague.picks.map(p=>p.birdId)).size,18);
 for(const id of [conflictA,conflictB,conflictC])assert.equal(tradeLeague.trades.find(t=>t.id===id).status,'cancelled');assert.equal(tradeLeague.trades.find(t=>t.id===independent).status,'pending');
 assert.equal(standings(tradeLeague,[],now).status,'not-started');await post({action:'acceptTrade',id:tid,tradeId:swap},409);
 user(A);tradeLeague=await post({action:'cancelTrade',id:tid,tradeId:independent});assert.equal(tradeLeague.trades.find(t=>t.id===independent).status,'cancelled');
@@ -147,7 +149,13 @@ tradeLeague=await propose(A,C,[aa[2]],[cc[2]]);const declined=tradeLeague.trades
 // Replacement invalidates offers without transferring a deceased/inactive pick.
 tradeLeague=await propose(A,C,[aa[3]],[cc[3]]);const replacedTrade=tradeLeague.trades.at(-1).id;changeBird(aa[3],{recordedDead:true});user(A);await get();assert.equal(stored(tid).trades.find(t=>t.id===replacedTrade).status,'cancelled');await propose(A,C,[aa[3]],[cc[3]],409);
 await post({action:'replace',id:tid,originalBirdId:aa[3],birdId:'bird-50'});assert.equal(roster(A).length,7);
-await post({action:'swap',id:tid,originalBirdId:'bird-50',birdId:'bird-51'});assert.equal(roster(A).length,7);
+tradeLeague=await propose(A,C,['bird-50'],[cc[1]]);
+const pendingSwap=tradeLeague.trades.at(-1).id;
+user(A);
+await post({action:'swap',id:tid,originalBirdId:'bird-50',birdId:'bird-51',reviewedConflicts:[]},409);
+assert.equal(stored(tid).trades.at(-1).status,'pending');
+await post({action:'swap',id:tid,originalBirdId:'bird-50',birdId:'bird-51',reviewedConflicts:[pendingSwap]});
+assert.equal(stored(tid).trades.at(-1).status,'cancelled');assert.equal(roster(A).length,7);
 // Concurrent accept/cancel can only commit one outcome.
 tradeLeague=await propose(A,C,[aa[4]],[cc[4]]);const concurrentTrade=tradeLeague.trades.at(-1).id;user(C);
 const competing=await Promise.all(['acceptTrade','declineTrade'].map(action=>POST(new Request('https://app.test/api/leagues',{method:'POST',headers:{origin:'https://app.test','content-type':'application/json'},body:JSON.stringify({action,id:tid,tradeId:concurrentTrade})}))));assert.deepEqual(competing.map(r=>r.status).sort(),[200,409]);

@@ -96,6 +96,12 @@ export async function POST(req:Request){
  const unfinished=['lobby','draft'].includes(JSON.parse(row.state).status);
  const deadlineGuard=unfinished||b.action==='replace'||b.action==='swap'||TRADE_ACTIONS.includes(b.action);
  cleanTrades(s,now,['swap','replace'].includes(b.action)?u.userId:null);
+ // Compare the reviewed proposals with actual cancellations before saving.
+ if((b.action==='acceptTrade'||b.action==='swap')&&b.reviewedConflicts!==undefined){
+  const pending=new Set((JSON.parse(row.state).trades||[]).filter((t:any)=>t.status==='pending'&&(t.from===u.userId||t.to===u.userId)).map((t:any)=>t.id));
+  const cancelled=(s.trades||[]).filter((t:any)=>pending.has(t.id)&&t.status==='cancelled').map((t:any)=>t.id).sort();
+  if(JSON.stringify(cancelled)!==JSON.stringify(b.reviewedConflicts))return json({error:'Pending proposals changed. Review the exchange again.'},409);
+ }
  if(deadlineGuard&&Date.now()>=cutoff(s.year)){
   await disbandExpired(Date.now(),u.userId);return json({error:unfinished?'League disbanded: its draft was unfinished at the January 15 deadline':'The preseason roster window is closed'},409);
  }
