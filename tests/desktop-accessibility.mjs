@@ -97,6 +97,26 @@ try{
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(1000);
  
+ const composer=page.locator('.trade-compose form');
+ await composer.locator('.bird-select-trigger').click();
+ await composer.getByRole('option',{name:'Bob'}).click();
+ const chooseTradeBird=i=>composer.locator('.trade-choice').filter({hasText:'Research Stork '+i}).locator('input');
+ const proposeButton=composer.getByRole('button',{name:'Propose trade'});
+ const duplicateNotice=composer.getByText(/already pending/);
+ await chooseTradeBird(3).check();await chooseTradeBird(6).check();
+ await duplicateNotice.waitFor();
+ assert.ok(await proposeButton.isDisabled());
+ await composer.evaluate(form=>form.requestSubmit());
+ await chooseTradeBird(6).uncheck();await chooseTradeBird(5).check();
+ assert.ok(await proposeButton.isEnabled());
+ assert.equal(await duplicateNotice.count(),0);
+ await chooseTradeBird(4).check();
+ await duplicateNotice.waitFor();
+ assert.ok(await proposeButton.isDisabled());
+ await composer.evaluate(form=>form.requestSubmit());
+ for(const i of [3,4,5])await chooseTradeBird(i).uncheck();
+ assert.equal(leagueWrites,0);
+ results.push({label:'Duplicate outgoing and mirrored incoming trades blocked, counteroffers enabled',passed:true});
  await page.getByRole('button',{name:/Stork to swap out:/}).focus();await page.keyboard.press('Enter');
  await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');results.push({label:'nonsearch dropdown arrows and Enter',passed:(await page.getByRole('button',{name:/Stork to swap out:/}).innerText()).includes('Research Stork 3')});
  await page.getByRole('button',{name:/Stork to swap in:/}).click();await page.getByRole('combobox',{name:'Search available stork'}).fill('12');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');results.push({label:'search dropdown keyboard selection',passed:(await page.getByRole('button',{name:/Stork to swap in:/}).innerText()).includes('12')});
