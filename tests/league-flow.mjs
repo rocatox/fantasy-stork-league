@@ -132,6 +132,12 @@ const propose=async(from,to,offer,request,status=200)=>{user(from);return post({
 user('outsider');await post({action:'acceptTrade',id:tid,tradeId:'none'},404);
 await propose(A,A,[aa[0]],[aa[1]],409);await propose(A,B,[],[bb[0]],409);await propose(A,B,[aa[0],aa[0]],[bb[0]],409);await propose(A,B,[bb[0]],[aa[0]],409);
 tradeLeague=await propose(A,B,[aa[0]],[bb[0],bb[1]]);const swap=tradeLeague.trades.at(-1).id;
+const beforeDuplicate=stored(tid);
+for(const duplicate of [
+ await propose(A,B,[aa[0]],[bb[1],bb[0]],409),
+ await propose(B,A,[bb[0],bb[1]],[aa[0]],409)
+])assert.match(duplicate.error,/already pending/);
+assert.deepEqual(stored(tid),beforeDuplicate);
 tradeLeague=await propose(A,C,[aa[0]],[cc[0]]);const conflictA=tradeLeague.trades.at(-1).id;
 tradeLeague=await propose(A,C,[aa[1]],[cc[1]]);const independent=tradeLeague.trades.at(-1).id;
 await propose(A,C,[aa[2]],[cc[2]],409);

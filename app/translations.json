@@ -2687,6 +2687,12 @@
     "fr": "Annulez une proposition en attente avant d’en envoyer une autre.",
     "ar": "ألغِ عرضًا معلّقًا قبل إرسال آخر."
   },
+  "This trade is already pending. Review it under Pending trades.": {
+    "es": "Este intercambio ya está pendiente. Revísalo en «Intercambios pendientes».",
+    "de": "Dieser Tausch ist bereits offen. Sieh unter „Offene Tauschgeschäfte“ nach.",
+    "fr": "Cet échange est déjà en attente. Consultez la section « Échanges en attente ».",
+    "ar": "هذا التبادل معلّق بالفعل. راجعه ضمن «التبادلات المعلّقة»."
+  },
   "Pending trades": {
     "es": "Intercambios pendientes",
     "de": "Offene Tauschgeschäfte",
