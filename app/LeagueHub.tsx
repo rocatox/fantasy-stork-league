@@ -23,6 +23,11 @@ function PoolSwap({replaceRef,league,userId,birds,pool,busy,action,incoming,setI
  const [review,setReview]=useState(false);
  const [outgoing,setOutgoing]=useState('');
  const mine=league.picks.filter((p:any)=>p.userId===userId),validOut=mine.some((p:any)=>p.birdId===outgoing),validIn=pool.some((b:any)=>b.id===incoming);
+ useEffect(()=>{
+  if(outgoing&&!validOut)setOutgoing('');
+  if(incoming&&!validIn)setIncoming('');
+  if(!validOut||!validIn)setReview(false);
+ },[outgoing,incoming,validOut,validIn,setIncoming]);
  const replacements=mine.filter((p:any)=>p.replacementRequired);
  const openPool=useRef<()=>void>(null),emptyPool=useRef<HTMLParagraphElement>(null);
  function replace(id:string){
@@ -63,6 +68,9 @@ export default function LeagueHub({replacementNotice,clearReplacementNotice,auth
  const [draftQuery,setDraftQuery]=useState(''),[draftStarredOnly,setDraftStarredOnly]=useState(false);
  const entryAllowed=canEnter(now),activeCount=leagues.filter((l:any)=>activeMembership(l,now)).length,atLimit=activeCount>=MAX_LEAGUES;
  const available=birds.filter((b:any)=>eligible(b,now)),pool=available.filter((b:any)=>!league?.picks.some((p:any)=>p.birdId===b.id));
+ // Filters may hide a choice temporarily. Only discard it if it actually leaves the pool.
+ const pickAvailable=pool.some((b:any)=>b.id===draftBird);
+ useEffect(()=>{if(draftBird&&!pickAvailable)setDraftBird('');},[draftBird,pickAvailable]);
  const draftPool=explorerBirds(pool,{only:true,query:draftQuery.trim(),now}).filter((b:any)=>(!draftStarredOnly||starred.includes(b.id))&&scoutLists.matches(b.id)).sort((a:any,b:any)=>compareBirds(a,b,sort,rankings,currentLocale()));
  const waitLabel=(l:any)=>{const wait=draftWait(l,now);return wait?tr("Turn open for {0} h",[wait.hours]):'';};
  const waiting=waitLabel(league);

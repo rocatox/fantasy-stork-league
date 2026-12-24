@@ -13,6 +13,8 @@ export default function TradePanel({league,userId,birds,busy,action,onBird,swapP
  const review=pending.find((t:any)=>t.id===reviewId&&t.to===userId);
  const mine=league.picks.filter((p:any)=>p.userId===userId&&!p.replacementRequired),theirs=league.picks.filter((p:any)=>p.userId===to&&!p.replacementRequired);
  const members=league.members.filter((m:any)=>m.id!==userId),name=(id:string)=>league.members.find((m:any)=>m.id===id)?.name||tr("Player");
+ const partnerPresent=members.some((m:any)=>m.id===to);
+ useEffect(()=>{if(to&&!partnerPresent){setTo('');setRequest([]);}},[to,partnerPresent]);
  const rosterKey=league.picks.map((p:any)=>p.birdId+':'+p.userId+':'+!!p.replacementRequired).join('|');
  useEffect(()=>{setOffer(ids=>ids.filter(id=>mine.some((p:any)=>p.birdId===id)));setRequest(ids=>ids.filter(id=>theirs.some((p:any)=>p.birdId===id)));},[rosterKey,to]);
  const activity=leagueActivity(league,userId);

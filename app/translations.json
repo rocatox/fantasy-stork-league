@@ -47,6 +47,24 @@
     "fr": "Échange accepté.",
     "ar": "تم قبول التبادل."
   },
+  "League refreshed. Review your selections.": {
+    "es": "Liga actualizada. Revisa tu selección.",
+    "de": "Liga aktualisiert. Prüfe deine Auswahl.",
+    "fr": "Ligue actualisée. Vérifiez vos choix.",
+    "ar": "تم تحديث الدوري. راجع اختياراتك."
+  },
+  "The league changed or the deadline passed. Review the updated league before trying again.": {
+    "es": "La liga cambió o el plazo terminó. Revisa la liga actualizada antes de volver a intentarlo.",
+    "de": "Die Liga hat sich geändert oder die Frist ist abgelaufen. Prüfe die aktualisierte Liga vor einem erneuten Versuch.",
+    "fr": "La ligue a changé ou la date limite est passée. Vérifiez la ligue actualisée avant de réessayer.",
+    "ar": "تغيّر الدوري أو انتهت المهلة. راجع الدوري المحدّث قبل المحاولة مجددًا."
+  },
+  "Unable to join. Check the updated league list, season dates and six-league limit.": {
+    "es": "No puedes unirte. Revisa la lista actualizada de ligas, las fechas de la temporada y el límite de seis ligas.",
+    "de": "Beitritt nicht möglich. Prüfe die aktualisierte Ligenliste, die Saisontermine und das Limit von sechs Ligen.",
+    "fr": "Impossible de rejoindre la ligue. Vérifiez la liste actualisée des ligues, les dates de la saison et la limite de six ligues.",
+    "ar": "تعذّر الانضمام. راجع قائمة الدوريات المحدّثة وتواريخ الموسم والحد الأقصى البالغ ستة دوريات."
+  },
   "Pending proposals changed. Review the exchange again.": {
     "es": "Las propuestas pendientes han cambiado. Revisa el intercambio de nuevo.",
     "de": "Offene Angebote haben sich geändert. Bitte prüfe den Tausch erneut.",
