@@ -97,7 +97,8 @@ html[data-theme=dark] .trade-compose-grid>section.trade-compose{border-top-color
 @media(pointer:coarse){.trade-compose-grid .trade-choice{min-height:44px}}
 
 /* A shared, explicit exchange layout for proposals and completed activity. */
-.pending-trade{padding:14px;border-inline-start-width:3px}
+.pending-trade{padding:14px;border-inline-start-width:3px;scroll-margin-block:12px}
+.pending-trade:focus{outline:2px solid var(--gold);outline-offset:2px}
 .activity-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0}
 .activity-heading b{overflow-wrap:anywhere}
 .trade-event-status{font-size:10px;font-weight:700;color:var(--muted);padding:3px 7px;border:1px solid var(--line);border-radius:4px;white-space:nowrap}

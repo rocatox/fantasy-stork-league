@@ -16,8 +16,17 @@ import {emailConfigured} from './email-config';
 export {emailConfigured} from './email-config';
 const esc=(s:any)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function emailMessage(origin:string,to:string,from:string,token:string,events:any[]){
+ const entries=events.map(e=>{
+  const proposal=e.category==='trades'&&e.actionable&&e.id?.endsWith(':pending')
+   ?origin+'/?view=leagues&league='+encodeURIComponent(e.leagueId)+'#proposal='+encodeURIComponent(e.id):null;
+  return {
+   text:e.leagueName+': '+e.title+' — '+e.body+(proposal?'\nView proposal: '+proposal:''),
+   html:'<p>'+esc(e.leagueName)+'</p><h2 style="font-size:20px">'+esc(e.title)+'</h2><p>'+esc(e.body)+'</p>'+
+    (proposal?'<p><a href="'+esc(proposal)+'">View proposal</a></p>':'')
+  };
+ });
  const settings=origin+'/?view=settings',unsubscribe=origin+'/api/email-unsubscribe?token='+encodeURIComponent(token);
- return {from:`Fantasy Stork League <${from}>`,to:[to],subject:('Fantasy Stork League — '+events[0].title).replace(/[\r\n]/g,' ').slice(0,180),text:events.map(e=>`${e.leagueName}: ${e.title} — ${e.body}`).join('\n\n')+`\n\nView your leagues: ${origin}/?view=leagues\nNotification settings: ${settings}\nStop email notifications: ${unsubscribe}`,html:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div style="max-width:600px;margin:auto;padding:16px;font-family:Arial,sans-serif;color:#202b4d;line-height:1.6"><h1 style="font-size:24px;border-bottom:3px solid #c29a34;padding-bottom:12px">Fantasy Stork League</h1>${events.map(e=>`<p>${esc(e.leagueName)}</p><h2 style="font-size:20px">${esc(e.title)}</h2><p>${esc(e.body)}</p>`).join('')}<p><a href="${origin}/?view=leagues">View your leagues</a></p><p><a href="${settings}">Notification settings</a> · <a href="${unsubscribe}">Stop email notifications</a></p></div></body></html>`,headers:{'List-Unsubscribe':`<${unsubscribe}>`,'List-Unsubscribe-Post':'List-Unsubscribe=One-Click'}};
+ return {from:`Fantasy Stork League <${from}>`,to:[to],subject:('Fantasy Stork League — '+events[0].title).replace(/[\r\n]/g,' ').slice(0,180),text:entries.map(e=>e.text).join('\n\n')+`\n\nView your leagues: ${origin}/?view=leagues\nNotification settings: ${settings}\nStop email notifications: ${unsubscribe}`,html:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div style="max-width:600px;margin:auto;padding:16px;font-family:Arial,sans-serif;color:#202b4d;line-height:1.6"><h1 style="font-size:24px;border-bottom:3px solid #c29a34;padding-bottom:12px">Fantasy Stork League</h1>${entries.map(e=>e.html).join('')}<p><a href="${origin}/?view=leagues">View your leagues</a></p><p><a href="${settings}">Notification settings</a> · <a href="${unsubscribe}">Stop email notifications</a></p></div></body></html>`,headers:{'List-Unsubscribe':`<${unsubscribe}>`,'List-Unsubscribe-Post':'List-Unsubscribe=One-Click'}};
 
 }
 async function recipient(userId:string,config:any){

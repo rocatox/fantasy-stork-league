@@ -71,14 +71,33 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const rosterRead=useMemo(()=>navigationRead(loadBirds,60000),[]);
  const leagueRead=useMemo(()=>navigationRead(loadLeagues,20000),[]);
  const refresh=rosterRead.refresh;
- const [replacementNotice,setReplacementNotice]=useState<{id:string,leagueId:string}|null>(null);
+ // Email links carry the proposal in the fragment. Wait for authenticated league data.
+ function proposalLink(){
+  const id=new URLSearchParams(location.hash.slice(1)).get('proposal');
+  return view==='leagues'&&leagueId&&id?.startsWith(leagueId+':trade:')?{id,leagueId}:null;
+ }
+ const [leagueNotice,setLeagueNotice]=useState<{id:string,leagueId:string}|null>(proposalLink);
  useEffect(()=>{
-  if(replacementNotice&&(view!=='leagues'||replacementNotice.leagueId!==leagueId))setReplacementNotice(null);
- },[view,leagueId,replacementNotice]);
+  // Following another proposal in the same league may only change the URL fragment.
+  function followProposal(){
+   const target=proposalLink();
+   if(target)void openNotificationLeague(target.leagueId,target.id);
+  }
+  window.addEventListener('hashchange',followProposal);
+  return()=>window.removeEventListener('hashchange',followProposal);
+ },[view,leagueId]);
+ function clearLeagueNotice(missingTrade=false){
+  if(location.hash.startsWith('#proposal='))history.replaceState(history.state,'',location.pathname+location.search);
+  setLeagueNotice(null);
+  if(missingTrade)setMessage(tr("This trade is no longer pending."));
+ }
+ useEffect(()=>{
+  if(leagueNotice&&(view!=='leagues'||leagueNotice.leagueId!==leagueId))clearLeagueNotice();
+ },[view,leagueId,leagueNotice]);
  async function openNotificationLeague(id:string,noticeId?:string){
   closeProfile();setLeagueId(id);setTeam('all');setView('leagues');
   const refreshed=await refreshLeagues();
-  if(refreshed&&noticeId)setReplacementNotice({id:noticeId,leagueId:id});
+  if(refreshed&&noticeId)setLeagueNotice({id:noticeId,leagueId:id});
  }
  function refreshLeagues(){
   // A GET started before a write or notification may already be obsolete.
@@ -211,7 +230,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  {message&&<div key={storedMessage(message)} role="status" className="message"><span>{storedMessage(message)}</span><button aria-label={tr("Dismiss message")} onClick={()=>setMessage('')}>×</button><span className="message-countdown" aria-hidden="true"/></div>}
  {(view==='map'||view==='birds')&&<><div className="toolbar"><div className="search-controls"><input dir="auto" aria-label={tr("Search storks")} placeholder={tr("Search name, ring or country…")} value={query} onChange={e=>setQuery(e.target.value)}/><SortFilter value={sort} onChange={setSort}/><ListFilter/>{drafts.length>0&&<FilterMenu label={tr("Available in")} className="availability-filter" value="" checked={checkedDrafts} options={drafts.map(l=>({value:l.id,label:l.name}))} onChange={id=>setCheckedDrafts(ids=>ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])} action={{label:tr("Clear"),onClick:()=>setCheckedDrafts([])}}/>}{needsRankings&&rankingsLoading&&<span className={view==='birds'?"scout-loading-status":"ranking-status"} role="status">{tr("Loading rankings…")}</span>}{needsRankings&&rankingsError&&<button className="ranking-status" onClick={()=>setRankingsRetry(v=>v+1)}>{tr("Retry rankings")}</button>}<div className="scouting-filters"><label className="check"><input dir="auto" type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>{tr("Eligible")}</label><label className="check starred-filter" title={tr("Starred storks")}><input dir="auto" aria-label={tr("Starred storks")} type="checkbox" checked={starredOnly} onChange={e=>setStarredOnly(e.target.checked)}/><StarSymbol/></label></div></div>{deadline}</div>
  {view==='map'?<div ref={mapExplorerRef} className="explorer interactive-explorer">{map}{profile}<aside ref={scoutingListRef} className="birdlist"><div className="listhead">{tr("SCOUTING REPORT")} <span>{filtered.length} {tr("birds")}</span></div>{filtered.map(b=><button key={b.id} className={selected?.id===b.id?"birdrow birdrow-selected":"birdrow"} aria-pressed={selected?.id===b.id} onClick={()=>choose(b)}><Portrait bird={b}/><span className="birdrow-content"><span className="birdrow-heading"><b><bdi className="birdrow-name">{short(b)}</bdi>{starred.includes(b.id)&&<span className="scouting-star" aria-label={tr("Starred")}> ★</span>}<BirdListMarks birdId={b.id}/></b>{scoutingStat(b)}</span><small>{birdStatus(b,now)!=='active'?tr(birdStatus(b,now))+' · ':''}{countryName(b.countryCode,b.country)} · {prefs.distance(b.distanceToGermanyMiles)} {prefs.units} {tr("to Germany · Seen")} {ageLabel(b.latestValidFixUtc,now)}</small></span><span>›</span></button>)}{!filtered.length&&<p className="empty">{loaded?tr("No birds on this board. Try another search or turn off a filter."):tr("Loading the scouting board…")}</p>}</aside></div>:<ScoutProfiles loading={!loaded&&!trackingError} rankings={rankings?.values} failed={rankingsError} birds={filtered} now={now} revision={syncInfo.asOf} starred={starred} onStar={toggleStar} onMap={choose} orderKey={JSON.stringify([sort,query,only,starredOnly,scoutLists.filter,rankingsRetry,!!rankings])} orderRef={scoutOrderRef} waiting={['success','arrival'].includes(sort)&&!rankings&&!rankingsError} loaded={loaded}/>}</>}
- {view==='leagues'&&<LeagueHub replacementNotice={replacementNotice} clearReplacementNotice={()=>setReplacementNotice(null)} selectedBirdId={selected?.id} teamColors={colors} starred={starred} sort={sort} setSort={setSort} rankings={rankings?.values} rankingsLoading={rankingsLoading} rankingsError={rankingsError} onRetryRankings={()=>setRankingsRetry(v=>v+1)} scoutingStat={scoutingStat} auth={auth} signedIn={signedIn} busy={busy} name={name} setName={setName} invite={invite} setInvite={setInvite} leagues={leagues} leagueId={leagueId} userId={userId} leagueError={storedMessage(leagueError)} onRetry={refreshLeagues} onSelectLeague={(id:string)=>{closeProfile();setLeagueId(id);setTeam('all');}} action={action} birds={birds} now={now} onBird={choose} team={team} setTeam={(id:string)=>{closeProfile();setTeam(id);}} map={map}/>}
+ {view==='leagues'&&<LeagueHub leagueNotice={leagueNotice} clearLeagueNotice={clearLeagueNotice} selectedBirdId={selected?.id} teamColors={colors} starred={starred} sort={sort} setSort={setSort} rankings={rankings?.values} rankingsLoading={rankingsLoading} rankingsError={rankingsError} onRetryRankings={()=>setRankingsRetry(v=>v+1)} scoutingStat={scoutingStat} auth={auth} signedIn={signedIn} busy={busy} name={name} setName={setName} invite={invite} setInvite={setInvite} leagues={leagues} leagueId={leagueId} userId={userId} leagueError={storedMessage(leagueError)} onRetry={refreshLeagues} onSelectLeague={(id:string)=>{closeProfile();setLeagueId(id);setTeam('all');}} action={action} birds={birds} now={now} onBird={choose} team={team} setTeam={(id:string)=>{closeProfile();setTeam(id);}} map={map}/>}
  {view==='leagues'&&profile}
  {view==='rules'&&<HowToPlay/>}
  <footer><details id="data-attribution"><summary>{tr("Data sources & attribution")}</summary><ul className="study-attributions">{studies.map(s=><li key={s.studyId}><a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.attribution}</a> · {s.licenseUrl?<a href={s.licenseUrl}>{s.license}</a>:<span>{s.license}</span>}{'citationUrl' in s&&s.citationUrl&&<> · <a href={s.repositoryUrl || s.citationUrl} target="_blank" rel="noreferrer">{tr("Dataset DOI")}{s.repositoryUrl && ' ' + s.citationUrl.replace('https://doi.org/', '')}</a></>}{'acknowledgements' in s&&s.acknowledgements&&<p className="study-acknowledgements">{s.acknowledgements}</p>}</li>)}</ul><p>{tr("Race and distance boundary: ©")} <a href="https://www.bkg.bund.de">BKG</a> (2026), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg25.pdf">{tr("Data sources")}</a>{tr(". VG25 features selected and combined without simplification; offshore and technical lake partitions excluded.")}</p><PhotoAttribution/><p>{attribution.changes} {tr("Distances and trails are derived; historical records are retained separately from recent-location snapshots. Sampled trails and available-track distances are not lifetime measurements.")}</p></details><details id="tracking-status" className="tracking-details"><summary>{tr("Tracking & data status")}</summary><p>{syncInfo.sources?.length||0}/{studies.length} {tr("sources connected.")} {syncInfo.sources?.length?tr("Oldest source check: ")+fmt(syncInfo.asOf):tr("Waiting for tracking data.")} {tr("Updates every")} {syncInfo.policy?.intervalHours||6} {tr("hours; new birds checked daily.")}</p></details><a className="privacy-link" href="/?view=settings&section=privacy">{tr("Privacy & account data")}</a></footer></main>

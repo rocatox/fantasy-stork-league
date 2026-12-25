@@ -56,6 +56,13 @@ for(const action of ['acceptTrade','declineTrade','cancelTrade','swap'])for(cons
   user('b');await post({action:'proposeTrade',id:l.id,to:'d',offer:['bird-1'],request:['bird-3']});
  }
  await drain();await mail();
+ const proposalLink='/?view=leagues&league=scenario#proposal='+encodeURIComponent('scenario:trade:'+tradeId+':pending');
+ const linked=sent.filter(message=>message.textContent.includes(proposalLink));
+ assert.equal(linked.length,email?1:0);
+ if(email){
+  assert.deepEqual(linked[0].to.map(t=>t.email),['b@example.test']);
+  assert.ok(linked[0].htmlContent.includes(proposalLink.replace('&','&amp;')));
+ }
  // Preserve queue tombstones and source cursors, remove earlier proposal records from assertions.
  for(const m of members){const a=account(m.id);a.events=[];save(m.id,a);}sent=[];
  const actor=['acceptTrade','declineTrade'].includes(action)?'b':'a';user(actor);now+=1000;

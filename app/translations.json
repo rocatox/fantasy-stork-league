@@ -773,6 +773,18 @@
     "fr": "Ligue indisponible",
     "ar": "لم يعد الدوري متاحًا"
   },
+  "View proposal →": {
+    "es": "Ver propuesta →",
+    "de": "Angebot ansehen →",
+    "fr": "Voir la proposition →",
+    "ar": "عرض اقتراح التبادل ←"
+  },
+  "This trade is no longer pending.": {
+    "es": "Este intercambio ya no está pendiente.",
+    "de": "Dieser Tausch ist nicht mehr offen.",
+    "fr": "Cet échange n’est plus en attente.",
+    "ar": "لم يعد هذا التبادل معلّقًا."
+  },
   "View league →": {
     "es": "Ver liga →",
     "de": "Liga ansehen →",
