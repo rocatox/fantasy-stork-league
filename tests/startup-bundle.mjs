@@ -27,6 +27,7 @@ async function check(mobile,view,fail=false){
   await context.route('**/*',async route=>{
     const u=new URL(route.request().url()),key=u.pathname;
     if(u.origin!==origin)return route.abort();
+    if(key==='/api/config')return route.fulfill({json:{clerkPublishableKey:null}});
     if(key==='/api/birds'){
       if(!baseline)assert.equal(u.searchParams.get('view'),'summary');
       return route.fulfill({json:{birds,asOf:new Date(now).toISOString(),sources:[]}});

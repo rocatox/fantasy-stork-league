@@ -1,3 +1,4 @@
+import {maintainWorker} from '../lib/app-update.mjs';
 import {startConfig} from '../lib/startup.mjs';
 import {t as tr,useLocale} from '../app/locale';
 import {playerUsername} from '../lib/usernames.mjs';
@@ -37,7 +38,5 @@ function Startup(){
   </main>;
 }
 
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Offline page unavailable'));
-}
+maintainWorker();
 createRoot(document.getElementById('root')!).render(<Startup/>);

@@ -27,7 +27,8 @@ self.addEventListener('activate', event => {
 async function navigate(request) {
   let response;
   try {
-    response = await fetch(request);
+    // Revalidate the shell even when an installed window resumes an old URL.
+    response = await fetch(request, {cache: 'no-cache'});
     if (![502, 503, 504].includes(response.status)) return response;
   } catch {
     // A disconnected client has no server response.
