@@ -89,6 +89,56 @@ try{
  results.push({label:'replacement shortcuts open a fresh pool search for the correct owned pick',passed:true});
  items=previousItems;
  for(const pick of [firstPick,secondPick,otherPick]){delete pick.replacementRequired;delete pick.pickedAt;}
+ // Two incoming proposals from the same manager must remain distinguishable.
+ const tradeNotice=(id,active=true)=>({id:league.id+':trade:'+id+':pending',category:'trades',
+  leagueId:league.id,leagueName:league.name,title:'Trade proposal',body:'Bob offered a trade.',
+  active,actionable:true,read:false,createdAt:now});
+ const tradeUrl=id=>'http://127.0.0.1:4197/?view=leagues&league='+league.id+'#proposal='+encodeURIComponent(tradeNotice(id).id);
+ league.trades=[
+  {id:'first',from:'audit-bob',to:'audit-alice',offer:['audit-3'],request:['audit-0'],status:'pending'},
+  {id:'second',from:'audit-bob',to:'audit-alice',offer:['audit-4'],request:['audit-1'],status:'pending'},
+  {id:'outgoing',from:'audit-alice',to:'audit-bob',offer:['audit-0'],request:['audit-5'],status:'pending'}
+ ];
+ const focusedProposal=page.locator('.pending-trade:focus');
+ async function verifyProposal(){
+  await focusedProposal.waitFor();
+  assert.match(await focusedProposal.innerText(),/Research Stork 5/);
+  assert.ok(await focusedProposal.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.top<innerHeight&&r.left>=0&&r.right<=innerWidth;}));
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  assert.equal(leagueWrites,0);
+ }
+ items=[tradeNotice('second')];
+ await page.goto('http://127.0.0.1:4197/?view=leagues');
+ await page.locator('.notification-bell').click();
+ await page.getByText('View proposal →',{exact:true}).click();
+ await verifyProposal();
+ await page.keyboard.press('Tab');
+ assert.equal(await focusedProposal.count(),0);
+ await page.setViewportSize({width:390,height:740});
+ await page.goto(tradeUrl('second'));
+ await verifyProposal();
+ assert.equal(new URL(page.url()).hash,'');
+ await page.goto('http://127.0.0.1:4197/?view=leagues');
+ await page.goto(tradeUrl('second'));
+ await verifyProposal();
+ assert.equal(new URL(page.url()).hash,'');
+ await page.reload();
+ await page.locator('.pending-trade').first().waitFor();
+ assert.equal(await focusedProposal.count(),0);
+ // An inbox entry can become stale after it was displayed.
+ items=[tradeNotice('second')];
+ await page.locator('.notification-bell').click();
+ await page.getByText('View proposal →',{exact:true}).waitFor();
+ league.trades[1].status='cancelled';
+ await page.locator('.notification-item').first().click();
+ await page.locator('.message').filter({hasText:'This trade is no longer pending.'}).waitFor();
+ assert.equal(await focusedProposal.count(),0);
+ await page.goto(tradeUrl('outgoing'));
+ await page.locator('.message').filter({hasText:'This trade is no longer pending.'}).waitFor();
+ assert.equal(await focusedProposal.count(),0);
+ assert.equal(leagueWrites,0);
+ items=previousItems;
+ results.push({label:'Trade inbox and email links focus the exact incoming proposal once, without changing the league',passed:true});
  league.trades=[
   {id:'accept',from:'audit-bob',to:'audit-alice',offer:['audit-3','audit-4'],request:['audit-2'],status:'pending'},
   {id:'outgoing',from:'audit-alice',to:'audit-bob',offer:['audit-2'],request:['audit-5'],status:'pending'},
