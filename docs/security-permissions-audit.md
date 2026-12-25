@@ -32,9 +32,9 @@ defense against an unlimited distributed/account-creation attack.
 - League reads select memberships using the authenticated server identity.
   JSON owner/user/member fields cannot impersonate another manager. Nonmembers
   cannot start, leave, disband, draft, trade, swap or replace within a private league.
-- Only the host can start/disband; hosts cannot use the member leave action.
-  Existing invite-only leave rules and the eight-member/six-active-league limits
-  remain enforced. Six-digit codes preserve leading zeros and remain bearer
+- Only the host can start or disband a league. Guests can leave the lobby.
+  During drafting, any member can leave their own seat after confirming the current
+  draft revision. The eight-member and six-active-league limits remain enforced. Six-digit codes preserve leading zeros and remain bearer
   invitations: anyone with a valid code can join while the lobby permits it.
 - Trade ownership and proposer/recipient permissions, three pending proposals,
   draft turns, roster ownership, eligibility and deadlines remain server-side.

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {recoverDraft} from '../lib/draft-recovery.mjs';
-import {turn,cutoff} from '../lib/rules.mjs';
+import {leagueMapBirds} from '../lib/map-birds.mjs';
+import {turn,cutoff,unavailableBirdIds} from '../lib/rules.mjs';
 import {newNotificationAccount,reconcileNotifications} from '../lib/notifications.mjs';
 import {raceQueue} from '../lib/race-queue.mjs';
 
@@ -18,6 +19,11 @@ test('every seat and pick position preserves the remaining snake, fixed size and
   assert(recoverDraft(l,now));
   assert.deepEqual(l.members,before.members.filter(m=>!m.deleted));
   assert.deepEqual(l.picks,before.picks.filter(p=>p.userId!==String(seat)));
+  const voluntary=structuredClone(before);
+  voluntary.members[seat].deleted=false;
+  assert(recoverDraft(voluntary,now,String(seat)));
+  assert.deepEqual(voluntary,l);
+  assert.deepEqual(l.withdrawnBirdIds,before.picks.filter(p=>p.userId===String(seat)).map(p=>p.birdId));
   assert.equal(l.size,size);
   assert.equal(l.owner,seat===0?String(n-1):'0');
   const expected=Array.from({length:n*size-at},(_,i)=>turn(i+at,n)).filter(j=>j!==seat);
@@ -44,4 +50,14 @@ test('turn IDs do not collide after removing prior picks',()=>{
  const events=reconcileNotifications(a,[l],'2',now).events;
  assert.equal(events.filter(e=>e.active&&!e.read&&e.title==='Your pick').length,1);
  assert.equal(events.find(e=>e.id==='test:turn:1').active,false);
+});
+
+test('league map and scouting exclude withdrawn picks only in the affected league',()=>{
+ const l=fixture(3,2,2,[0]);
+ recoverDraft(l,now);
+ const birds=['b0','b1','b2'].map(id=>({id,currentDeployment:true,countryCode:'ES',distanceToGermanyMiles:900,latestValidFixUtc:new Date(now).toISOString()}));
+ assert.deepEqual(unavailableBirdIds(l).sort(),['b0','b1']);
+ assert.deepEqual(leagueMapBirds(birds,l,'undrafted',now),[birds[2]]);
+ assert.deepEqual(leagueMapBirds(birds,l,'all',now),[birds[1]]);
+ assert.deepEqual(leagueMapBirds(birds,{picks:[]},'undrafted',now),birds);
 });

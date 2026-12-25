@@ -23,7 +23,7 @@ import LeagueMap from './LeagueMap';
 import {birdStatus} from '../lib/bird-lifecycle.mjs';
 import {watchSeasonClock} from '../lib/season-clock.mjs';
 import {easternParts,syncPolicy,shouldDisband} from '../lib/sync-policy.mjs';
-import {eligible,cutoff} from '../lib/rules.mjs';
+import {eligible,cutoff,unavailableBirdIds} from '../lib/rules.mjs';
 import {explorerBirds,explorerColor,compareBirds,leagueMapBirds} from '../lib/map-birds.mjs';
 import Portrait from './Portrait';
 const HowToPlay=deferredView(()=>import('./HowToPlay'));
@@ -157,7 +157,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
 
  const drafts=useMemo(()=>signedIn&&auth?.userId===userId?leagues.filter(l=>l.status==='draft'&&now<cutoff(l.year)&&l.members.some((m:any)=>m.id===userId)):[],[leagues,now,userId,signedIn,auth?.userId]);
  useEffect(()=>{setCheckedDrafts(ids=>ids.every(id=>drafts.some(l=>l.id===id))?ids:ids.filter(id=>drafts.some(l=>l.id===id)));},[drafts]);
- const taken=useMemo(()=>new Set(drafts.filter(l=>checkedDrafts.includes(l.id)).flatMap(l=>l.picks.map((p:any)=>p.birdId))),[drafts,checkedDrafts]);
+ const taken=useMemo(()=>new Set(drafts.filter(l=>checkedDrafts.includes(l.id)).flatMap(unavailableBirdIds)),[drafts,checkedDrafts]);
  useEffect(()=>{if((view==='map'||view==='birds')&&selected&&taken.has(selected.id))closeProfile();},[view,taken,selected?.id]);
  const filtered=useMemo(()=>view==='leagues'?leagueMapBirds(birds,league,team,now):explorerBirds(birds,{only,study:'all',query,now}).filter((b:any)=>!taken.has(b.id)&&(!starredOnly||starred.includes(b.id))&&scoutLists.matches(b.id)).sort((a:any,b:any)=>compareBirds(a,b,sort,rankings?.values,prefs.locale)),[view,birds,league,team,now,only,query,taken,starredOnly,starred,scoutLists,sort,rankings,prefs.locale]);
  const recentTrails=useRecentTrails(birds,filtered,now,syncInfo.asOf,view==='map'&&!selected);

@@ -239,7 +239,7 @@ await get();assert.deepEqual(flag(),prior);
 changeBird(offered.birdId,{latestValidFixUtc:new Date(now).toISOString()});
 await get();assert.equal(flag(),undefined);assert.equal(stored(rid).trades.at(-1).status,'cancelled');
 console.log('PASS: outage preserves pending offers, recovery allows acceptance, verified inactivity cancels and existing rights survive.');
-// Leaving is a member-only invite-phase action and never removes the host.
+// A lobby confirmation must not apply to a draft that has just started.
 now=Date.parse('2027-01-10T12:00:00Z');sql.exec('DELETE FROM leagues');seedBirds(40);
 let leaveLeague=await league(2);const leaveId=leaveLeague.id,leaveInvite=leaveLeague.invite;
 user('outsider');await post({action:'leave',id:leaveId},404);
@@ -252,8 +252,55 @@ user('p1');leaveLeague=await post({action:'join',invite:leaveInvite});assert.equ
 user('owner');leaveLeague=await post({action:'start',id:leaveId});user('p1');await post({action:'leave',id:leaveId},409);
 for(let i=0;i<12;i++){user(leaveLeague.members[turn(i,2)].id);leaveLeague=await post({action:'pick',id:leaveId,birdId:'bird-'+i});}
 user('p1');await post({action:'leave',id:leaveId},409);now=cutoff(2027);await post({action:'leave',id:leaveId},409);assert.equal(stored(leaveId).members.length,2);
-console.log('PASS: invite-only leave, host/outsider rejection, concurrent-write protection, access removal, rejoining and draft/trade/race rejection.');
+console.log('PASS: lobby leave, host/outsider rejection, stale confirmation, rejoining and completed league protection.');
 
+
+// A voluntary departure uses the same snake recovery and league-local exclusions as deletion.
+now=Date.parse('2027-01-10T12:00:00Z');sql.exec('DELETE FROM leagues');seedBirds(60);
+const leaving=await league(4),leavingId=leaving.id;
+user('owner');let active=await post({action:'start',id:leavingId});
+const exitDraft=(draftRevision,status=200)=>post({action:'leave',id:leavingId,draftRevision},status);
+const nextPick=(birdId,status=200)=>{
+ user(active.members[turn(active.picks.length,active.members.length)].id);
+ return post({action:'pick',id:leavingId,birdId},status);
+};
+for(let i=0;i<8;i++)active=await nextPick('bird-'+i);
+user('outsider');await exitDraft(0,404);
+user('owner');conflict=true;await exitDraft(0,409);assert.deepEqual(stored(leavingId),active);
+assert.deepEqual(await exitDraft(0),{left:true});
+assert.ok(!(await get()).leagues.some(l=>l.id===leavingId));
+await post({action:'join',invite:leaving.invite},409);
+await exitDraft(1,404);
+const withdrawn=active.picks.filter(p=>p.userId==='owner').map(p=>p.birdId);
+active=stored(leavingId);
+assert.equal(active.owner,'p1');assert.deepEqual(active.withdrawnBirdIds,withdrawn);
+await nextPick(withdrawn[0],409);
+user('p2');await exitDraft(0,409);
+withdrawn.push(...active.picks.filter(p=>p.userId==='p2').map(p=>p.birdId));
+await exitDraft(1);
+active=stored(leavingId);
+assert.deepEqual(active.withdrawnBirdIds,withdrawn);
+assert.equal(active.members.length,2);assert.equal(active.picks.length,4);
+user('p3');await exitDraft(1,409);assert.equal(stored(leavingId).status,'draft');
+for(let i=8;i<16;i++)active=await nextPick('bird-'+i);
+assert.equal(active.status,'ready');assert.equal(active.picks.length,12);
+user('p1');await exitDraft(2,409);
+const mine=active.picks.find(p=>p.userId==='p1');
+const blocked={id:leavingId,originalBirdId:mine.birdId,birdId:withdrawn[0]};
+await post({...blocked,action:'swap'},409);
+changeBird(mine.birdId,{recordedDead:true});await get();
+assert.equal(stored(leavingId).picks.find(p=>p.birdId===mine.birdId).replacementRequired.reason,'deceased');
+await post({...blocked,action:'replace'},409);
+await post({...blocked,action:'replace',birdId:'bird-30'});
+const separate=await league(2);user('owner');
+const pair=await post({action:'start',id:separate.id});
+user(pair.members[0].id);await post({action:'pick',id:pair.id,birdId:withdrawn[0]});
+user('p1');await post({action:'leave',id:pair.id,draftRevision:0});
+assert.equal(stored(pair.id).status,'disbanded');
+const late=await league(3);user('owner');await post({action:'start',id:late.id});
+advanceOnWrite=true;await post({action:'leave',id:late.id,draftRevision:0},409);
+assert.equal(stored(late.id).members.length,3);
+console.log('PASS draft departures, host succession, stale and concurrent exits, pool exclusions, independent leagues and deadline.');
 
 // Numeric invites, legacy lobby conversion and bounded authenticated attempts.
 now=Date.parse('2028-01-10T12:00:00Z');user('code-host');
@@ -298,13 +345,14 @@ assert.deepEqual(recovered.picks,partial.filter(p=>p.userId!=='seat1'));
 assert.deepEqual(recovered.members,seats.filter(m=>!m.deleted));assert.equal(recovered.picks.length,24);
 await disbandExpired(now);assert.deepEqual(stored('stuck'),recovered);
 const remaining=Array.from({length:21},(_,i)=>seats[turn(i+27,8)]).filter(m=>!m.deleted);
-const released=partial.filter(p=>p.userId==='seat1').map(p=>p.birdId);
-user('seat0');await post({action:'pick',id:'stuck',birdId:released[0]},409);
+const unavailable=partial.filter(p=>p.userId==='seat1').map(p=>p.birdId);
+assert.deepEqual(recovered.withdrawnBirdIds,unavailable);
+user(remaining[0].id);await post({action:'pick',id:'stuck',birdId:unavailable[0]},409);
 for(const [i,m] of remaining.entries()){
  user(m.id);
- recovered=await post({action:'pick',id:'stuck',birdId:released[i]??'bird-'+(27+i)});
+ recovered=await post({action:'pick',id:'stuck',birdId:'bird-'+(27+i)});
 }
 assert.equal(recovered.status,'ready');assert.equal(recovered.picks.length,42);
 assert.equal(standings(recovered,[],cutoff(2027)+1).status,'racing');
-console.log('PASS existing draft recovery, concurrent revision retry, released birds, 18 remaining turns and 42 scoring slots.');
+console.log('PASS existing draft recovery, concurrent revision retry, withdrawn birds, 18 remaining turns and 42 scoring slots.');
 sql.close();globalThis.Date=RealDate;

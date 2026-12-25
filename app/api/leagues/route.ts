@@ -10,7 +10,8 @@ import {addStandings} from '../../../lib/standings';
 import {nameLeagues} from '../../../lib/profiles';
 import {getUser} from '../../../lib/auth';
 import {database,getBirds,json,safeWrite} from '../../../lib/store';
-import {eligible,teamSize,turn,cutoff} from '../../../lib/rules.mjs';
+import {recoverDraft} from '../../../lib/draft-recovery.mjs';
+import {unavailableBirdIds,eligible,teamSize,turn,cutoff} from '../../../lib/rules.mjs';
 import {disbandExpired} from '../../../lib/disband';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){
@@ -61,9 +62,13 @@ export async function POST(req:Request){
    if(!['lobby','draft'].includes(s.status))return json({error:'A league can only be disbanded before its draft is complete'},409);
    s.status='disbanded';s.disbandedAt=new Date(now).toISOString();s.disbandReason='Disbanded by host';s.invite=crypto.randomUUID().replaceAll('-','');
   }else if(b.action==='leave'){
-   if(s.owner===u.userId)return json({error:'The host must disband the league instead of leaving'},403);
-   if(s.status!=='lobby')return json({error:'You can only leave during the invite phase'},409);
-   s.members=s.members.filter((m:any)=>m.id!==u.userId);
+   if(s.status==='lobby'&&b.draftRevision===undefined){
+    if(s.owner===u.userId)return json({error:'The host must disband the league instead of leaving'},403);
+    s.members=s.members.filter((m:any)=>m.id!==u.userId);
+   }else if(s.status!=='draft'||b.draftRevision!==(s.draftRevision||0)||!recoverDraft(s,now,u.userId)){
+    // An old lobby confirmation or another departure must never silently end a draft.
+    return json({error:'League changed or its draft deadline passed. Refresh and try again.'},409);
+   }
   }
   else if(b.action==='start'){
    if(s.owner!==u.userId||s.status!=='lobby'||s.members.length<2)return json({error:'Owner may start with at least 2 players'},409);
@@ -80,7 +85,7 @@ export async function POST(req:Request){
    if((!replacing&&s.status!=='draft')||now>=cutoff(s.year))return json({error:'Draft is closed'},409);
    if(!replacing&&s.members[turn(s.picks.length,s.members.length)].id!==u.userId)return json({error:'It is another playerâ€™s turn'},409);
    const bird=(await getBirds()).find((x:any)=>x.id===b.birdId);
-   if(!bird||!eligible(bird,now)||s.picks.some((p:any)=>p.birdId===bird.id))return json({error:'Bird is not available or eligible'},409);
+   if(!bird||!eligible(bird,now)||unavailableBirdIds(s).includes(bird.id))return json({error:'Bird is not available or eligible'},409);
    if(bird.boundaryVersion!==boundary.version)return json({error:'Waiting for the updated boundary check; retry after the next sync'},409);
    const metadataRow=await db.prepare('SELECT payload FROM sync_state WHERE id=?').bind('metadata:'+bird.studyId).first();
    const animal=metadataRow?JSON.parse(metadataRow.payload).individuals.find((a:any)=>a.local_identifier===bird.name):null;

@@ -8,6 +8,11 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   const req=route.request();
   if(req.method()==='POST'){
    writes.push(req.postDataJSON().action);
+   if(req.postDataJSON().action==='leave'){
+    assert.equal(req.postDataJSON().draftRevision,1);
+    status=404;
+    return route.fulfill({json:{left:true}});
+   }
    if(interrupt)return route.abort('failed');
    return route.fulfill({status,json:{error:status===401?'Sign in again':'League changed or its draft deadline passed. Refresh and try again.'}});
   }
@@ -157,5 +162,37 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   await page.locator('.league-prompt').filter({hasText:'Swap with the pool'}).waitFor();
   assert.deepEqual(writes,['pick','pick','swap',...Array(6).fill('proposeTrade')]);
   results.push({label:'Deleted managers excluded on refresh, remaining choices and pool swaps preserved',passed:true});
+  Object.assign(state,structuredClone(league),{status:'draft',picks:[],withdrawnBirdIds:[pool[6].id],draftRevision:1});
+  status=200;
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(url);
+  const leave=button('Leave league');
+  await leave.waitFor();
+  await page.locator('.draft-bird').first().waitFor();
+  assert.equal(await page.locator('.draft-bird').filter({hasText:'Research Stork 7'}).count(),0);
+  assert.ok(await button('Disband league').isVisible());
+  assert.ok(await page.locator('.league-navigation').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  const count=writes.length;
+  let warning;
+  page.once('dialog',async d=>{warning=d.message();await d.dismiss();});
+  await leave.click();
+  assert.match(warning,/end the league for both players/);
+  assert.equal(writes.length,count);
+  state.members.push(carol);
+  await page.goto(url);
+  page.once('dialog',async d=>{warning=d.message();await d.dismiss();});
+  await leave.click();
+  assert.match(warning,/will become host/);
+  assert.equal(writes.length,count);
+  state.owner='audit-bob';
+  await page.goto(url);await leave.waitFor();
+  assert.equal(await button('Disband league').count(),0);
+  page.once('dialog',async d=>{warning=d.message();await d.accept();});
+  await leave.click();
+  await page.locator('.league-selection-heading').waitFor();
+  assert.match(warning,/cannot rejoin/);
+  assert.match(warning,/stay unavailable/);
+  assert.deepEqual(writes.slice(count),['leave']);
+  results.push({label:'Mid-draft departure warnings, withheld birds and confirmed exit',passed:true});
  }finally{await page.unroute(pattern,handle);}
 }

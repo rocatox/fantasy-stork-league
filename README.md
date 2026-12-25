@@ -62,7 +62,8 @@ New birds still import all available authorized history, then apply this retenti
 
 ## League and roster rules
 
-- Private leagues use stable six-digit invite codes, including leading zeroes. Each manager may belong to six active leagues; a league supports 2–8 managers. Creating/joining is closed during racing. A non-host may leave only during invitations; the host may disband through the end of drafting. Disbanded/abandoned leagues are hidden from history.
+- Private leagues use stable six-digit invite codes, including leading zeroes. Each manager may belong to six active leagues; a league supports 2–8 managers. Creating/joining is closed during racing. Guests may leave during invitations. During the draft, any manager may leave permanently. Hosting passes to the longest-standing remaining manager. The host may also disband the league before drafting ends. Disbanded/abandoned leagues are hidden from history.
+- Leaving or deleting an account mid-draft removes the seat. Remaining players keep their picks, snake order and flock size. Fewer than two players ends the league. Withdrawn birds stay out of that league’s draft, swaps, replacements and scoring.
 - New picks require a valid observation no more than 30 days old, a current deployment, no recorded death/review hold, and a location outside Germany strictly more than 450 statute miles from the boundary. Fresh nearby birds remain explorable research birds. Eligibility and identity are checked when saving.
 - Draft order is randomized and reverses each round. Initial team size is `min(6, floor(eligible birds / managers))`, locked at draft start. There is no fixed 30-bird pool cap. All picks must finish before January 16 at 00:00 America/New_York; unfinished lobbies/drafts disband automatically.
 - Trading starts when the entire draft finishes. Each proposal exchanges at least one bird on each side; unequal trades may produce rosters above six. At most three outgoing proposals may be pending. Acceptance requires the other manager; impossible competing proposals are cancelled.
@@ -187,7 +188,7 @@ Remaining scaling costs: initial application/geography bundle parsing, exact sel
 
 ### Trade-phase pool swaps
 
-After drafting is complete and before the January 16 midnight Eastern cutoff, a manager can exchange any owned pick for one eligible bird not already claimed in that league. There is no turn order or swap quota; one-for-one swaps preserve roster size, including rosters larger than six after trades. Eligible released birds return to that league's available pool. Dead/inactive picks use the same swap route during trading only; replacements cannot be fulfilled during drafting.
+After drafting is complete and before the January 16 midnight Eastern cutoff, a manager can exchange any owned pick for one eligible bird not already claimed in that league. There is no turn order or swap quota; one-for-one swaps preserve roster size, including rosters larger than six after trades. Eligible birds released by a swap return to that league's available pool. Dead/inactive picks use the same swap route during trading only; replacements cannot be fulfilled during drafting.
 
 `POST /api/leagues` with `action: "swap"`, `originalBirdId` and `birdId` shares the pick/replacement eligibility, boundary and individual-ID checks. The revision/deadline-guarded write atomically replaces the pick, records both snapshots in `league.swaps`, and cancels pending trades made impossible by the roster change. Competing claims return a conflict rather than assigning a bird twice. `node tests/league-flow.mjs` exercises these rules, including ownership, released birds, rosters above six, concurrent claims and a write crossing the deadline.
 
