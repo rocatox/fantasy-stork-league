@@ -1,4 +1,4 @@
-import ConnectionNotice,{ConnectionContext,type ConnectionState} from './ConnectionNotice';
+import ConnectionNotice,{ConnectionContext,UpdateNotice,type ConnectionState} from './ConnectionNotice';
 import {watchConnection} from '../lib/connection.mjs';
 import PhotoAttribution from './PhotoAttribution';
 import {localizedDate,t as tr,useLocale,currentLocale,storedMessage,countryName} from './locale';
@@ -273,6 +273,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const profile=selected&&<BirdProfile key={selected.id} bird={selected} now={now} leagueTeam={profileTeam} starred={starred.includes(selected.id)} onStar={()=>toggleStar(selected.id)} profileRef={profileRef} onClose={closeProfile} timelineRef={view==='map'?setTimelineTarget:undefined}/>;
  return <ConnectionContext.Provider value={{state:connection,retry:()=>connectionRef.current?.retry()}}><header><a className="brand" href="/?view=map" aria-label={tr("Fantasy Stork League home")} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();closeProfile();setView('map');}}><img className="brand-mark" src="/spread-wing-96-v1.png" alt="" width={48} height={48}/><span>FANTASY<br/><b>STORK LEAGUE</b></span></a><nav aria-label={tr("Main navigation")}>{[['map',tr("Migration map")],['birds',tr("Scout storks")],['leagues',tr("My leagues")],['rules',tr("How to play")]].map(([key,label])=><button key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{if(key!==view){closeProfile();setView(key);}}}>{tr(label)}</button>)}</nav><div className="header-account"><NotificationBell onBird={openNotificationBird} onLeague={openNotificationLeague}/><button className="settings-toggle" aria-label={tr("Settings")} title={tr("Settings")} aria-pressed={view==='settings'} onClick={()=>{closeProfile();setView('settings');}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></button><span className="season">{seasonYear} {tr("SEASON")}</span><div className="accountcontrols">{auth?.ready&&auth?.control}</div></div></header>
  <ConnectionNotice/>
+ <UpdateNotice busy={busy}/>
  <main data-recent-trails-cached={Object.keys(recentTrails.histories).length}>
  {!paused&&trackingError&&<div className="notice" role="alert"><span>{tr("Tracking could not be refreshed.")} {loaded?tr("Showing the last loaded birds."):tr("Check your connection and retry.")}</span><button onClick={refresh}>{tr("Retry tracking")}</button></div>}
  {view==='settings'&&<Settings auth={auth} onClose={()=>setView(settingsReturnView.current)}/>}

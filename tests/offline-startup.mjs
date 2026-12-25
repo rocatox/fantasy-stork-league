@@ -9,11 +9,19 @@ const root=path.resolve('dist/client');
 assert.ok(fs.existsSync(path.join(root,'index.html')),'Build the client first');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 let down=false, failure=0, stall=true, calls=0, writes=0, redirected=0, maintenance=false;
+const {version}=JSON.parse(fs.readFileSync(path.join(root,'app-version.json'),'utf8'));
+let release=version,checks=0,navigations=0;
+let workerRevision=0;
 const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   if(req.method!=='GET'){writes++;return res.destroy();}
   if(down)return res.destroy();
   res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+  if(pathname==='/app-version.json'){
+    checks++;
+    res.setHeader('Content-Type','application/json');
+    return res.end(JSON.stringify({version:release}));
+  }
   if(pathname==='/offline.html'){
     redirected++;
     res.writeHead(307,{Location:'/offline'});
@@ -36,6 +44,14 @@ const server=http.createServer((req,res)=>{
     res.writeHead(404);return res.end();
   }
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');
+  if(pathname==='/sw.js')return res.end(fs.readFileSync(file,'utf8')+'\n// revision '+workerRevision);
+  if(pathname==='/offline'&&workerRevision===1)return res.end('<html>Bad release</html>');
+  if(pathname==='/'){
+    navigations++;
+    const html=fs.readFileSync(file,'utf8');
+    assert.ok(html.includes(`name="app-version" content="${version}"`));
+    return res.end(html.replace(version,release));
+  }
   res.end(fs.readFileSync(file));
 });
 const browser=await (process.env.AUDIT_BROWSER==='firefox'?firefox.launch():chromium.launch(
@@ -108,6 +124,66 @@ try{
   }),['/offline.html']);
   assert.equal(writes,0);
   console.log('PASS temporary outage, fallback-only cache and zero writes');
+  const reload=page.getByRole('button',{name:'Reload app',exact:true});
+  const later=page.getByRole('button',{name:'Later',exact:true});
+  const before=navigations,route=page.url();
+  assert.equal(await reload.count(),0);
+  // A failed worker replacement must leave both the active worker and its
+  // validated offline page intact. A successful replacement must not reload.
+  const replaceWorker=async revision=>{
+    workerRevision=revision;
+    return page.evaluate(async()=>{
+      const sw=navigator.serviceWorker,previous=sw.controller;
+      const registration=await sw.ready;
+      const outcome=new Promise((resolve,reject)=>{
+        setTimeout(()=>reject(Error('Worker replacement timed out')),10000);
+        sw.addEventListener('controllerchange',()=>resolve('activated'),{once:true});
+        registration.addEventListener('updatefound',()=>{
+          const installing=registration.installing;
+          installing.addEventListener('statechange',()=>{
+            if(installing.state==='redundant'&&previous===sw.controller)resolve('rejected');
+          });
+        },{once:true});
+      });
+      await registration.update();
+      return outcome;
+    });
+  };
+  assert.equal(await replaceWorker(1),'rejected');
+  assert.ok(await page.evaluate(async()=>(await (await caches.match('/offline.html')).text()).includes('id="offline-retry"')));
+  assert.equal(await replaceWorker(2),'activated');
+  assert.equal(navigations,before);
+  assert.equal(await reload.count(),0);
+  console.log('PASS failed and successful worker replacements without reload or fallback loss');
+  release='1'.repeat(20);
+  await ctx.setOffline(true);
+  await page.locator('#root > .connection-notice').waitFor();
+  await ctx.setOffline(false);
+  await reload.waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await later.click();
+  await reload.waitFor({state:'detached'});
+  const count=checks;
+  const probe=async()=>{
+    const response=page.waitForResponse(r=>r.url()===base+'/app-version.json');
+    await page.evaluate(()=>window.dispatchEvent(new Event('vite:preloadError')));
+    await response;
+  };
+  await probe();
+  assert.equal(checks,count+1);
+  assert.equal(await reload.count(),0);
+  release='2'.repeat(20);
+  await probe();
+  await reload.waitFor();
+  assert.equal(navigations,before);
+  await Promise.all([page.waitForEvent('domcontentloaded'),reload.click()]);
+  await app.waitFor();
+  assert.equal(page.url(),route);
+  assert.equal(navigations,before+1);
+  assert.equal(await page.locator('meta[name="app-version"]').getAttribute('content'),release);
+  assert.equal(await reload.count(),0);
+  assert.equal(writes,0);
+  console.log('PASS new release on reconnect, later, replacement release, one explicit reload preserving route, zero writes');
 }finally{
   await browser.close();server.closeAllConnections();server.close();
 }

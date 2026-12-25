@@ -1,9 +1,26 @@
-import {createContext,useContext,useEffect,useRef} from 'react';
+import {createContext,useContext,useEffect,useRef,useState} from 'react';
+import {watchUpdates} from '../lib/app-update.mjs';
 import {t as tr,useLocale} from './locale';
 import './ConnectionNotice.css';
 
 export type ConnectionState='online'|'offline'|'checking'|'failed';
 export const ConnectionContext=createContext<{state:ConnectionState,retry:()=>void}>({state:'online',retry:()=>{}});
+
+export function UpdateNotice({busy}:{busy:boolean}){
+ useLocale();
+ const {state}=useContext(ConnectionContext);
+ const [available,setAvailable]=useState<string|null>(null);
+ const [dismissed,setDismissed]=useState<string|null>(null);
+ useEffect(()=>watchUpdates(document.querySelector<HTMLMetaElement>('meta[name="app-version"]')?.content,setAvailable),[]);
+  if(state!=='online'||!available||available===dismissed||busy)return null;
+  return <div className="connection-notice app-update" role="status">
+   <span>{tr("An update is available. Reload when you’re ready. Unsaved changes will be lost.")}</span>
+   <div>
+    <button onClick={()=>{if(navigator.onLine!==false)location.reload();}}>{tr("Reload app")}</button>
+    <button onClick={()=>setDismissed(available)}>{tr("Later")}</button>
+   </div>
+  </div>;
+}
 
 export default function ConnectionNotice(){
  useLocale();

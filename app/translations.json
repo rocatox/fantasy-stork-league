@@ -1,4 +1,22 @@
 {
+  "An update is available. Reload when you’re ready. Unsaved changes will be lost.": {
+    "es": "Hay una actualización disponible. Recarga cuando quieras. Los cambios sin guardar se perderán.",
+    "de": "Ein Update ist verfügbar. Lade die App neu, wenn du bereit bist. Ungespeicherte Änderungen gehen verloren.",
+    "fr": "Une mise à jour est disponible. Rechargez quand vous voulez. Les modifications non enregistrées seront perdues.",
+    "ar": "يتوفر تحديث. أعد التحميل عندما تكون مستعدًا. ستفقد التغييرات غير المحفوظة."
+  },
+  "Reload app": {
+    "es": "Recargar aplicación",
+    "de": "App neu laden",
+    "fr": "Recharger l’application",
+    "ar": "إعادة تحميل التطبيق"
+  },
+  "Later": {
+    "es": "Más tarde",
+    "de": "Später",
+    "fr": "Plus tard",
+    "ar": "لاحقًا"
+  },
   "You’re offline. League actions are paused.": {
     "es": "Sin conexión. Las acciones de la liga están en pausa.",
     "de": "Du bist offline. Ligaaktionen sind pausiert.",

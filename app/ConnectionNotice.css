@@ -11,6 +11,9 @@
   border-bottom:1px solid #c29a34;
 }
 #root > .connection-notice {position:sticky;top:0;z-index:20}
+.app-update {flex-wrap:wrap}
+.app-update > div {display:flex;gap:8px}
+.app-update button:last-child {background:transparent;color:inherit}
 .connection-notice button {
   min-height:44px;
   background:#ffda75;
