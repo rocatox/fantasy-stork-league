@@ -1,0 +1,21 @@
+.connection-notice {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:9px 14px;
+  font-size:14px;
+  line-height:1.4;
+  background:#202b4d;
+  color:#ffda75;
+  border-bottom:1px solid #c29a34;
+}
+#root > .connection-notice {position:sticky;top:0;z-index:20}
+.connection-notice button {
+  min-height:44px;
+  background:#ffda75;
+  border:0;
+  color:#111927;
+  padding:6px 14px;
+  font-weight:700;
+}

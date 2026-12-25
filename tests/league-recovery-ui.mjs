@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 export async function checkLeagueRecovery({page,league,birds,results}){
  const url='http://127.0.0.1:4197/?view=leagues&league='+league.id;
  const state=structuredClone(league),pool=structuredClone(birds),writes=[];
+ let holdLeague;
  let interrupt=false,leagueReads=0,birdReads=0,status=409,failRead=false;
  const handle=async route=>{
   const req=route.request();
@@ -21,6 +22,7 @@ export async function checkLeagueRecovery({page,league,birds,results}){
    return route.fulfill({json:{birds:pool,asOf:pool[0].latestValidFixUtc,sources:[]}});
   }
   leagueReads++;
+  if(holdLeague)await holdLeague;
   if(failRead)return route.fulfill({status:503,json:{error:'League access is temporarily unavailable. Please retry.'}});
   return route.fulfill({json:{signedIn:true,userId:'audit-alice',leagues:status===404?[]:[state]}});
  };
@@ -194,5 +196,64 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   assert.match(warning,/stay unavailable/);
   assert.deepEqual(writes.slice(count),['leave']);
   results.push({label:'Mid-draft departure warnings, withheld birds and confirmed exit',passed:true});
- }finally{await page.unroute(pattern,handle);}
+
+  // A foreground reconnect must work even if focus never changes.
+  status=200;
+  await page.goto(url);
+  await page.locator('.draft-bird').filter({hasText:'Research Stork 2'}).click();
+  const pick=button('Draft Research Stork 2');
+  const notice=page.locator('#root > .connection-notice');
+  const offline=async()=>{
+   await page.context().setOffline(true);
+   await notice.filter({hasText:'offline'}).waitFor();
+  };
+  const reconnect=async()=>{
+   await page.context().setOffline(false);
+   await notice.waitFor({state:'detached'});
+  };
+  const initial=[leagueReads,birdReads,writes.length];
+  await offline();
+  assert.ok(await pick.isDisabled());
+  assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  let release;
+  holdLeague=new Promise(resolve=>release=resolve);
+  await page.context().setOffline(false);
+  await notice.filter({hasText:'Checking for updates'}).waitFor();
+  assert.ok(await pick.isDisabled());
+  release();holdLeague=null;
+  await notice.waitFor({state:'detached'});
+  assert.ok(await pick.isEnabled());
+  assert.deepEqual([leagueReads,birdReads,writes.length],[initial[0]+1,initial[1]+1,initial[2]]);
+  await offline();
+  failRead=true;await page.context().setOffline(false);
+  await notice.getByRole('button').waitFor();
+  assert.ok(await pick.isDisabled());
+  failRead=false;
+  state.picks=[{bird:pool[1],birdId:pool[1].id,userId:'audit-alice'}];
+  await notice.getByRole('button').click();
+  await notice.waitFor({state:'detached'});
+  await page.getByText('Waiting for Bob',{exact:true}).first().waitFor();
+  assert.equal(await page.locator('.pick-review').count(),0);
+  assert.equal(writes.length,initial[2]);
+  results.push({label:'Offline drafting, immediate reconnect, failed reads and stale selections',passed:true});
+
+  Object.assign(state,structuredClone(league));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(url);
+  await swap.locator('.bird-select-trigger').first().click();
+  await swap.getByRole('option').first().click();
+  await swap.locator('.bird-select-trigger').last().click();
+  await swap.getByRole('option',{name:'Research Stork 8',exact:true}).click();
+  await swap.locator('.primary').click();
+  const confirm=page.locator('.exchange-review .primary');
+  await confirm.waitFor();
+  await offline();
+  assert.ok(await confirm.isDisabled());
+  assert.ok(await page.locator('.exchange-review .connection-notice').isVisible());
+  await reconnect();
+  assert.ok(await confirm.isEnabled());
+  await page.locator('.exchange-review').getByText('Cancel',{exact:true}).click();
+  assert.equal(writes.length,initial[2]);
+  results.push({label:'Open swap review survives reconnect without automatic confirmation',passed:true});
+ }finally{await page.context().setOffline(false);await page.unroute(pattern,handle);}
 }
