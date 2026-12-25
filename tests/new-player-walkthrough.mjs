@@ -17,7 +17,7 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  await context.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.failCopy)throw Error('Clipboard denied');window.copiedInvite=text;}}});});
  const birds=Array.from({length:4},(_,i)=>({id:'new-bird-'+i,name:['Éloïse-Anne','Long named stork','Bernard','Jack'][i],studyId:'isolated',country:'Spain',countryCode:'ES',latitude:37+i*.1,longitude:-5+i*.1,latestValidFixUtc:new Date(now).toISOString(),distanceToGermanyMiles:900,currentDeployment:true,portraitId:144+i}));
  const league={id:'welcome-league',name:'First flock',owner:'host',invite:'001234',year:2027,status:'lobby',size:2,members:[{id:'host',name:'Host'}],picks:[],trades:[]};
- let joined=false,joinAttempts=0,pickAttempts=0,failJoin=true,invalidCode=false,items=[];
+ let leagueReads=0,joined=false,joinAttempts=0,pickAttempts=0,failJoin=true,invalidCode=false,items=[];
  await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());if(u.origin!=='http://127.0.0.1:4199'){external.push(u.origin);return route.abort();}if(!u.pathname.startsWith('/api/'))return route.continue();const send=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
   if(u.pathname==='/api/birds')return send({birds,asOf:new Date(now).toISOString(),sources:[]});
   if(u.pathname==='/api/lists')return send({lists:[]});
@@ -25,7 +25,7 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
   if(u.pathname==='/api/history')return send(u.searchParams.has('rankings')?{rankings:{}}:{records:2,years:[2026],migration:{successes:0,attempts:0,seasons:[],pendingYears:0},state:{complete:true},points:[]});
   if(u.pathname==='/api/leagues'){
    if(req.method()==='POST'){const b=req.postDataJSON();assert.equal(req.headers().authorization,'Bearer isolated-player-token');if(b.action==='join'){joinAttempts++;if(invalidCode)return send({error:'Invite not found or joining has closed.'},404);assert.equal(b.invite,'001234');if(failJoin){failJoin=false;return send({error:'Temporarily unavailable. Please retry.'},503);}await new Promise(r=>setTimeout(r,150));if(!joined)league.members.push({id:'new-player',name:'NewPlayer'});joined=true;return send({league});}if(b.action==='pick'){pickAttempts++;assert.equal(b.id,league.id);assert.ok(!league.picks.some(p=>p.birdId===b.birdId));league.picks.push({birdId:b.birdId,bird:birds.find(x=>x.id===b.birdId),userId:'new-player'});return send({league});}return send({error:'Unexpected write'},400);}
-   return send({signedIn:true,userId:'new-player',leagues:joined?[league]:[]});
+   leagueReads++;return send({signedIn:true,userId:'new-player',leagues:joined?[league]:[]});
   }
   if(u.pathname==='/api/notifications'){if(req.method()==='POST'){const b=req.postDataJSON();assert.equal(b.action,'read');items=items.map(x=>x.id===b.id?{...x,read:true}:x);}return send({items,unread:items.filter(x=>!x.read).length,preferences:notificationDefaults,emailReady:true});}
   throw Error('Unexpected endpoint '+u.pathname);
@@ -39,7 +39,8 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  await page.evaluate(()=>window.setFixtureUsername('NewPlayer'));await page.waitForFunction(()=>!document.querySelector('.league-entry-body form button').disabled);assert.equal(await code.inputValue(),'001234');await layout('join');
  await code.fill('12');assert.equal(await code.evaluate(e=>e.checkValidity()),false);
  invalidCode=true;await code.fill('999999');await join.click();await page.getByText('Invite not found or joining has closed.',{exact:true}).waitFor();assert.equal(joined,false);invalidCode=false;await code.fill('001234');
- await join.click();await page.getByText('Temporarily unavailable. Please retry.',{exact:true}).waitFor();assert.equal(await code.inputValue(),'001234');assert.equal(joinAttempts,2);
+ const beforeFailure=leagueReads;
+ await join.click();await page.getByText("We couldn't confirm your change. Check the refreshed league before trying again.",{exact:true}).waitFor();assert.equal(await code.inputValue(),'001234');assert.equal(joinAttempts,2);assert.equal(leagueReads,beforeFailure+1);
  await join.evaluate(e=>{e.click();e.click();});await page.getByRole('heading',{name:'First flock',exact:true}).waitFor();assert.equal(joinAttempts,3);assert.equal(league.members.filter(m=>m.id==='new-player').length,1);assert.equal(new URL(page.url()).searchParams.has('invite'),false);
  await page.getByRole('button',{name:'Copy invite code',exact:true}).click();assert.equal(await page.evaluate(()=>window.copiedInvite),'001234');
  await page.getByRole('button',{name:'Copy invite link',exact:true}).click();const sharedLink=await page.evaluate(()=>window.copiedInvite);assert.equal(sharedLink,'http://127.0.0.1:4199/?invite=001234');
