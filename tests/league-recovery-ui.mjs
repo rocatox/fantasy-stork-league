@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 export async function checkLeagueRecovery({page,league,birds,results}){
  const url='http://127.0.0.1:4197/?view=leagues&league='+league.id;
  const state=structuredClone(league),pool=structuredClone(birds),writes=[];
- let leagueReads=0,birdReads=0,status=409,failRead=false;
+ let interrupt=false,leagueReads=0,birdReads=0,status=409,failRead=false;
  const handle=async route=>{
   const req=route.request();
   if(req.method()==='POST'){
    writes.push(req.postDataJSON().action);
+   if(interrupt)return route.abort('failed');
    return route.fulfill({status,json:{error:status===401?'Sign in again':'League changed or its draft deadline passed. Refresh and try again.'}});
   }
   if(new URL(req.url()).pathname==='/api/birds'){
@@ -78,6 +79,47 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   await submit.click();await page.locator('.league-selection-heading').waitFor();
   assert.deepEqual(writes,['pick','pick','swap',...Array(4).fill('proposeTrade')]);
   results.push({label:'Stale picks, swaps and trades recover without replaying mutations',passed:true});
+  // The same network failure can happen before or after a swap commits.
+  interrupt=true;status=200;
+  await page.setViewportSize({width:390,height:850});
+  state.picks=structuredClone(league.picks);
+  await page.goto(url);
+  await swap.locator('.bird-select-trigger').first().click();
+  await swap.getByRole('option').first().click();
+  await swap.locator('.bird-select-trigger').last().click();
+  await swap.getByRole('option',{name:'Research Stork 7',exact:true}).click();
+  for(const saved of [false,true]){
+   await swap.locator('.primary').click();
+   const counts=[leagueReads,birdReads,writes.length];
+   if(saved)state.picks[0]={...state.picks[0],bird:pool[6],birdId:pool[6].id};
+   await page.locator('.exchange-review .primary').click();
+   await page.locator('.message').filter({hasText:'Check the refreshed league'}).waitFor();
+   assert.deepEqual([leagueReads,birdReads,writes.length],counts.map(n=>n+1));
+   assert.equal(writes.pop(),'swap');
+   assert.equal(await swap.locator('.primary').isDisabled(),saved);
+   await swap.locator('.bird-select-trigger').first().click();
+   const choices=await swap.getByRole('option').allTextContents();
+   assert.equal(choices.includes('Research Stork 7'),saved);
+   assert.equal(choices.includes('Research Stork 1'),!saved);
+   await page.keyboard.press('Escape');
+  }
+  // A failed follow-up read must not claim the displayed roster is current.
+  state.picks=picks;interrupt=false;status=504;
+  await page.goto(url);
+  await form.locator('.bird-select-trigger').click();
+  await form.getByRole('option',{name:'Bob'}).click();
+  for(const id of [2,5])await form.locator('.trade-choice').filter({hasText:'Research Stork '+id}).locator('input').check();
+  failRead=true;
+  const baseline=[leagueReads,birdReads,writes.length];
+  await submit.click();
+  await page.locator('.message').filter({hasText:'Reload and check'}).waitFor();
+  assert.deepEqual([leagueReads,birdReads,writes.length],[baseline[0]+1,baseline[1],baseline[2]+1]);
+  failRead=false;
+  await button('Retry league access').click();
+  await button('Retry league access').waitFor({state:'detached'});
+  assert.equal(writes.pop(),'proposeTrade');
+  assert.equal(writes.length,baseline[2]);
+  results.push({label:'Interrupted swaps and trade proposals refresh without replay',passed:true});
   // A refresh may remove a selected manager while keeping their anonymized flock.
   status=409;
   const deleted={id:'retired',name:'Deleted manager',deleted:true};

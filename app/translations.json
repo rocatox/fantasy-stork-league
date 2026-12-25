@@ -47,6 +47,18 @@
     "fr": "Échange accepté.",
     "ar": "تم قبول التبادل."
   },
+  "We couldn't confirm your change. Check the refreshed league before trying again.": {
+    "es": "No pudimos confirmar el cambio. Revisa la liga actualizada antes de volver a intentarlo.",
+    "de": "Die Änderung konnte nicht bestätigt werden. Prüfe die aktualisierte Liga, bevor du es erneut versuchst.",
+    "fr": "Nous n’avons pas pu confirmer la modification. Vérifiez la ligue actualisée avant de réessayer.",
+    "ar": "تعذر تأكيد التغيير. راجع الدوري بعد تحديثه قبل المحاولة مرة أخرى."
+  },
+  "We couldn't confirm your change or refresh the league. Reload and check before trying again.": {
+    "es": "No pudimos confirmar el cambio ni actualizar la liga. Recarga la página y comprueba el resultado antes de volver a intentarlo.",
+    "de": "Die Änderung konnte nicht bestätigt und die Liga nicht aktualisiert werden. Lade die Seite neu und prüfe das Ergebnis, bevor du es erneut versuchst.",
+    "fr": "Nous n’avons pu ni confirmer la modification ni actualiser la ligue. Rechargez la page et vérifiez le résultat avant de réessayer.",
+    "ar": "تعذر تأكيد التغيير وتحديث الدوري. أعد تحميل الصفحة وتحقق من النتيجة قبل المحاولة مرة أخرى."
+  },
   "League refreshed. Review your selections.": {
     "es": "Liga actualizada. Revisa tu selección.",
     "de": "Liga aktualisiert. Prüfe deine Auswahl.",

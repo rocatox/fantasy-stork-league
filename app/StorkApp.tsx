@@ -11,6 +11,7 @@ import {StarSymbol} from './ListIcon';
 import {birdName} from '../lib/bird-name.mjs';
 import {useEffect,useState,useRef,useMemo,useCallback} from 'react';
 import {mapPriority} from '../lib/map-priority.mjs';
+import {submitLeagueAction} from '../lib/league-action.mjs';
 import {authenticatedFetch} from '../lib/authenticated-fetch.mjs';
 import {asOf as initialAsOf,studies,attribution} from '../data/seed.json';
 import {loadFullTrail} from '../lib/trail-loader';
@@ -168,13 +169,16 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   const heading=list.querySelector('.listhead')?.getBoundingClientRect().height||0;
   if(item.top<bounds.top+heading||item.bottom>bounds.bottom)list.scrollTo({top:list.scrollTop+item.top-bounds.top-heading,behavior:prefs.reduced?'instant':'smooth'});
  },[selected?.id,view,sort,query,only,rankings]);
- async function recoverLeagueAction(action:string,reason:string){
+ async function recoverLeagueAction(action:string,reason?:string){
   // Re-read only. Even when the selection survives, another submission needs a player gesture.
   const needsPool=['start','pick','swap','replace'].includes(action);
   if(needsPool)rosterRead.invalidate();
   const [leagueUpdated,rosterUpdated]=await Promise.all([
    refreshLeagues(),needsPool?rosterRead.refresh():true
   ]);
+  if(reason===undefined)return leagueUpdated&&rosterUpdated
+   ?tr("We couldn't confirm your change. Check the refreshed league before trying again.")
+   :tr("We couldn't confirm your change or refresh the league. Reload and check before trying again.");
   if(!leagueUpdated||!rosterUpdated)return storedMessage(reason);
   if(reason==='League changed or its draft deadline passed. Refresh and try again.')
    return tr("The league changed or the deadline passed. Review the updated league before trying again.");
@@ -182,7 +186,17 @@ function StorkContent({auth}: {auth?:any}){useLocale();
    return tr("Unable to join. Check the updated league list, season dates and six-league limit.");
   return storedMessage(reason)+' · '+tr("League refreshed. Review your selections.");
  }
- async function action(action:string,extra:any={}){if(actionPending.current)return false;actionPending.current=true;setBusy(true);setMessage('');try{const r=await authFetch('/api/leagues',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:leagueId,name,invite,...extra})});const d:any=await r.json();if(!r.ok){
+ async function action(action:string,extra:any={}){
+  if(actionPending.current)return false;
+  actionPending.current=true;setBusy(true);setMessage('');
+  try{
+   const result=await submitLeagueAction(authRef.current?.getToken,{action,id:leagueId,name,invite,...extra});
+   if(!result){
+    setMessage(await recoverLeagueAction(action));
+    return false;
+   }
+   const {response:r,data:d}=result;
+   if(!r.ok){
    const reason=d.error||tr("Request failed");
    if(r.status===409||(r.status===404&&leagueId&&action!=='join'&&action!=='create')){
     setMessage(await recoverLeagueAction(action,reason));
