@@ -1,4 +1,40 @@
 {
+  "You’re offline. League actions are paused.": {
+    "es": "Sin conexión. Las acciones de la liga están en pausa.",
+    "de": "Du bist offline. Ligaaktionen sind pausiert.",
+    "fr": "Vous êtes hors ligne. Les actions de ligue sont suspendues.",
+    "ar": "أنت غير متصل. إجراءات الدوري متوقفة مؤقتًا."
+  },
+  "Reconnected. Checking for updates…": {
+    "es": "Conexión restablecida. Buscando novedades…",
+    "de": "Wieder online. Daten werden geprüft…",
+    "fr": "Connexion rétablie. Vérification des mises à jour…",
+    "ar": "عاد الاتصال. جارٍ التحقق من التحديثات…"
+  },
+  "Couldn’t refresh. League actions are still paused.": {
+    "es": "No se pudo actualizar. Las acciones de la liga siguen en pausa.",
+    "de": "Aktualisierung fehlgeschlagen. Ligaaktionen bleiben pausiert.",
+    "fr": "Actualisation impossible. Les actions de ligue restent suspendues.",
+    "ar": "تعذر التحديث. لا تزال إجراءات الدوري متوقفة مؤقتًا."
+  },
+  "Connection changed. Review your selection and try again.": {
+    "es": "La conexión cambió. Revisa tu selección e inténtalo de nuevo.",
+    "de": "Die Verbindung hat sich geändert. Prüfe deine Auswahl und versuche es erneut.",
+    "fr": "La connexion a changé. Vérifiez votre sélection et réessayez.",
+    "ar": "تغير الاتصال. راجع اختيارك وحاول مرة أخرى."
+  },
+  "You’re offline. Reconnect to save changes.": {
+    "es": "Sin conexión. Vuelve a conectarte para guardar los cambios.",
+    "de": "Du bist offline. Gehe wieder online, um Änderungen zu speichern.",
+    "fr": "Vous êtes hors ligne. Reconnectez-vous pour enregistrer les modifications.",
+    "ar": "أنت غير متصل. أعد الاتصال لحفظ التغييرات."
+  },
+  "We couldn’t confirm your change. Check the league before trying again.": {
+    "es": "No se pudo confirmar el cambio. Revisa la liga antes de volver a intentarlo.",
+    "de": "Die Änderung konnte nicht bestätigt werden. Prüfe die Liga, bevor du es erneut versuchst.",
+    "fr": "Impossible de confirmer la modification. Vérifiez la ligue avant de réessayer.",
+    "ar": "تعذر تأكيد التغيير. تحقق من الدوري قبل المحاولة مرة أخرى."
+  },
   "Retry sign-in": {
     "es": "Reintentar el inicio de sesión",
     "de": "Anmeldung erneut versuchen",

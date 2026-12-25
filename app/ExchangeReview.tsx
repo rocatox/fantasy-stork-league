@@ -1,3 +1,4 @@
+import ConnectionNotice from './ConnectionNotice';
 import {useId,useLayoutEffect,useRef} from 'react';
 import {t as tr,useLocale} from './locale';
 import Portrait from './Portrait';
@@ -40,6 +41,7 @@ export default function ExchangeReview({league,userId,birds,trade,give,receive,b
    <button type="button" className="review-close" aria-label={tr("Close")} onClick={dismiss}>×</button>
   </div>
   <div className="review-body">
+   <ConnectionNotice/>
    <div className="review-sides">{side(tr("You give"),give)}{side(tr("You receive"),receive)}</div>
    {trade&&<div className="review-counts">{tr("Roster sizes after trade")} · <bdi>{manager(userId)}</bdi> <b>{size(userId)+delta}</b> / <bdi>{manager(trade.from)}</bdi> <b>{size(trade.from)-delta}</b></div>}
    {conflicts.length?<section className="review-conflicts">

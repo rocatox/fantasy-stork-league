@@ -1,3 +1,4 @@
+import {useRetryOnReconnect} from './ConnectionNotice';
 import {t as tr,useLocale,currentLocale,storedMessage} from './locale';
 import {fetchWithTimeout} from '../lib/request-timeout.mjs';
 import {useEffect,useState,useRef} from 'react';
@@ -9,6 +10,7 @@ export default function HistoryPanel({bird,onHistory,defer=false,suppliedInfo,un
  useEffect(()=>{if(!ready||suppliedInfo!==undefined)return;let active=true;setInfo(null);setError('');
   fetchWithTimeout('/api/history?bird='+encodeURIComponent(bird.id)).then(async r=>{if(!r.ok)throw Error(tr("History is temporarily unavailable."));return r.json();}).then((d:any)=>{if(active){setInfo(d);onHistory?.({id:bird.id,first:d.first});}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};
  },[bird.id,ready,suppliedInfo,retry]);
+ useRetryOnReconnect(!!error,()=>setRetry(v=>v+1));
  const attempts=info?.migration?.seasons.filter((s:any)=>s.attempt)||[];
  const arrivals=(showArrivals||expanded)&&!unavailable&&attempts.length>0?<><ul className="migration-arrivals">{attempts.slice().reverse().map((s:any)=><li key={s.year}><b>{s.year}</b><span>{s.arrival?new Date(s.arrival).toLocaleDateString(currentLocale(),{month:'short',day:'numeric',timeZone:'UTC'}):s.lateArrival?tr("Arrived late on ")+new Date(s.lateArrival).toLocaleDateString(currentLocale(),{month:'short',day:'numeric',timeZone:'UTC'}):s.status==='ongoing'?tr("Season in progress"):tr("Arrival not confirmed")}</span></li>)}</ul><p className="fine">{tr("Arrival dates show the first quality-screened GPS fix inside Germany, supported by surrounding observations (UTC), not the exact crossing time. Missing tracking can hide arrivals.")}</p></>:null;
  return <section ref={panelRef} className={"spring-scouting"+(defer?" stable-scout-history":"")} aria-label={tr("Migration history")}><h3>{tr("Spring migration record")}</h3>{error&&<p role="alert">{storedMessage(error)} <button type="button" onClick={()=>setRetry(v=>v+1)}>{tr("Retry history")}</button></p>}{!info&&!error&&<p>{tr("Fetching the scouting tape…")}</p>}{info&&<>
