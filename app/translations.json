@@ -1,4 +1,22 @@
 {
+  "Retry sign-in": {
+    "es": "Reintentar el inicio de sesión",
+    "de": "Anmeldung erneut versuchen",
+    "fr": "Réessayer de se connecter",
+    "ar": "إعادة محاولة تسجيل الدخول"
+  },
+  "We couldn’t load the app. We’ll retry automatically.": {
+    "es": "No se pudo cargar la aplicación. Volveremos a intentarlo automáticamente.",
+    "de": "Die App konnte nicht geladen werden. Wir versuchen es automatisch erneut.",
+    "fr": "Impossible de charger l’application. Nous réessaierons automatiquement.",
+    "ar": "تعذر تحميل التطبيق. سنحاول مرة أخرى تلقائيًا."
+  },
+  "We couldn’t load the app. Check your connection and try again.": {
+    "es": "No se pudo cargar la aplicación. Comprueba tu conexión y vuelve a intentarlo.",
+    "de": "Die App konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "fr": "Impossible de charger l’application. Vérifiez votre connexion et réessayez.",
+    "ar": "تعذر تحميل التطبيق. تحقق من اتصالك وحاول مرة أخرى."
+  },
   "Trade with {0}": {
     "es": "Intercambio con {0}",
     "de": "Tausch mit {0}",

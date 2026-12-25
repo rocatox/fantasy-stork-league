@@ -1,1 +1,49 @@
-<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Offline — Stork League</title><body style="background:#f4f3ef;color:#202b4d;font:18px Arial;padding:10%"><h1>Signal benched. Birds still flying.</h1><p>You are offline. Reconnect to refresh locations or make a draft pick.</p><a href="/">Try again</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#202b4d">
+  <title>Fantasy Stork League</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#111927;color:#f4f6fc;font:1rem/1.55 system-ui,sans-serif}
+    main{max-width:32rem;margin:15vh auto;padding:1.5rem}
+    strong{color:#ffda75}h1{font-size:1.6rem;line-height:1.25}
+    button{font:inherit;font-weight:700;background:#ffda75;color:#111927;border:0;border-radius:5px;min-height:44px;padding:.65rem 1.15rem;cursor:pointer}
+    button:focus-visible{outline:3px solid white;outline-offset:4px}
+  </style>
+</head>
+<body>
+  <main>
+    <strong>Fantasy Stork League</strong>
+    <h1>Can’t reach the league</h1>
+    <p>Check your connection and try again. We’ll retry this page when your device reconnects.</p>
+    <button id="offline-retry" type="button">Try again</button>
+  </main>
+  <script>
+    const messages = {
+      es: ['No se puede acceder a la liga', 'Comprueba tu conexión e inténtalo de nuevo. Volveremos a cargar esta página cuando recuperes la conexión.', 'Volver a intentar'],
+      de: ['Liga nicht erreichbar', 'Prüfe deine Verbindung und versuche es erneut. Wir laden diese Seite neu, sobald du wieder online bist.', 'Erneut versuchen'],
+      fr: ['Ligue inaccessible', 'Vérifiez votre connexion et réessayez. Cette page sera rechargée au retour de la connexion.', 'Réessayer'],
+      ar: ['تعذر الوصول إلى الدوري', 'تحقق من اتصالك وحاول مرة أخرى. سنعيد تحميل هذه الصفحة عند عودة الاتصال.', 'إعادة المحاولة']
+    };
+    const lang = (navigator.languages || [navigator.language]).map(tag => tag.split('-')[0])
+      .find(code => code === 'en' || messages[code]);
+    const retry = document.getElementById('offline-retry');
+    if (messages[lang]) {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      [document.querySelector('h1').textContent, document.querySelector('p').textContent, retry.textContent] = messages[lang];
+    }
+    function reload() {
+      if (retry.disabled) return;
+      retry.disabled = true;
+      location.reload();
+    }
+    retry.addEventListener('click', reload);
+    window.addEventListener('online', reload);
+    window.addEventListener('pageshow', () => { retry.disabled = false; });
+  </script>
+</body>
+</html>

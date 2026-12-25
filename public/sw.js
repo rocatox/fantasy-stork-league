@@ -1,1 +1,46 @@
-const CACHE='stork-shell-spread-wing-v1';self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/offline.html','/spread-wing-192-v1.png'])));self.skipWaiting();});self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});self.addEventListener('fetch',event=>{if(event.request.mode==='navigate'){event.respondWith(fetch(event.request).catch(()=>caches.match('/offline.html')));}});
+const CACHE = 'stork-shell-offline-v2';
+const FALLBACK = '/offline.html';
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    // The host redirects /offline.html to /offline. Navigation requests cannot
+    // use the redirected response directly, so cache a fresh, URL-less copy.
+    const response = await fetch(FALLBACK, {cache: 'no-store', mode: 'same-origin'});
+    if (!response.ok) throw Error('Offline page unavailable');
+    const html = await response.text();
+    if (!html.includes('id="offline-retry"')) throw Error('Unexpected offline page');
+    const cache = await caches.open(CACHE);
+    await cache.put(FALLBACK, new Response(html, {
+      headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    await caches.delete('stork-shell-spread-wing-v1');
+    await self.clients.claim();
+  })());
+});
+
+async function navigate(request) {
+  let response;
+  try {
+    response = await fetch(request);
+    if (![502, 503, 504].includes(response.status)) return response;
+  } catch {
+    // A disconnected client has no server response.
+  }
+  const cache = await caches.open(CACHE);
+  return await cache.match(FALLBACK) || response || Response.error();
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.pathname === '/') {
+    event.respondWith(navigate(request));
+  }
+});
