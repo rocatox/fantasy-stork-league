@@ -3317,11 +3317,35 @@
     "fr": "Quitter et dissoudre",
     "ar": "المغادرة والحل"
   },
-  "A non-host manager may leave only during the invite stage. The host may disband during either the invite or draft stage, after confirming; the host leaves by disbanding rather than transferring ownership. Once drafting is complete, there is no host disband option. Disbanded and abandoned leagues are not shown in League History.": {
-    "es": "Quien no sea anfitrión solo puede salir durante la invitación. El anfitrión puede disolver la liga, tras confirmar, durante invitación o selección; sale disolviendo, no transfiriendo la administración. Tras completar la selección no puede disolverla. Las ligas disueltas y abandonadas no aparecen en el historial.",
-    "de": "Mitglieder ohne Leitungsrolle können nur in der Einladungsphase austreten. Die Ligaleitung kann nach Bestätigung während Einladung oder Auswahl auflösen; sie verlässt die Liga durch Auflösung statt Leitungsübertragung. Nach abgeschlossener Auswahl ist keine Auflösung möglich. Aufgelöste und verlassene Ligen erscheinen nicht im Ligaverlauf.",
-    "fr": "Un membre non hôte ne peut quitter que pendant l’invitation. L’hôte peut dissoudre, après confirmation, pendant l’invitation ou la sélection ; il quitte en dissolvant plutôt qu’en transférant la direction. Après la sélection, il ne peut plus dissoudre. Les ligues dissoutes et abandonnées n’apparaissent pas dans l’historique.",
-    "ar": "يمكن لغير المضيف المغادرة في مرحلة الدعوة فقط. يستطيع المضيف حل الدوري في مرحلة الدعوة أو الاختيار بعد التأكيد؛ ويغادر بالحل لا بنقل الملكية. بعد اكتمال الاختيار لا يتاح الحل للمضيف. لا تظهر الدوريات المحلولة والمتروكة في سجل الدوريات."
+  "During invitations, only guests can leave. During the draft, anyone can leave permanently. If the host leaves, the longest-standing remaining player takes over. With fewer than two players the league ends. Departing players’ picks stay out of the pool and do not score, including after account deletion. The host can disband the league until drafting ends. Disbanded and abandoned leagues are hidden from League History.": {
+    "es": "Durante las invitaciones solo pueden salir los invitados. Durante el draft, cualquiera puede salir definitivamente. Si sale el anfitrión, lo sustituye el jugador restante más antiguo. Con menos de dos jugadores, la liga termina. Las cigüeñas de quienes salen o eliminan su cuenta durante el draft no vuelven al grupo ni puntúan. El anfitrión puede disolver la liga hasta que termine el draft. Las ligas disueltas o abandonadas no aparecen en el historial.",
+    "de": "In der Einladungsphase können nur Gäste austreten. Während des Drafts können alle endgültig austreten. Geht die Ligaleitung, übernimmt das am längsten verbliebene Mitglied. Bei weniger als zwei Spielern endet die Liga. Die Störche ausgeschiedener Spieler bleiben auch bei Kontolöschung während des Drafts gesperrt und punkten nicht. Die Ligaleitung kann die Liga bis zum Draftende auflösen. Aufgelöste und verlassene Ligen erscheinen nicht im Verlauf.",
+    "fr": "Pendant les invitations, seuls les invités peuvent partir. Pendant la draft, tout joueur peut partir définitivement. Si l’hôte part, le membre restant le plus ancien prend le relais. À moins de deux joueurs, la ligue prend fin. Les cigognes des joueurs partis pendant la draft restent indisponibles et ne marquent aucun point, même en cas de suppression du compte. L’hôte peut dissoudre la ligue jusqu’à la fin de la draft. Les ligues dissoutes ou abandonnées sont masquées dans l’historique.",
+    "ar": "خلال الدعوات يمكن للضيوف فقط المغادرة. أثناء الاختيار يمكن لأي لاعب المغادرة نهائيًا. إذا غادر المضيف يتولى أقدم اللاعبين الباقين الاستضافة. ينتهي الدوري إذا بقي أقل من لاعبين. تظل طيور المغادرين أثناء الاختيار غير متاحة ولا تسجل نقاطًا حتى عند حذف الحساب. يمكن للمضيف حل الدوري حتى نهاية الاختيار. لا تظهر الدوريات المحلولة أو المهجورة في السجل."
+  },
+  "If you delete your account during the draft, your storks stay unavailable in that league and do not score.": {
+    "es": "Si eliminas tu cuenta durante el draft, tus cigüeñas seguirán sin estar disponibles en esa liga y no puntuarán.",
+    "de": "Löschst du dein Konto während des Drafts, bleiben deine Störche in dieser Liga gesperrt und erzielen keine Punkte.",
+    "fr": "Si vous supprimez votre compte pendant la draft, vos cigognes restent indisponibles dans cette ligue et ne marquent aucun point.",
+    "ar": "إذا حذفت حسابك أثناء الاختيار فستظل طيورك غير متاحة في هذا الدوري ولن تسجل نقاطًا."
+  },
+  "Leave “{0}”? You cannot rejoin. Your storks will stay unavailable in this league and will not score.": {
+    "es": "¿Salir de «{0}»? No podrás volver. Tus cigüeñas seguirán sin estar disponibles en esta liga y no puntuarán.",
+    "de": "„{0}“ verlassen? Du kannst nicht wieder beitreten. Deine Störche bleiben in dieser Liga gesperrt und erzielen keine Punkte.",
+    "fr": "Quitter « {0} » ? Vous ne pourrez pas revenir. Vos cigognes resteront indisponibles dans cette ligue et ne marqueront aucun point.",
+    "ar": "هل تريد مغادرة «{0}»؟ لن تتمكن من العودة. ستظل طيورك غير متاحة في هذا الدوري ولن تسجل نقاطًا."
+  },
+  "This will end the league for both players.": {
+    "es": "La liga terminará para ambos jugadores.",
+    "de": "Damit endet die Liga für beide Spieler.",
+    "fr": "La ligue prendra fin pour les deux joueurs.",
+    "ar": "سينتهي الدوري لكلا اللاعبين."
+  },
+  "The longest-standing remaining player will become host.": {
+    "es": "El jugador restante más antiguo será el anfitrión.",
+    "de": "Das am längsten verbliebene Mitglied übernimmt die Ligaleitung.",
+    "fr": "Le membre restant le plus ancien deviendra l’hôte.",
+    "ar": "سيتولى أقدم اللاعبين الباقين الاستضافة."
   },
   "Missing the deadline": {
     "es": "Incumplir el plazo",

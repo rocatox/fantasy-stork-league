@@ -54,7 +54,7 @@ assert.ok(finished);assert.equal(identityAttempts,2);assert.ok(maxQueries<50,`Fr
 const read=id=>JSON.parse(sql.prepare('SELECT state FROM leagues WHERE id=?').get(id).state);
 assert.equal(read('lobby').owner,'first-joined');assert.deepEqual(read('lobby').members.map(m=>m.id),['first-joined','last-joined']);assert.equal(read('empty').status,'disbanded');
 assert.equal(read('draft').status,'disbanded');assert.deepEqual(read('draft').picks,[]);assert.equal(read('draft').members.length,1);
-assert.equal(read('ongoing').status,'draft');assert.deepEqual(read('ongoing').members.map(m=>m.id),['remaining','third']);assert.deepEqual(read('ongoing').picks,[]);assert.equal(read('ongoing').owner,'remaining');
+assert.equal(read('ongoing').status,'draft');assert.deepEqual(read('ongoing').members.map(m=>m.id),['remaining','third']);assert.deepEqual(read('ongoing').picks,[]);assert.deepEqual(read('ongoing').withdrawnBirdIds,['b1']);assert.equal(read('ongoing').owner,'remaining');
 const after=read('race');assert.equal(after.owner,'remaining');assert.equal(read('draft').owner,'remaining');assert.equal(after.members[0].name,'Deleted manager');assert.equal(after.members[0].imageUrl,undefined);assert.equal(after.members[0].email,undefined);assert.equal(after.trades[0].status,'cancelled');
 const scoreAfter=standings(after,raceResults,now);assert.deepEqual(scoreAfter.birds.map(b=>[b.birdId,b.rank,b.points,b.arrival]),scoreBefore.birds.map(b=>[b.birdId,b.rank,b.points,b.arrival]));assert.equal(scoreAfter.teams.find(m=>m.userId===job.alias).points,scoreBefore.teams.find(m=>m.userId==='delete-me').points);
 await nameLeagues([after]);assert.ok(!profileCalls.includes(job.alias));

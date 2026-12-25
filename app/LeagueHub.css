@@ -40,7 +40,7 @@
 .league-meta+.league-section{margin-top:8px}
 @media(min-width:1000px){.league-teams{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Clear progression without another enclosing panel. */
-.league-navigation{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.league-navigation{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 .league-navigation .league-back,.league-navigation .disband-control{margin:0}.league-navigation .disband-control{padding:0}
 .league-navigation .disband-control>button{padding:8px 12px}
 .league-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:none;padding:0;margin:16px 0 10px;border:0}
