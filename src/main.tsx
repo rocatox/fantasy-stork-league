@@ -1,3 +1,4 @@
+import {startConfig} from '../lib/startup.mjs';
 import {t as tr,useLocale} from '../app/locale';
 import {playerUsername} from '../lib/usernames.mjs';
 import React,{useEffect,useState} from 'react';
@@ -7,5 +8,36 @@ import StorkApp from '../app/StorkApp';
 import '../app/globals.css';
 function AuthenticatedApp({accountDeletionEnabled=false}:{accountDeletionEnabled?:boolean}){useLocale();const {getToken,isLoaded,isSignedIn,userId}=useAuth();const {user,isLoaded:userLoaded}=useUser();const clerk=useClerk();const deleteAccount=useReverification(async()=>{const token=await getToken({skipCache:true});return fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'delete',confirmation:'DELETE'})});});useEffect(()=>{const refresh=()=>{if(document.visibilityState==='visible')user?.reload().catch(()=>{});};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);const interval=window.setInterval(refresh,60000);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.clearInterval(interval);};},[user?.id]);return <StorkApp auth={{deleteAccount:accountDeletionEnabled?deleteAccount:undefined,getToken,ready:isLoaded&&userLoaded,signedIn:isSignedIn,userId,displayName:playerUsername(user),email:user?.primaryEmailAddress?.emailAddress,preferences:user?.unsafeMetadata?.storkSettings,savePreferences:async(value:any)=>{if(!user)throw Error('Account is still loading.');await user.update({unsafeMetadata:{...user.unsafeMetadata,storkSettings:value}});},manageAccount:()=>clerk.openUserProfile(),signOut:()=>clerk.signOut(),signIn:()=>clerk.openSignIn(),control:isSignedIn?<UserButton appearance={{elements:{avatarBox:{width:40,height:40},userButtonTrigger:{padding:2,minWidth:44,minHeight:44}}}}/>:<SignInButton mode="modal"><button className="primary" aria-label={tr("Sign in with Google or email")}><span className="signin-full">{tr("Sign in with Google or email")}</span><span className="signin-compact">{tr("Sign in")}</span></button></SignInButton>}}/>;}
 function LocalizedAuthRoot({publishableKey,accountDeletionEnabled}:any){const locale=useLocale();const [localization,setLocalization]=useState<any>(undefined);useEffect(()=>{let active=true;const loaders={en:()=>import('@clerk/localizations/en-US').then(m=>m.enUS),es:()=>import('@clerk/localizations/es-ES').then(m=>m.esES),de:()=>import('@clerk/localizations/de-DE').then(m=>m.deDE),fr:()=>import('@clerk/localizations/fr-FR').then(m=>m.frFR),ar:()=>import('@clerk/localizations/ar-SA').then(m=>m.arSA)};loaders[locale as keyof typeof loaders]().then(value=>{if(active)setLocalization(value);}).catch(()=>{});return()=>{active=false;};},[locale]);return <ClerkProvider publishableKey={publishableKey} localization={localization}><AuthenticatedApp accountDeletionEnabled={accountDeletionEnabled}/></ClerkProvider>;}
-async function start(){let key='',accountDeletionEnabled=false;try{const r=await fetch('/api/config');if(r.ok){const config:any=await r.json();key=config.clerkPublishableKey||'';accountDeletionEnabled=config.accountDeletionEnabled===true;}}catch{}createRoot(document.getElementById('root')!).render(key?<LocalizedAuthRoot publishableKey={key} accountDeletionEnabled={accountDeletionEnabled}/>:<StorkApp/>);}
-start();
+
+type StartupState =
+  | {status:'loading'}
+  | {status:'failed', retrying:boolean}
+  | {status:'ready', config:{publishableKey:string|null, accountDeletionEnabled:boolean}};
+
+function Startup(){
+  const locale=useLocale();
+  const [state,setState]=useState<StartupState>({status:'loading'});
+  const controller=React.useRef<ReturnType<typeof startConfig>|null>(null);
+  useEffect(()=>{
+    const task=startConfig(setState);
+    controller.current=task;
+    return task.stop;
+  },[]);
+  if(state.status==='ready'){
+    if(state.config.publishableKey)return <LocalizedAuthRoot {...state.config}/>;
+    return <StorkApp auth={{ready:true,signedIn:false,signIn:()=>location.reload(),
+      control:<button onClick={()=>location.reload()}>{tr("Retry sign-in")}</button>}}/>;
+  }
+  return <main lang={locale} dir={locale==='ar'?'rtl':'ltr'} style={{maxWidth:'32rem',margin:'15vh auto',padding:'1.5rem'}}>
+    <h1 style={{fontSize:'1.6rem'}}>Fantasy Stork League</h1>
+    <p role="status">{state.status==='loading'?tr("Loading…"):state.retrying
+      ?tr("We couldn’t load the app. We’ll retry automatically.")
+      :tr("We couldn’t load the app. Check your connection and try again.")}</p>
+    {state.status==='failed'&&<button className="primary" onClick={()=>controller.current?.retry()}>{tr("Retry")}</button>}
+  </main>;
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Offline page unavailable'));
+}
+createRoot(document.getElementById('root')!).render(<Startup/>);
