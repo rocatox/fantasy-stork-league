@@ -1,18 +1,20 @@
 import {checkSelectedMarker} from './selected-marker-ui.mjs';
-import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import {build} from 'esbuild';import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import {build} from 'esbuild';
 import {notificationDefaults} from '../lib/notifications.mjs';
 import {checkStorkNotifications} from './stork-notification-ui.mjs';
 import {auditMobile} from './mobile-ux.mjs';
 import {checkLeagueRecovery} from './league-recovery-ui.mjs';
 import {checkAccountLayout} from './account-layout-ui.mjs';
-const require=createRequire(import.meta.url),{chromium,firefox}=require('playwright');
+import {createRequire} from 'node:module';
+import {launchBrowser} from './launch-browser.mjs';
+const require=createRequire(import.meta.url);
 const out=path.resolve('.runner/desktop-ui');fs.mkdirSync(out,{recursive:true});
 await build({entryPoints:['tests/fixtures/desktop-entry.tsx'],outfile:out+'/app.js',bundle:true,format:'esm',jsx:'automatic',loader:{'.svg':'dataurl'},define:{'process.env.NODE_ENV':'"development"'}});
 await build({entryPoints:['lib/trail-worker.ts'],outfile:out+'/trail-worker.ts',bundle:true,format:'esm'});
 fs.writeFileSync(out+'/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Isolated desktop audit</title><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>');
 const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://local').pathname);const roots=[out,path.resolve('public')];let file;for(const root of roots){const p=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()){file=p;break;}}if(!file){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',file.endsWith('.css')?'text/css':/\.(js|ts)$/.test(file)?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.png')?'image/png':'text/html');fs.createReadStream(file).pipe(res);});
 await new Promise(r=>server.listen(4197,'127.0.0.1',r));
-const browser=await (process.env.AUDIT_BROWSER==='firefox'?firefox.launch({headless:true}):chromium.launch({...(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{}),headless:true}));const context=await browser.newContext({viewport:{width:1440,height:1000},hasTouch:process.env.AUDIT_MOBILE==='true',serviceWorkers:'block'});let page=await context.newPage();
+const browser=await launchBrowser();const context=await browser.newContext({viewport:{width:1440,height:1000},hasTouch:process.env.AUDIT_MOBILE==='true',serviceWorkers:'block'});let page=await context.newPage();
 // Pin the fixture season so January deadlines cannot make CI change with the calendar.
 const now=Date.parse('2026-11-08T12:00:00Z');
 await context.addInitScript(({now})=>{const RealDate=Date;class FixtureDate extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}window.Date=FixtureDate;},{now});
@@ -35,7 +37,9 @@ await context.route('**/*',async route=>{const req=route.request(),u=new URL(req
  return send({ok:true});
 });
 const results=[];
-async function scan(label){await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
+async function scan(label){
+ if(process.env.AUDIT_BROWSER==='webkit')console.log('WebKit scan',label);
+ await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
 try{
  if(process.env.AUDIT_STORK_NAV_ONLY!=='true')await checkSelectedMarker({page,out});
  if(process.env.AUDIT_MARKER_ONLY==='true'){await browser.close();server.close();process.exit(0);}
@@ -184,7 +188,9 @@ try{
  assert.match(await modal.locator('.review-counts').innerText(),/Alice 4.*Bob 2/);
  await modal.getByRole('button',{name:'Cancel',exact:true}).click();
  assert.equal(leagueWrites,0);
- await swapButton.click();
+ // Establish keyboard focus before testing Escape restoration. WebKit
+ // intentionally does not focus a button on a pointer click.
+ await swapButton.press('Enter');
  await modal.waitFor();
  await scan('Swap review');
  assert.match(await modal.innerText(),/Research Stork 3[\s\S]*Research Stork 12/);
@@ -197,7 +203,7 @@ try{
  await modal.locator('button.primary').evaluate(e=>{e.click();e.click();});
  await page.waitForTimeout(500);
  results.push({label:'double swap submit sends once',passed:leagueWrites===1});
- await page.getByRole('button',{name:/Notifications/}).click();await page.getByRole('button',{name:'Load older'}).click();await scan('notification dialog');
+ await page.getByRole('button',{name:/Notifications/}).press('Enter');await page.getByRole('button',{name:'Load older'}).click();await scan('notification dialog');
  
  await page.keyboard.press('Escape');results.push({label:'dialog Escape returns focus',passed:await page.getByRole('button',{name:/Notifications/}).evaluate(e=>e===document.activeElement)});await page.getByRole('button',{name:/Notifications/}).click();failNotifications=true;await page.locator('.notification-item').first().click();results.push({label:'failed notification read retains dialog',passed:await page.locator('dialog.notifications-dialog').evaluate(d=>d.open)});
  

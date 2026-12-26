@@ -5,7 +5,13 @@ export async function checkAccountLayout({page,scan}){
   await page.setViewportSize({width,height:900});await page.emulateMedia({colorScheme:theme,forcedColors:'none'});
   await page.goto('http://127.0.0.1:4197/?view=settings&longAccount=1');
   const row=page.locator('.settings-account-row');await row.waitFor();
-  const identity=await row.locator('.settings-account').boundingBox(),actions=await row.locator('.settings-account-actions').boundingBox();
+  // Capture both boxes in the same frame, after the responsive layout settles.
+  await page.waitForFunction(w=>innerWidth===w,width);
+  const [identity,actions]=await row.evaluate(async el=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    return ['.settings-account','.settings-account-actions'].map(s=>el.querySelector(s).getBoundingClientRect().toJSON());
+  });
   assert.ok(identity&&actions);
   if(width>650){assert.ok(actions.x>=identity.x+identity.width+18,'desktop actions clear long identity text');assert.ok(Math.abs(identity.y+identity.height/2-actions.y-actions.height/2)<2,'desktop vertical alignment');}
   else assert.ok(actions.y>=identity.y+identity.height+10,'mobile actions below identity');
