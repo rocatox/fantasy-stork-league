@@ -12,6 +12,7 @@ let down=false, failure=0, stall=true, calls=0, writes=0, redirected=0, maintena
 const {version}=JSON.parse(fs.readFileSync(path.join(root,'app-version.json'),'utf8'));
 assert.match(version,/^[a-f0-9]{20}$/);
 assert.ok(html.includes(`name="app-version" content="${version}"`),'Release marker must match built HTML');
+let unavailableShells=0,shellAttempts=0;
 let release=version,checks=0,navigations=0;
 let workerRevision=0;
 const server=http.createServer((req,res)=>{
@@ -29,7 +30,14 @@ const server=http.createServer((req,res)=>{
     res.writeHead(307,{Location:'/offline'});
     return res.end();
   }
-  if(maintenance&&pathname==='/'){res.writeHead(503);return res.end('Maintenance');}
+  if(pathname==='/'){
+    shellAttempts++;
+    if(maintenance||unavailableShells>0){
+      if(unavailableShells>0)unavailableShells--;
+      res.writeHead(503);
+      return res.end('Maintenance');
+    }
+  }
   if(pathname.startsWith('/api/')){
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Type','application/json');
@@ -67,10 +75,18 @@ try{
   // The header mounts before the roster fetch. Finish that request before
   // the next simulated network cut or navigation.
   async function recover(action){
+    const previous={calls,navigations,shellAttempts};
     const [response]=await Promise.all([
       page.waitForResponse(r=>r.url()===base+'/api/birds?view=summary'),
       action()
-    ]);
+    ]).catch(async error=>{
+      const state=await page.evaluate(()=>({
+        online:navigator.onLine, fallback:!!document.getElementById('offline-retry'),
+        language:document.documentElement.lang
+      })).catch(()=>null);
+      console.error('Recovery failed',{previous,calls,navigations,shellAttempts,state,errors});
+      throw error;
+    });
     assert.equal(response.status(),200);
     assert.equal(await response.finished(),null);
     await app.waitFor();
@@ -165,6 +181,25 @@ try{
     assert.equal(actual.hash,target.hash);
     console.log('PASS offline route',route);
   }
+  // Reproduce an online event arriving before the shell is reachable.
+  // Keep this deterministic alongside the real browser transitions above.
+  await choose('de');
+  const startAttempts=shellAttempts,startCalls=calls;
+  maintenance=true;
+  await page.goto(base+routes[1]);
+  await retry.waitFor();
+  assert.equal(shellAttempts,startAttempts+2,'Persistent outage must stop after one retry');
+  assert.equal(await retry.isEnabled(),true);
+  assert.equal(calls,startCalls);
+  maintenance=false;
+  unavailableShells=1;
+  await recover(()=>page.evaluate(()=>window.dispatchEvent(new Event('online'))));
+  assert.equal(shellAttempts,startAttempts+4);
+  assert.equal(calls,startCalls+1);
+  assert.equal(new URL(page.url()).searchParams.get('invite'),'001234');
+  await checkLanguage('de');
+  assert.equal(writes,0);
+  console.log('PASS bounded shell retry, delayed connectivity and preserved invitation');
   // "Automatic" must follow browser changes, including when the fallback is already open.
   await choose('auto');
   maintenance=true;await page.reload();await retry.waitFor();
