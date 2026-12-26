@@ -22,11 +22,11 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const birds=Array.from({length:12},(_,i)=>({id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-5+i*.4,latitude:37+i*.2,distanceToGermanyMiles:900,latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',sourceUrl:'https://example.test/study',studyId:'audit',portraitId:i+1}));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[{year:2025,attempt:true,arrival:'2025-03-20T12:00:00Z'}]};
 const league={id:'audit-league',name:'Isolated audit league',owner:'audit-alice',invite:'012345',year:2027,status:'ready',size:3,members:[{id:'audit-alice',name:'Alice'},{id:'audit-bob',name:'Bob'}],picks:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'})),trades:[]};
-let hideNotifiedBirdOnce=false;let historyGate=null,releaseHistory=null;let leagueWrites=0;let failNotifications=false,failBirds=false,failHistory=false,failLeague=false;
+let pendingBirdId=null;let hideNotifiedBirdOnce=false;let historyGate=null,releaseHistory=null;let leagueWrites=0;let failNotifications=false,failBirds=false,failHistory=false,failLeague=false;
 let items=Array.from({length:13},(_,i)=>({id:'n'+i,title:'Trade proposal',body:'Bob offered a trade. Review the birds in your league before accepting.',leagueName:league.name,leagueId:league.id,createdAt:now-i*60000,read:false,active:true}));
 await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());if(u.origin!=='http://127.0.0.1:4197'){await route.abort();return;}if(!u.pathname.startsWith('/api/')){await route.continue();return;}
  const send=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
- if(u.pathname==='/api/birds'){const visible=hideNotifiedBirdOnce?birds.filter(b=>b.id!=='audit-7'):birds;hideNotifiedBirdOnce=false;return failBirds?send({error:'offline fixture'},503):send({birds:visible,asOf:new Date(now).toISOString(),sources:[],syncActive:true});}
+ if(u.pathname==='/api/birds'){const visible=hideNotifiedBirdOnce?birds.filter(b=>b.id!=='audit-7'):birds.filter(b=>b.id!==pendingBirdId);hideNotifiedBirdOnce=false;return failBirds?send({error:'offline fixture'},503):send({birds:visible,asOf:new Date(now).toISOString(),sources:[],syncActive:true});}
  if(u.pathname==='/api/leagues'){if(req.method()==='POST'){leagueWrites++;await new Promise(r=>setTimeout(r,200));}return failLeague?send({error:'League request failed; retry.'},503):send({signedIn:true,userId:'audit-alice',leagues:[league],league});}
  if(u.pathname==='/api/account'&&req.method()==='POST'){assert.deepEqual(req.postDataJSON(),{action:'delete',confirmation:'DELETE'});return send({accepted:true,status:'cleanup'});}
  if(u.pathname==='/api/bug-reports'&&req.method()==='POST')return send({id:req.postDataJSON().id});
@@ -62,7 +62,8 @@ try{
   results.push({label:`${theme} ${width} notification columns`,passed:email.x<inapp.x&&await page.getByRole('checkbox',{name:'Stork updates — Email',exact:true}).count()===0});await page.getByRole('button',{name:'How to play',exact:true}).hover();await scan(`${theme} ${width} stork update settings`);
  }
  // Replacement navigation must never submit a swap, even with a previous choice.
- const [firstPick,secondPick,,otherPick]=league.picks;
+ const [firstPick,secondPick,thirdPick,otherPick]=league.picks;
+ pendingBirdId=thirdPick.birdId;
  for(const pick of [firstPick,secondPick,otherPick]){
   pick.pickedAt=new Date(now).toISOString();
   pick.replacementRequired={reason:'inactive'};
@@ -77,7 +78,11 @@ try{
  await searchPool.waitFor();
  assert.ok(await searchPool.evaluate(e=>e===document.activeElement));
  assert.match(await outgoingPick.innerText(),/Research Stork 2/);
+ const pendingRow=page.locator('.league-team li').filter({hasText:'Tracking status under review'});
+ await pendingRow.waitFor();
+ assert.equal(await pendingRow.locator('button').count(),0);
  assert.equal(await page.locator('.replace-pick').count(),2);
+ pendingBirdId=null;
  await searchPool.fill('12');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  assert.ok(await page.locator('.pool-swap-row .primary').isEnabled());
  await page.locator('.replace-pick').first().click();

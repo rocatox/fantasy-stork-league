@@ -1829,6 +1829,12 @@
     "fr": "Choisir une volée",
     "ar": "اختيار السرب"
   },
+  "Tracking status under review": {
+    "es": "Estado del seguimiento en revisión",
+    "de": "Ortungsstatus wird geprüft",
+    "fr": "Statut du suivi en cours de vérification",
+    "ar": "حالة التتبع قيد المراجعة"
+  },
   "Tracking unavailable": {
     "es": "Seguimiento no disponible",
     "de": "Ortung nicht verfügbar",
