@@ -77,6 +77,7 @@ try{
   }
   const retry=page.locator('#offline-retry');
   const routes=['/','/?invite=001234','/?view=leagues&league=sample#proposal=sample:trade:1','/?view=map&bird=audit-2'];
+  const firefox=browser.browserType().name()==='firefox';
   await page.goto(base+routes[1]);
   await page.getByRole('status').waitFor();
   const bodyTop=()=>page.evaluate(()=>document.body.getBoundingClientRect().top+scrollY);
@@ -105,17 +106,24 @@ try{
   assert.equal(calls,6);
   console.log('PASS automatic configuration recovery and reconnect');
   for(const [i,route] of routes.entries()){
+    const reconnect=i%2===1;
     down=true;
-    if(i%2)await ctx.setOffline(true);
+    if(reconnect&&!firefox)await ctx.setOffline(true);
     const response=await page.goto(base+route);
     await retry.waitFor();
     assert.equal(response.status(),200);
     assert.equal(page.url(),base+route);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const before=calls;
-    if(i%2){
+    if(reconnect){
+      // Playwright Firefox restores navigator.onLine without an online event
+      // across documents. The server outage above exercises real fallback
+      // navigation. Start Firefox's network transition on that fallback page.
+      if(firefox)await ctx.setOffline(true);
+      await page.waitForFunction(()=>!navigator.onLine);
       down=false;
       await recover(()=>ctx.setOffline(false));
+      assert.equal(await page.evaluate(()=>navigator.onLine),true);
     }else{
       // Connection returns at the server without an online event.
       await Promise.all([page.waitForEvent('domcontentloaded'),retry.click()]);
