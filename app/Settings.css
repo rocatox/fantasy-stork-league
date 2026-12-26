@@ -11,12 +11,12 @@ html[data-theme=dark] :is(button,input,select):not(:where(.cl-rootBox *,.cl-moda
 html[data-theme=dark] button:not(:where(.cl-rootBox *,.cl-modalContent *,.cl-userButtonPopoverCard *)):hover{background:#34425c}
 html[data-theme=dark] :is(.primary,.listhead,.message){background:#202b4d;color:#fff}
 html[data-theme=dark] .settings-segments button[aria-pressed=true]{background:#c29a34;color:#111827;border-color:#c29a34}
-html[data-theme=dark] :is(.toolbar .search-controls>.list-filter-trigger,.league-hub .draft-filters>.list-filter-trigger,.lists-dialog .list-icon-picker button){background:#253149;color:#e7ebf3;border-color:#46536d}
+html[data-theme=dark] :is(.toolbar .search-controls>.list-filter-trigger,.league-hub .draft-filters>.list-filter-trigger,.lists-dialog .list-icon-picker button){background:#253149;color:#e7ebf3;border-color:var(--control-edge)}
 html[data-theme=dark] :is(.list-filter-menu>button[aria-checked=true],.lists-dialog .list-icon-picker button[aria-pressed=true],.birdrow.birdrow-selected,.birdrow.birdrow-selected:hover,.chosen){background:#55472a;color:#fff3c8}
 html[data-theme=dark] .birdrow:hover{background:#303c52}
 html[data-theme=dark] :is(.profilemetrics,.profile .history-panel,.history-panel,.league-hub .draft-selection .draft-bird,.league-hub .team-card,.league-hub .league-choice,.league-hub .trade-card){background:#253149;color:#e7ebf3;border-color:#46536d}
 html[data-theme=dark] :is(.profilemetrics strong,.profilemetrics span,.race-standings caption,.race-standings .race-bird){color:#e7ebf3}
-html[data-theme=dark] :is(.migration-timeline button,.migration-timeline select,.maptools button){background:#202b4d;color:#e7ebf3;border-color:#46536d}
+html[data-theme=dark] :is(.migration-timeline button,.migration-timeline select,.maptools button){background:#202b4d;color:#e7ebf3;border-color:var(--control-edge)}
 html[data-theme=dark] .mercator-map{background:#151e30}
 html[data-theme=dark] :is(.lists-row-name .list-symbol,.list-icon-picker .list-symbol){stroke:#e3c771}
 html[data-theme=dark] .profile .profile-status-actions .bird-lists-button{background:transparent;color:#aab5c9}

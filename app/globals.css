@@ -361,3 +361,42 @@ label.map-options{display:flex;align-items:center;justify-content:space-between;
 .map-loading{display:grid;place-items:center;width:100%;color:var(--muted);background:transparent}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Form controls need a stronger edge than decorative card dividers.
+   Keep native checkboxes, range inputs and hosted account UI intact. */
+:root{--control-edge:#717d94;--focus-ring:#795708}
+html[data-theme=dark]{--control-edge:#91a2bf;--focus-ring:#ffda75}
+@media (forced-colors:none){
+ header,.message{--focus-ring:white}
+ html[data-theme] :is(main,dialog) :is(
+  input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),
+  select,textarea,.bird-select-trigger,.list-filter-trigger
+ ):not(:disabled,:where(.cl-rootBox *,.cl-modalContent *,.cl-userButtonPopoverCard *)){
+  border-color:var(--control-edge);
+ }
+ html[data-theme=light] :is(main,dialog) :is(input,textarea):not(:where(.cl-rootBox *,.cl-modalContent *,.cl-userButtonPopoverCard *))::placeholder{color:var(--muted);opacity:1}
+ html[data-theme=light] :is(.starred-filter,.star-button.is-starred) svg{stroke:var(--focus-ring)}
+ html[data-theme] .starred-filter:not(:has(input:checked)) svg{stroke:var(--muted)}
+ html[data-theme] .maptools button{border-color:var(--control-edge)}
+}
+
+/* Preserve local offsets (including inset outlines in clipped panels). */
+html[data-theme] :is(button,a,input,select,textarea,summary,[tabindex]):not(:where(.cl-rootBox *,.cl-modalContent *,.cl-userButtonPopoverCard *)):focus-visible,
+html[data-theme] :is(.starred-filter,.notification-channel-check):has(input:focus-visible),
+html[data-theme] .pending-trade:focus{
+ outline-color:var(--focus-ring);
+}
+html[data-theme] :is(summary,textarea):not(:where(.cl-rootBox *,.cl-modalContent *,.cl-userButtonPopoverCard *)):focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+html[data-theme] :is(.birdrow,.draft-bird,.message button,.list-filter-menu>button):focus-visible,
+html[data-theme] .league-hub .bird-select-menu [data-active=true]{
+ outline:3px solid var(--focus-ring);
+ outline-offset:-3px;
+}
+.scroll-fade[data-more-below=true]:has(:focus-visible){mask-image:none;-webkit-mask-image:none}
+
+@media (forced-colors:active){
+ :root,html[data-theme=dark]{--focus-ring:Highlight}
+ html[data-theme] :is(button[aria-pressed=true],.birdrow-selected):focus-visible{outline:3px double Highlight;outline-offset:-4px}
+ html[data-theme] .starred-filter svg{stroke:ButtonText}
+ html[data-theme] .starred-filter:has(input:checked) svg{fill:ButtonText}
+}
