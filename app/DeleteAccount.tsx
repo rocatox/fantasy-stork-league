@@ -1,5 +1,5 @@
 import {startupLanguageKey} from '../lib/language.mjs';
-import {t as tr,useLocale,storedMessage} from './locale';
+import {t as tr,useLocale,requestError,storedMessage} from './locale';
 import {useRef,useState} from 'react';
 export default function DeleteAccount({auth}:any){useLocale();
  const [confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[accepted,setAccepted]=useState(false),[error,setError]=useState('');
@@ -14,7 +14,7 @@ export default function DeleteAccount({auth}:any){useLocale();
    // devices cannot have their local browser storage erased remotely.
    try{localStorage.removeItem(startupLanguageKey);localStorage.removeItem('stork-preferences:'+auth.userId);localStorage.removeItem('stork-stars-v1');sessionStorage.removeItem('stork-view');}catch{}
    await auth.signOut?.();
-  }catch(e:any){setError(e.message||tr("Deletion could not be started. Please try again."));}
+  }catch(e:any){setError(requestError(e,'write',"Deletion could not be started. Please try again."));}
   finally{sending.current=false;setBusy(false);}
  }
  return <details className="help-disclosure account-delete"><summary>{tr("Delete account")} <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></summary>

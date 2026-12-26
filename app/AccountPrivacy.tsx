@@ -1,4 +1,4 @@
-import {t as tr,useLocale,currentLocale,storedMessage} from './locale';
+import {t as tr,useLocale,currentLocale,requestError,storedMessage} from './locale';
 import {useRef,useState} from 'react';
 import {authenticatedFetch} from '../lib/authenticated-fetch.mjs';
 
@@ -16,7 +16,7 @@ export default function AccountPrivacy({auth}:any){useLocale();
    const result=await response.json() as {id?:string,error?:string};
    if(!response.ok||!result.id)throw Error(result.error||tr("Could not send your request. Please try again."));
    setReceipt(result.id);setMessage('');setReply('');attempt.current=null;
-  }catch(e:any){setError(e.message||tr("Could not send your request. Please try again."));}
+  }catch(e:any){setError(requestError(e,'write',"Could not send your request. Please try again."));}
   finally{sending.current=false;setBusy(false);}
  }
  return <details className="help-disclosure account-privacy">

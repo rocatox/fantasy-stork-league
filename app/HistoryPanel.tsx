@@ -1,5 +1,5 @@
 import {useRetryOnReconnect} from './ConnectionNotice';
-import {quantity,spreadLabel,t as tr,arrivalRatio,useLocale,currentLocale,storedMessage} from './locale';
+import {quantity,spreadLabel,t as tr,arrivalRatio,useLocale,currentLocale,requestError,storedMessage} from './locale';
 import {fetchWithTimeout} from '../lib/request-timeout.mjs';
 import {useEffect,useState,useRef} from 'react';
 export default function HistoryPanel({bird,onHistory,defer=false,suppliedInfo,unavailable=false,showArrivals=false}:{bird:any,onHistory?:(info:any)=>void,defer?:boolean,suppliedInfo?:any,unavailable?:boolean,showArrivals?:boolean}){useLocale();
@@ -8,7 +8,7 @@ export default function HistoryPanel({bird,onHistory,defer=false,suppliedInfo,un
  useEffect(()=>{if(ready||!panelRef.current)return;const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setReady(true);observer.disconnect();}},{rootMargin:"400px"});observer.observe(panelRef.current);return()=>observer.disconnect();},[ready]);
  const [fetched,setInfo]=useState<any>(null),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);const info=suppliedInfo===undefined?fetched:suppliedInfo;
  useEffect(()=>{if(!ready||suppliedInfo!==undefined)return;let active=true;setInfo(null);setError('');
-  fetchWithTimeout('/api/history?bird='+encodeURIComponent(bird.id)).then(async r=>{if(!r.ok)throw Error(tr("History is temporarily unavailable."));return r.json();}).then((d:any)=>{if(active){setInfo(d);onHistory?.({id:bird.id,first:d.first});}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};
+  fetchWithTimeout('/api/history?bird='+encodeURIComponent(bird.id)).then(async r=>{if(!r.ok)throw Error(tr("History is temporarily unavailable."));return r.json();}).then((d:any)=>{if(active){setInfo(d);onHistory?.({id:bird.id,first:d.first});}}).catch(e=>{if(active)setError(requestError(e,'read'));});return()=>{active=false;};
  },[bird.id,ready,suppliedInfo,retry]);
  useRetryOnReconnect(!!error,()=>setRetry(v=>v+1));
  const attempts=info?.migration?.seasons.filter((s:any)=>s.attempt)||[];
