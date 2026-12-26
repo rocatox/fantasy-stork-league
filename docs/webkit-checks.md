@@ -1,5 +1,25 @@
 # WebKit compatibility checks
 
+## Scheduled and manual checks
+
+The [WebKit compatibility workflow](../.github/workflows/webkit.yml) runs all
+seven suites on Tuesdays at 15:33 UTC on the default branch. To check a release
+candidate, open **Actions → WebKit compatibility → Run workflow** and select
+the branch. The workflow must first be on the default branch. It does not run
+on pushes or pull requests and is separate from the required checks.
+
+Each run builds the client on Ubuntu with Node 22 and uses the WebKit revision
+from the locked Playwright dependency. It has read-only repository access,
+uses no production credentials and uploads no artifacts. Like the other browser
+checks, it skips private repositories.
+
+Check the run summary for each suite's result and elapsed seconds. An individual
+suite failure leaves the run red even if later suites pass. If the summary is
+missing or incomplete, inspect the job log for setup failures, cancellation or
+the 60-minute job timeout. Each suite has its own 15-minute limit.
+
+## Local reproduction
+
 Run from the repository root with Node 22 and the project dependencies installed.
 
 ```sh
