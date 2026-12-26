@@ -52,7 +52,7 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  league.status='draft';league.members=[league.members[1],league.members[0]];
  items=[{id:'turn-1',title:'Your turn to draft',body:'Choose a stork for your first flock.',leagueName:league.name,leagueId:league.id,createdAt:now,read:false,active:true,actionable:true}];
  // Simulate the host starting the draft while the new player is on another tab.
- await page.getByRole('button',{name:'How to play',exact:true}).click();await page.getByRole('button',{name:/^Notifications(?:, \d+ unread)?$/}).click();await page.getByRole('button',{name:/Your turn to draft/}).click();
+ await page.locator('.settings-toggle').click();await page.getByRole('button',{name:'How to play',exact:true}).click();await page.getByRole('button',{name:/^Notifications(?:, \d+ unread)?$/}).click();await page.getByRole('button',{name:/Your turn to draft/}).click();
  // The regular league refresh picks up the host change; no player write is needed.
  await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));});
  await page.getByRole('heading',{name:'You’re on the clock.',exact:true}).waitFor();
@@ -77,7 +77,7 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
   const sortControl=page.locator('.sort-filter-trigger').first();assert.ok((await sortControl.innerText()).includes(label('Name A–Z')));
   if(lang==='ar'){await page.waitForTimeout(1200);await sortControl.scrollIntoViewIfNeeded();await page.waitForTimeout(150);assert.equal(await page.locator('.map-interaction-layer').evaluate(e=>getComputedStyle(e).direction),'ltr');await sortControl.click();await page.getByRole('menuitemradio',{name:label('Closest to Germany'),exact:true}).click();await sortControl.click();await page.getByRole('menuitemradio',{name:label('Name A–Z'),exact:true}).click();}
 
-  await page.getByRole('button',{name:label('How to play'),exact:true}).click();await page.getByRole('heading',{name:label('The Season'),exact:true}).waitFor();
+  await page.locator('.settings-toggle').click();await page.getByRole('button',{name:label('How to play'),exact:true}).click();await page.getByRole('heading',{name:label('The Season'),exact:true}).waitFor();
   await page.getByRole('button',{name:label('My leagues'),exact:true}).click();await page.getByRole('heading',{name:'First flock',exact:true}).waitFor();assert.equal(league.picks.length,1);assert.equal(league.members.length,2);
   await page.getByRole('button',{name:label('Settings'),exact:true}).click();
  }

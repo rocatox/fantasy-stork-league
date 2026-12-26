@@ -1,12 +1,12 @@
 import {useState} from 'react';
-import {currentLocale,localizedDate,storedMessage,t as tr} from './locale';
+import {currentLocale,localizedDate,storedMessage,shortPoints,t as tr} from './locale';
 import {useNotifications} from './Notifications';
 import ScrollFade from './ScrollFade';
 import {raceSummary,raceActivity} from '../lib/race-dashboard.mjs';
 import {birdName} from '../lib/bird-name.mjs';
 
 const num=(n:number)=>n.toLocaleString(currentLocale());
-const points=(value:number)=>num(value)+' '+tr(value===1?'pt':'pts');
+const points=(value:number)=>num(value)+' '+shortPoints(value);
 const names=(teams:any[])=>teams.map(t=>t.name).join(' · ');
 const shortDate=(at:string | number)=>localizedDate(new Date(at),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const deadline=(at:string)=>localizedDate(new Date(at),{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'UTC'})+' UTC';

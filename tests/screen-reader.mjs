@@ -41,9 +41,15 @@ export async function checkScreenReader(page){
  await result('No storks match these filters.');
  await page.getByRole('checkbox',{name:'Starred storks'}).uncheck();
  await result('Matching storks: 12');
- for(const name of ['My leagues','How to play','Settings']){
+ for(const name of ['My leagues','Settings','How to play']){
   await page.getByRole('button',{name,exact:true}).click();
   await heading(name);
  }
+ assert.equal(await page.locator('.rules-back:focus').count(),1);
+ await page.keyboard.press('Enter');
+ await heading('Settings');
+ assert.equal(await page.locator('.settings-rules:focus').count(),1);
+ await page.locator('.settings-close').click();
+ await heading('My leagues');
  console.log('Screen reader regression checks passed');
 }

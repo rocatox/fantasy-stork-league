@@ -84,6 +84,22 @@ try{
   await checkMapKeyboard({page,birds});
   const {checkScreenReader}=await import('./screen-reader.mjs');
   await checkScreenReader(page);
+  historyGate=new Promise(resolve=>{releaseHistory=resolve;});
+  try{
+   await page.goto('http://127.0.0.1:4197/?view=birds');
+   await page.locator('.scout-summary').first().click();
+   const card=page.locator('.scout-card-loading');
+   await card.waitFor({state:'attached'});
+   assert.equal(await card.locator('.skeleton-portrait,.profile-identity,img').count(),0);
+   const bars=card.locator('.migration-highlights strong,.profilemetrics strong');
+   assert.equal(await bars.count(),5);
+   assert.ok(await bars.evaluateAll(nodes=>nodes.every(node=>{
+    const bar=getComputedStyle(node,'::after');
+    return getComputedStyle(node).visibility==='hidden'&&bar.visibility==='visible'&&parseFloat(bar.width)>0;
+   })));
+  }finally{releaseHistory();historyGate=null;}
+  await page.locator('.scout-card-slot[aria-busy=false] .profilemetrics strong').first().waitFor();
+
   results.push({label:'Screen reader labels, headings and result announcements',passed:true});
   assert.deepEqual(errors,[]);
   if(process.env.AUDIT_MAP_KEYS_ONLY==='true'){await browser.close();server.close();process.exit(0);}

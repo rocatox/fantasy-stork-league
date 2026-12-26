@@ -97,7 +97,7 @@ html[data-theme=dark] .birdrow.birdrow-selected small,html[data-theme=dark] .lis
 
 .settings-heading{position:relative;padding-inline-end:58px}
 .settings-heading h1{text-transform:none}
-.settings-heading .settings-close{position:absolute;right:0;top:0;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:3px solid #fff;border-radius:50%;background:var(--navy);color:#fff;font-size:28px;line-height:1;box-shadow:0 1px 4px #202b4d26}
+.settings-heading .settings-close{position:absolute;inset-inline-end:0;top:0;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:3px solid #fff;border-radius:50%;background:var(--navy);color:#fff;font-size:28px;line-height:1;box-shadow:0 1px 4px #202b4d26}
 .settings-heading .settings-close:hover{background:#39466b}
 .settings-heading .settings-close:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .settings-help .help-links{display:grid;gap:2px;margin:8px 0 14px}
@@ -139,3 +139,8 @@ html[data-theme=dark] .cl-activeDeviceIcon{filter:invert(1)}
 .account-delete .deletion-confirmation{display:flex;flex-direction:column;gap:6px;max-width:340px;font-size:12px;font-weight:700}.account-delete .bug-actions{justify-content:flex-end}.account-delete .bug-actions button:not(:disabled){color:#b91c1c;border-color:#b91c1c;background:transparent}html[data-theme=dark] .account-delete .bug-actions button:not(:disabled){color:#ffb3b3;border-color:#ffb3b3}
 
 .settings-account-row{display:flex;align-items:center;justify-content:space-between;gap:20px}.settings-account-row .settings-account{min-width:0;flex:1}.settings-account-row .settings-account-actions{flex-shrink:0;justify-content:flex-end}@media(max-width:650px){.settings-account-row{align-items:flex-start;flex-direction:column;gap:12px}.settings-account-row .settings-account-actions{justify-content:flex-start}}
+
+.settings-title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-bottom:14px}
+.settings-title h1{margin:0}
+.settings-title .settings-rules,.rules-back{font-size:13px;min-height:44px;padding:8px 12px}
+.rules-back{display:block;margin:12px auto 0;width:fit-content}
