@@ -6,10 +6,12 @@ import path from 'node:path';
 import {chromium,firefox} from 'playwright';
 
 const root=path.resolve('dist/client');
-assert.ok(fs.existsSync(path.join(root,'index.html')),'Build the client first');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 let down=false, failure=0, stall=true, calls=0, writes=0, redirected=0, maintenance=false;
 const {version}=JSON.parse(fs.readFileSync(path.join(root,'app-version.json'),'utf8'));
+assert.match(version,/^[a-f0-9]{20}$/);
+assert.ok(html.includes(`name="app-version" content="${version}"`),'Release marker must match built HTML');
 let release=version,checks=0,navigations=0;
 let workerRevision=0;
 const server=http.createServer((req,res)=>{
@@ -48,8 +50,6 @@ const server=http.createServer((req,res)=>{
   if(pathname==='/offline'&&workerRevision===1)return res.end('<html>Bad release</html>');
   if(pathname==='/'){
     navigations++;
-    const html=fs.readFileSync(file,'utf8');
-    assert.ok(html.includes(`name="app-version" content="${version}"`));
     return res.end(html.replace(version,release));
   }
   res.end(fs.readFileSync(file));
@@ -60,20 +60,26 @@ const browser=await (process.env.AUDIT_BROWSER==='firefox'?firefox.launch():chro
 try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
-  const ctx=await browser.newContext({viewport:{width:320,height:800},locale:'en-US'});
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US'});
   const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(13000);
   const app=page.locator('header').first();
   const retry=page.locator('#offline-retry');
   const routes=['/','/?invite=001234','/?view=leagues&league=sample#proposal=sample:trade:1','/?view=map&bird=audit-2'];
   await page.goto(base+routes[1]);
   await page.getByRole('status').waitFor();
+  const bodyTop=()=>page.evaluate(()=>document.body.getBoundingClientRect().top+scrollY);
+  const loadingTop=await bodyTop();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   assert.equal(redirected,1);
   await page.getByText(/retry automatically/).waitFor();
   stall=false;
   await page.getByRole('button',{name:'Retry',exact:true}).click();
   await app.waitFor();
+  assert.equal(await bodyTop(),loadingTop,'Startup screen moved the document body');
+  await page.setViewportSize({width:320,height:800});
   assert.equal(calls,2);
   assert.equal(new URL(page.url()).searchParams.get('invite'),'001234');
   console.log('PASS worker installation during stalled config, timeout, manual retry');
@@ -104,7 +110,7 @@ try{
       await ctx.setOffline(false);
     }else{
       // Connection returns at the server without an online event.
-      await retry.click();
+      await Promise.all([page.waitForEvent('domcontentloaded'),retry.click()]);
       await retry.waitFor();
       down=false;
       await retry.click();
@@ -167,7 +173,12 @@ try{
   const probe=async()=>{
     const response=page.waitForResponse(r=>r.url()===base+'/app-version.json');
     await page.evaluate(()=>window.dispatchEvent(new Event('vite:preloadError')));
-    await response;
+    const marker=await response;
+    assert.equal(marker.status(),200);
+    assert.deepEqual(await marker.json(),{version:release});
+    // Let the client consume the marker and render before checking dismissal
+    // or starting a second probe that could coalesce with the first.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
   };
   await probe();
   assert.equal(checks,count+1);
@@ -181,8 +192,11 @@ try{
   assert.equal(page.url(),route);
   assert.equal(navigations,before+1);
   assert.equal(await page.locator('meta[name="app-version"]').getAttribute('content'),release);
+  await probe();
   assert.equal(await reload.count(),0);
+  assert.equal(navigations,before+1);
   assert.equal(writes,0);
+  assert.deepEqual(errors,[]);
   console.log('PASS new release on reconnect, later, replacement release, one explicit reload preserving route, zero writes');
 }finally{
   await browser.close();server.closeAllConnections();server.close();

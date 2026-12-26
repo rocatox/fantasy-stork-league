@@ -31,6 +31,13 @@ jobs:
         run: npm run build
       - name: Verify runner bundles (no imports)
         run: node scripts/build-runner.mjs
+      # Exercise the production assets with a real service worker on loopback.
+      # Keep hardware-sensitive layout and trail benchmarks outside required CI.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Production startup, offline navigation and app updates (isolated)
+        run: npm run test:installed
+        env:
+          AUDIT_BROWSER: chromium
   browser:
     name: Desktop regressions (${{ matrix.browser }})
     if: github.event.repository.private == false

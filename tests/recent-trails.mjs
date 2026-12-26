@@ -32,7 +32,7 @@ if(filters||benchmark||recovery){
 }
 const rankings=Object.fromEntries(birds.map(b=>[b.id,migration]));
 const history=await mapHistory(birds,now);
-const browser=await chromium.launch(process.platform==='win32'?{channel:'msedge'}:{});
+const browser=await chromium.launch(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{});
 async function measure(mobile){
   const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},
     isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,serviceWorkers:'block',locale:'en-US'});
@@ -52,6 +52,7 @@ async function measure(mobile){
   await ctx.route('**/*',async route=>{
     const u=new URL(route.request().url()),key=u.pathname;
     if(u.origin!=='http://127.0.0.1:4198')return route.abort();
+    if(key==='/api/config')return route.fulfill({json:{clerkPublishableKey:null}});
     if(!key.startsWith('/api/')){
       const file=path.resolve(root,'.'+(key==='/'?'/index.html':key));
       if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.fulfill({status:404});

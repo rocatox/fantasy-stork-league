@@ -17,7 +17,7 @@ const birds=Array.from({length:191},(_,i)=>({
 }));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[]};
 const rankings=Object.fromEntries(birds.map(b=>[b.id,migration]));
-const browser=await chromium.launch(process.platform==='win32'?{channel:'msedge'}:{});
+const browser=await chromium.launch(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{});
 async function check(mobile,view,fail=false){
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},
     isMobile:mobile,hasTouch:mobile,locale:'en-US',serviceWorkers:'block'});

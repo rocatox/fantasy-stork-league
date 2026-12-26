@@ -16,7 +16,7 @@ const birds=Array.from({length:191},(_,i)=>({
 }));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[]};
 const rankings=Object.fromEntries(birds.map(b=>[b.id,migration]));
-const browser=await chromium.launch(process.platform==='win32'?{channel:'msedge'}:{});
+const browser=await chromium.launch(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{});
 
 async function check(width,view,order,locale='en-US'){
   const mobile=width<=650;
@@ -35,6 +35,7 @@ async function check(width,view,order,locale='en-US'){
   await context.route('**/*',async route=>{
     const u=new URL(route.request().url()),key=u.pathname;
     if(u.origin!==origin)return route.abort();
+    if(key==='/api/config')return route.fulfill({json:{clerkPublishableKey:null}});
     if(key==='/api/birds'){
       await gates.birds.promise;
       return route.fulfill({json:{birds,asOf:new Date(now).toISOString(),sources:[]}});

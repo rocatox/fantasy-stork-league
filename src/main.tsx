@@ -29,7 +29,8 @@ function Startup(){
     return <StorkApp auth={{ready:true,signedIn:false,signIn:()=>location.reload(),
       control:<button onClick={()=>location.reload()}>{tr("Retry sign-in")}</button>}}/>;
   }
-  return <main lang={locale} dir={locale==='ar'?'rtl':'ltr'} style={{maxWidth:'32rem',margin:'15vh auto',padding:'1.5rem'}}>
+  // Keep the loading offset inside main so its margin cannot move the body.
+  return <main lang={locale} dir={locale==='ar'?'rtl':'ltr'} style={{maxWidth:'32rem',margin:'0 auto',padding:'calc(15vh + 1.5rem) 1.5rem 1.5rem'}}>
     <h1 style={{fontSize:'1.6rem'}}>Fantasy Stork League</h1>
     <p role="status">{state.status==='loading'?tr("Loading…"):state.retrying
       ?tr("We couldn’t load the app. We’ll retry automatically.")
