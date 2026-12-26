@@ -27,12 +27,18 @@ self.addEventListener('activate', event => {
 
 async function navigate(request) {
   let response;
-  try {
-    // Revalidate the shell even when an installed window resumes an old URL.
-    response = await fetch(request, {cache: 'no-cache'});
-    if (![502, 503, 504].includes(response.status)) return response;
-  } catch {
-    // A disconnected client has no server response.
+  // The page can receive "online" before the worker's network is usable.
+  // Retry the shell GET once in this navigation. Reloading the fallback
+  // itself could loop during a persistent outage.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 350));
+    if (request.signal.aborted) break;
+    try {
+      response = await fetch(request, {cache: 'no-cache'});
+      if (![502, 503, 504].includes(response.status)) return response;
+    } catch {
+      // A disconnected client has no server response.
+    }
   }
   const cache = await caches.open(CACHE);
   return await cache.match(FALLBACK) || response || Response.error();
