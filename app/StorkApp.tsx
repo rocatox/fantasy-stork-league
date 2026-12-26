@@ -35,6 +35,19 @@ const short=birdName;
 const fmt=(s:string)=>localizedDate(new Date(s),{dateStyle:'medium',timeStyle:'short'});
 const ageLabel=(stamp:string,now:number)=>{const hours=Math.max(0,Math.floor((now-Date.parse(stamp))/3600000));return !Number.isFinite(hours)?tr("Unknown"):hours<1?tr("Under 1h"):hours<24?hours+tr("h ago"):Math.floor(hours/24)+tr("d ago");};
 export default function StorkApp({auth}: {auth?:any}){useLocale();return <PreferencesProvider auth={auth}><NotificationsProvider auth={auth}><ScoutListsProvider auth={auth}><StorkContent auth={auth}/></ScoutListsProvider></NotificationsProvider></PreferencesProvider>;}
+// A persistent, polite region avoids reading every keystroke or announcing
+// the entire list on background refreshes. Never move keyboard focus.
+function ResultStatus({count}:{count:number|null}){
+ useLocale();
+ const [message,setMessage]=useState('');
+ const result=count===null?'':count===0?tr("No storks match these filters."):tr("Matching storks: {0}",[count.toLocaleString(currentLocale())]);
+ useEffect(()=>{
+  if(!result){setMessage('');return;}
+  const timer=setTimeout(()=>setMessage(result),350);
+  return ()=>clearTimeout(timer);
+ },[result]);
+ return <span className="sr-only" role="status" aria-atomic="true">{message}</span>;
+}
 function StorkContent({auth}: {auth?:any}){useLocale();
  const notifications=useNotifications();
  const scoutLists=useScoutLists();const prefs=usePreferences();
@@ -277,8 +290,10 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   else if(sort==='success'&&r.attempts>0){text=Math.round(100*r.successes/r.attempts)+'% · '+r.successes+'/'+r.attempts;label=r.successes+tr(" confirmed spring arrivals from ")+r.attempts+tr(" recorded attempts");}
   else if(sort==='arrival'&&r.typicalArrival){text=new Date('2000-'+r.typicalArrival+'T12:00:00Z').toLocaleDateString(currentLocale(),{month:'short',day:'numeric',timeZone:'UTC'});label=tr("Typical arrival: ")+text+tr(" (mean recorded date)");}
   else{text=sort==='success'?tr("No attempts"):tr("No typical date");label=sort==='success'?tr("No recorded spring migration attempts"):tr("Not enough confirmed arrivals for a typical date");}
-  return <span className="scouting-stat" title={label} aria-label={label}>{text}</span>;
+  return <span className="scouting-stat" title={label}><span aria-hidden="true">{text}</span><span className="sr-only">{label}</span></span>;
  }
+ const pageName=view==='map'?tr("Migration map"):view==='birds'?tr("Scout storks"):view==='leagues'?tr("My leagues"):view==='settings'?tr("Settings"):tr("How to play");
+ useEffect(()=>{document.title=pageName+' · Fantasy Stork League';},[pageName]);
  const visibleTrail=selected?(trail?.id===selected.id?trail:{...selected,history:[],replay:true}):null;
  const map=view==='leagues'?<LeagueMap birds={filtered} selected={selected} color={birdColor} onBird={choose} now={now}/>:<RecentMigrationMap recent={recentTrails} birds={filtered} trail={visibleTrail} color={birdColor} onBird={choose} replayStatus={trailStatus} onRetry={()=>setTrailRetry(v=>v+1)} league={view==='leagues'} externalTimeline={view==='map'} timelineTarget={timelineTarget}/>;
  const deadline=<aside className="season-deadline" aria-label={racing?tr("Race deadline"):tr("Preseason deadline")}><span className="deadline-label">{racing?tr("Race deadline"):tr("Preseason deadline")}</span><strong>{racing?tr("Jun 30"):tr("Jan 15")}<span>{currentLocale()==='ar'?'، ':', '}{seasonYear}</span></strong><span className="deadline-time">{tr("11:59 p.m. Eastern")}</span></aside>;
@@ -289,6 +304,8 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  <ConnectionNotice/>
  <UpdateNotice busy={busy}/>
  <main data-recent-trails-cached={Object.keys(recentTrails.histories).length}>
+ {view!=='settings'&&view!=='rules'&&<h1 className="sr-only">{pageName}</h1>}
+ {(view==='map'||view==='birds')&&<ResultStatus count={loaded?filtered.length:null}/>}
  {!paused&&trackingError&&<div className="notice" role="alert"><span>{tr("Tracking could not be refreshed.")} {loaded?tr("Showing the last loaded birds."):tr("Check your connection and retry.")}</span><button onClick={refresh}>{tr("Retry tracking")}</button></div>}
  {view==='settings'&&<Settings auth={auth} onClose={()=>setView(settingsReturnView.current)}/>}
  {(view==='rules'||(view==='leagues'&&(!league||league.year===seasonYear)))&&deadline}

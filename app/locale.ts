@@ -18,6 +18,13 @@ export function t(message:string,values:unknown[]=[]):string{
  const translated=catalog[key]?.[language]||key;
  return translated.replace(/\{(\d+)\}/g,(_,i)=>{const text=String(values[Number(i)]??'');return language==='ar'&&text?'\u2068'+text+'\u2069':text;});
 }
+// Speak the fraction as a ratio, not a date or a run of digits.
+export function arrivalRatio(successes:number,attempts:number,includePercent=false){
+ const counts=[successes.toLocaleString(language),attempts.toLocaleString(language)];
+ if(!includePercent)return t("{0} out of {1}",counts);
+ const percent=(successes/attempts).toLocaleString(language,{style:'percent',maximumFractionDigits:0});
+ return t("{0} out of {1}, {2}",[...counts,percent]);
+}
 const patterns=Object.keys(catalog).filter(key=>key.includes('{0}')).sort((a,b)=>b.replace(/\{\d+\}/g,'').length-a.replace(/\{\d+\}/g,'').length).map(key=>({key,pattern:new RegExp('^'+key.split(/\{\d+\}/).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('([\\s\\S]+?)')+'$')}));
 // Only call for application-authored messages, never names, league names or user reports.
 export function storedMessage(message:string):string{
