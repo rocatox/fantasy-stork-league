@@ -26,7 +26,7 @@ export function PreferencesProvider({auth,children}:any){useLocale();
  // Apply document direction before the toolbar and results are painted.
  useLayoutEffect(()=>{setLanguage(locale);},[locale]);
  const {dark,reduced}=resolvedPreferences(value,{dark:systemDark,reduced:systemReduced});
- useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.reducedMotion=String(reduced);},[dark,reduced]);
+ useLayoutEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.reducedMotion=String(reduced);},[dark,reduced]);
  async function update(patch:any){const next=preferences({...value,...patch}),current=key;setValue(next);setError('');try{localStorage.setItem(key,JSON.stringify(next));}catch{setError(tr("Device storage is unavailable."));}if(auth?.signedIn&&auth?.savePreferences){setSaving(true);try{await auth.savePreferences(next);}catch{if(owner.current===current)setError(tr("Saved on this device; account sync failed. Try saving again."));}finally{if(owner.current===current)setSaving(false);}}}
  return <Context.Provider value={{...value,locale,dark,reduced,systemDark,saving,error,update,distance:(n:number)=>distanceValue(n,value.units,locale)}}>{children}</Context.Provider>;
 }

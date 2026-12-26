@@ -66,6 +66,13 @@ async function scan(label){
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
 try{
  if(process.env.AUDIT_MOBILE!=='true'&&process.env.AUDIT_STORK_NAV_ONLY!=='true'&&process.env.AUDIT_MAP_KEYS_ONLY!=='true'){
+  if(process.env.AUDIT_CONTRAST_ONLY!=='true'){
+   const {checkMotion}=await import('./reduced-motion.mjs');
+   await checkMotion(page);
+   results.push({label:'Reduced motion and live preference changes',passed:true});
+   assert.deepEqual(errors,[]);
+   if(process.env.AUDIT_MOTION_ONLY==='true'){await browser.close();server.close();process.exit(0);}
+  }
   const {checkContrast}=await import('./contrast-focus.mjs');
   await checkContrast(page);
   results.push({label:'Control contrast and visible keyboard focus',passed:true});

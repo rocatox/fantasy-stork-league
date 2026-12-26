@@ -50,7 +50,7 @@
 .replay-load{display:flex;align-items:center;gap:10px;min-height:78px;font-size:13px}
 .replay-spinner{width:18px;height:18px;flex-shrink:0;border:2px solid #e1e5ee;border-top-color:#c29a34;border-radius:50%;animation:replay-loading .8s linear infinite}
 @keyframes replay-loading{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.replay-spinner{animation:none}}
+
 @media(max-width:650px){.replay-date-actions{grid-column:1/-1;margin-inline-start:0;width:100%;gap:6px}.replay-date-actions .playback-time{font-size:11px}.replay-toggle{font-size:10px;padding:6px}}
 
 

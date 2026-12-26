@@ -11,7 +11,7 @@ import FilterMenu,{SortFilter} from './FilterMenu';
 import {StarSymbol} from './ListIcon';
 'use client';
 import {birdName} from '../lib/bird-name.mjs';
-import {useEffect,useState,useRef,useMemo,useCallback} from 'react';
+import {useEffect,useLayoutEffect,useState,useRef,useMemo,useCallback} from 'react';
 import {mapPriority} from '../lib/map-priority.mjs';
 import {submitLeagueAction} from '../lib/league-action.mjs';
 import {authenticatedFetch} from '../lib/authenticated-fetch.mjs';
@@ -51,6 +51,9 @@ function ResultStatus({count}:{count:number|null}){
 function StorkContent({auth}: {auth?:any}){useLocale();
  const notifications=useNotifications();
  const scoutLists=useScoutLists();const prefs=usePreferences();
+ // Delayed reveals can run after the device motion preference changed.
+ const scrollBehavior=useRef<ScrollBehavior>('instant');
+ useLayoutEffect(()=>{scrollBehavior.current=prefs.reduced?'instant':'smooth';},[prefs.reduced]);
  const [starred,setStarred]=useState<string[]>(()=>{try{const value=JSON.parse(localStorage.getItem('stork-stars-v1')||'[]');return Array.isArray(value)?value.filter((id:any)=>typeof id==='string'):[];}catch{return [];}});
  const [starredOnly,setStarredOnly]=useState(false);
  function toggleStar(id:string){setStarred(previous=>{const next=previous.includes(id)?previous.filter(x=>x!==id):[...previous,id];try{localStorage.setItem('stork-stars-v1',JSON.stringify(next));}catch{setMessage(tr("Your star is saved for this visit, but browser storage is unavailable."));}return next;});}
@@ -185,8 +188,8 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   if(!selected)return;
   const profile=profileRef.current;if(!profile)return;
   profile.focus({preventScroll:true});
-  if(showMapRef.current||(view==='map'&&window.matchMedia('(max-width:650px)').matches)){mapExplorerRef.current?.scrollIntoView({behavior:prefs.reduced?'instant':'smooth',block:'start'});showMapRef.current=false;return;}
-  if(view!=='map'){profile.scrollIntoView({behavior:prefs.reduced?'instant':'smooth',block:'nearest'});return;}
+  if(showMapRef.current||(view==='map'&&window.matchMedia('(max-width:650px)').matches)){mapExplorerRef.current?.scrollIntoView({behavior:scrollBehavior.current,block:'start'});showMapRef.current=false;return;}
+  if(view!=='map'){profile.scrollIntoView({behavior:scrollBehavior.current,block:'nearest'});return;}
   // Reveal only the controls, once they exist. Late history must not pull a
   // player back after they have started scrolling or interacting elsewhere.
   let done=false,frame=0;
@@ -196,7 +199,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
    const controls=profile.querySelector('.migration-timeline.timeline-compact');if(!controls)return;
    const rect=controls.getBoundingClientRect();if(!rect.height)return;
    const delta=rect.top<0?rect.top:rect.bottom>window.innerHeight?rect.bottom-window.innerHeight:0;
-   stop();if(delta)window.scrollBy({top:delta,behavior:prefs.reduced?'instant':'smooth'});
+   stop();if(delta)window.scrollBy({top:delta,behavior:scrollBehavior.current});
   };
   const observer=new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(reveal);});
   observer.observe(profile,{childList:true,subtree:true});frame=requestAnimationFrame(reveal);
@@ -226,7 +229,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   if(!list||!row)return;
   const bounds=list.getBoundingClientRect(),item=row.getBoundingClientRect();
   const heading=list.querySelector('.listhead')?.getBoundingClientRect().height||0;
-  if(item.top<bounds.top+heading||item.bottom>bounds.bottom)list.scrollTo({top:list.scrollTop+item.top-bounds.top-heading,behavior:prefs.reduced?'instant':'smooth'});
+  if(item.top<bounds.top+heading||item.bottom>bounds.bottom)list.scrollTo({top:list.scrollTop+item.top-bounds.top-heading,behavior:scrollBehavior.current});
  },[selected?.id,view,sort,query,only,rankings]);
  async function recoverLeagueAction(action:string,reason?:string){
   // Re-read only. Even when the selection survives, another submission needs a player gesture.
@@ -279,7 +282,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   setQuery('');setOnly(false);setCheckedLeagueIds([]);setStarredOnly(false);scoutLists.setFilter('');
   setView('map');setSelected(bird);
   const url=new URL(location.href);url.searchParams.set('view','map');url.searchParams.set('bird',id);history.replaceState(null,'',url.pathname+url.search+url.hash);
-  requestAnimationFrame(()=>{showMapRef.current=false;profileRef.current?.focus({preventScroll:true});mapExplorerRef.current?.scrollIntoView({behavior:prefs.reduced?'instant':'smooth',block:'start'});});
+  requestAnimationFrame(()=>{showMapRef.current=false;profileRef.current?.focus({preventScroll:true});mapExplorerRef.current?.scrollIntoView({behavior:scrollBehavior.current,block:'start'});});
   };
  }
  function scoutingStat(b:any){
