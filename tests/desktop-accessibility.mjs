@@ -91,6 +91,7 @@ try{
    const card=page.locator('.scout-card-loading');
    await card.waitFor({state:'attached'});
    assert.equal(await card.locator('.skeleton-portrait,.profile-identity,img').count(),0);
+   assert.equal(await card.locator('.migration-highlights').ariaSnapshot(),'');
    const bars=card.locator('.migration-highlights strong,.profilemetrics strong');
    assert.equal(await bars.count(),5);
    assert.ok(await bars.evaluateAll(nodes=>nodes.every(node=>{

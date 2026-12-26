@@ -30,7 +30,8 @@ export async function checkScreenReader(page){
  await search.fill('');
  await result('Matching storks: 12');
  await row.click();
- const record=page.locator('.migration-highlights').first();
+ // The loading layout is visible but intentionally hidden from screen readers.
+ const record=page.locator('.scout-card-slot[aria-busy=false] .migration-highlights').first();
  await record.waitFor();
  assert.match(await record.ariaSnapshot(),/2 out of 3/);
  await page.getByRole('button',{name:/^See on map · Research Stork/}).waitFor();
