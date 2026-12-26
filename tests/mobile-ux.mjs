@@ -31,7 +31,7 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
    }
    if(view==='map'){
     const nav=await page.locator('header nav button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
-    assert.equal(nav.length,4);
+    assert.equal(nav.length,3);
     assert.ok(nav.every(r=>r.top===nav[0].top&&r.height>=44),'navigation stays on one touch-friendly row');
     assert.ok((await page.locator('.map-interaction-layer').boundingBox()).y<360,'keep the map visible on phones');
    }

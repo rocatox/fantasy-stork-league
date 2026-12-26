@@ -1,7 +1,6 @@
-import {t as tr,arrivalRatio,useLocale,storedMessage,countryName,localizedDate,currentLocale} from './locale';
+import {spreadLabel,t as tr,arrivalRatio,useLocale,storedMessage,countryName,localizedDate,currentLocale} from './locale';
 import {useEffect,useRef,useState} from 'react';
 import BirdProfile from './BirdProfile';
-import {portraitSource} from '../lib/portrait-source.mjs';
 import {scoutProfileCache,stableScoutOrder} from '../lib/scout-profile-cache.mjs';
 import {birdName} from '../lib/bird-name.mjs';
 import Portrait from './Portrait';
@@ -16,9 +15,7 @@ export function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocal
  const [info,setInfo]=useState<any>(()=>scoutProfileCache.peek(bird.id)),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  useEffect(()=>{const observer=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setNear(true);observer.disconnect();}},{rootMargin:'400px'});if(ref.current)observer.observe(ref.current);return()=>observer.disconnect();},[]);
  useEffect(()=>{if(!near)return;let active=true;setError('');
-  const portraitUrl=portraitSource(bird)?.src;
-  const portrait=portraitUrl?new Promise<void>(resolve=>{const img=new Image();img.onload=()=>{img.decode().catch(()=>{}).finally(resolve);};img.onerror=()=>resolve();img.src=portraitUrl;setTimeout(resolve,4000);}):Promise.resolve();
-  Promise.all([scoutProfileCache.load(bird.id,revision,!!retry),portrait]).then(([d])=>{if(active)setInfo(d);}).catch(()=>{if(active)setError(info?tr("Could not refresh statistics. Showing saved data."):tr("Statistics are unavailable."));});
+  scoutProfileCache.load(bird.id,revision,!!retry).then((d:any)=>{if(active)setInfo(d);}).catch(()=>{if(active)setError(info?tr("Could not refresh statistics. Showing saved data."):tr("Statistics are unavailable."));});
   return()=>{active=false;};
  },[bird.id,near,revision,retry]);
  const loading=!info&&!error;
@@ -27,7 +24,7 @@ export function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocal
    <h2 className="sr-only">{birdName(bird)}</h2>
    <BirdProfile bird={bird} now={now} starred={starred} onStar={onStar} compact onMap={onMap} suppliedHistory={info||(error?{...placeholder,first:null}:placeholder)} historyUnavailable={!info&&!!error}/>
   </div>
-  {loading&&<div className="scout-card-placeholder" role="status" aria-label={tr("Loading profile for ")+birdName(bird)}><span className="skeleton-portrait"/><span className="skeleton-line"/><span className="skeleton-record"/><span className="skeleton-line"/><span className="skeleton-line"/><span className="scout-loading-label">{tr("Loading profile…")}</span></div>}
+  {loading&&<span className="sr-only" role="status">{tr("Loading profile for ")+birdName(bird)}</span>}
   <div className="scout-card-status" role="status">{error&&<>{storedMessage(error)} <button onClick={()=>setRetry(n=>n+1)}>{tr("Retry")}</button></>}</div>
  </div>;
 }
@@ -53,7 +50,7 @@ function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
      <span className="scout-record" aria-hidden={!!note}><small>{tr("Successful arrivals")}</small><span>{note?'—':<><span className="sr-only">{arrivalRatio(rank.successes,rank.attempts,true)}</span><bdi aria-hidden="true" dir="ltr">{rank.successes}/{rank.attempts}</bdi>
       <em className="scout-percent" aria-hidden="true">{Math.round(rank.successes*100/rank.attempts)}%</em></>}</span>
      </span>
-     <span className="scout-spread" aria-hidden={!!note}><small>{tr("Spread")}</small>{spread==null?'—':<><span aria-hidden="true">{spread.toLocaleString(currentLocale(),{maximumFractionDigits:1})} {tr("d")}</span><span className="sr-only">{spread.toLocaleString(currentLocale(),{style:'unit',unit:'day',unitDisplay:'long',maximumFractionDigits:1})}</span></>}</span>
+     <span className="scout-spread" aria-hidden={!!note}><small>{tr("Spread")}</small>{spread==null?'—':<><span aria-hidden="true">{spreadLabel(spread)}</span><span className="sr-only">{spread.toLocaleString(currentLocale(),{style:'unit',unit:'day',unitDisplay:'long',maximumFractionDigits:1})}</span></>}</span>
     <span className="scout-country" aria-hidden="true">{location}</span>
     <span className="scout-distance" aria-hidden="true">{distance}</span>
     <svg className="scout-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>

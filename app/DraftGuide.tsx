@@ -3,7 +3,7 @@ import {useRef,useLayoutEffect,useState} from 'react';
 import {turn,teamSize,cutoff} from '../lib/rules.mjs';
 import {tradePartners} from '../lib/trades.mjs';
 import {birdName} from '../lib/bird-name.mjs';
-import {t as tr,arrivalRatio,localizedDate,useLocale} from './locale';
+import {quantity,t as tr,arrivalRatio,localizedDate,useLocale} from './locale';
 import {usePreferences} from './Preferences';
 import {ageLabel} from './BirdProfile';
 import Portrait from './Portrait';
@@ -11,7 +11,7 @@ import {ScoutCard} from './ScoutProfiles';
 
 export function lobbySummary(players:number,available:number){
  const size=teamSize(available,players);
- return tr("{0} players · {1} each · {2} picks",[players,size,players*size]);
+ return tr("{0} · {1} each · {2}",[quantity("player",players),size,quantity("pick",players*size)]);
 }
 
 export function leaguePrompt(l:any,user:string,now:number,available:number){
@@ -28,7 +28,7 @@ export function leaguePrompt(l:any,user:string,now:number,available:number){
  if(l.status!=='ready')return '';
  const incoming=(l.trades||[]).filter((t:any)=>t.status==='pending'&&t.to===user).length;
  const replace=l.picks.filter((p:any)=>p.userId===user&&p.replacementRequired).length;
- return [replace&&tr("Replacements available")+' · '+replace,incoming&&tr("Review trades")].filter(Boolean).join(' / ')||(tradePartners(l,user).length?tr("Trade with a manager"):tr("Swap with the pool"));
+ return [replace&&(replace===1?tr("Replacement available"):tr("Replacements available"))+' · '+replace,incoming&&tr("Review trades")].filter(Boolean).join(' / ')||(tradePartners(l,user).length?tr("Trade with a manager"):tr("Swap with the pool"));
 }
 
 export function DraftGuide({league:l,userId}:any){

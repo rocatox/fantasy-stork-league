@@ -55,6 +55,8 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
 
  await page.getByRole('button',{name:tr('Settings'),exact:true}).click();
  await page.getByRole('heading',{name:tr('Settings'),exact:true}).waitFor();
+ const close=await page.locator('.settings-close').boundingBox(),rules=await page.locator('.settings-rules').boundingBox();
+ assert.ok(close.x+close.width<=rules.x,'RTL help and close controls must not overlap');
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
  assert.equal(await page.locator('.account-privacy').evaluate(e=>e.open),false);
  const inApp=page.getByRole('checkbox',{name:new RegExp('— '+tr('In-app')+'$')}),email=page.getByRole('checkbox',{name:new RegExp('— '+tr('Email')+'$')});

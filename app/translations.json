@@ -109,7 +109,7 @@
   },
   "Swap complete.": {
     "es": "Cambio completado.",
-    "de": "Wechsel abgeschlossen.",
+    "de": "Poolwechsel abgeschlossen.",
     "fr": "Remplacement effectué.",
     "ar": "اكتمل الاستبدال."
   },
@@ -387,7 +387,7 @@
     "es": "Dispersión",
     "de": "Streuung",
     "fr": "Dispersion",
-    "ar": "التشتت"
+    "ar": "التفاوت"
   },
   "Your turn": {
     "es": "Tu turno",
@@ -1309,20 +1309,20 @@
   },
   "Swap with the pool": {
     "es": "Cambiar con las aves disponibles",
-    "de": "Mit dem Vogelpool tauschen",
-    "fr": "Échanger avec la réserve",
+    "de": "Poolwechsel",
+    "fr": "Remplacer via la réserve",
     "ar": "الاستبدال من مجموعة الطيور"
   },
   "Swap before January 15, 11:59 p.m. Eastern. Recovered birds can still score with a confirmed arrival.": {
     "es": "Cambia antes del 15 de enero a las 23:59, hora del Este de EE. UU. Las aves recuperadas aún pueden puntuar con una llegada confirmada.",
-    "de": "Tausche vor dem 15. Januar, 23:59 Uhr US-Ostküstenzeit. Wieder aktive Vögel können bei bestätigter Ankunft weiterhin punkten.",
-    "fr": "Échangez avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis. Les oiseaux rétablis peuvent encore marquer avec une arrivée confirmée.",
+    "de": "Wechsle deinen Storch vor dem 15. Januar, 23:59 Uhr US-Ostküstenzeit. Wieder aktive Vögel können bei bestätigter Ankunft weiterhin punkten.",
+    "fr": "Remplacez votre cigogne avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis. Les oiseaux rétablis peuvent encore marquer avec une arrivée confirmée.",
     "ar": "استبدل قبل 15 يناير، الساعة 11:59 مساءً بالتوقيت الشرقي الأمريكي. تظل الطيور التي تعافت قادرة على كسب النقاط بوصول مؤكد."
   },
   "Swap storks": {
     "es": "Cambiar cigüeñas",
-    "de": "Störche tauschen",
-    "fr": "Échanger des cigognes",
+    "de": "Störche wechseln",
+    "fr": "Remplacer une cigogne",
     "ar": "استبدال اللقالق"
   },
   "Your stork": {
@@ -1411,8 +1411,8 @@
   },
   "Undrafted storks available for swaps": {
     "es": "Cigüeñas sin seleccionar disponibles para cambios",
-    "de": "Nicht ausgewählte Störche zum Tauschen",
-    "fr": "Cigognes non sélectionnées disponibles à l’échange",
+    "de": "Freie Störche für Poolwechsel",
+    "fr": "Cigognes non sélectionnées disponibles en réserve",
     "ar": "لقالق غير مختارة متاحة للاستبدال"
   },
   "No available storks match your filters.": {
@@ -1746,10 +1746,10 @@
     "ar": "حان دورك."
   },
   "Pick": {
-    "es": "Selección",
-    "de": "Auswahl",
+    "es": "Turno",
+    "de": "Zug",
     "fr": "Choix",
-    "ar": "اختيار"
+    "ar": "الدور"
   },
   "· Round": {
     "es": "· Ronda",
@@ -1783,7 +1783,7 @@
   },
   "Select a stork above to enable drafting.": {
     "es": "Selecciona una cigüeña arriba para poder ficharla.",
-    "de": "Wähle oben einen Storch aus, um ihn zu draften.",
+    "de": "Wähle oben einen Storch aus, um ihn in deinen Schwarm aufzunehmen.",
     "fr": "Sélectionnez une cigogne ci-dessus pour pouvoir la recruter.",
     "ar": "اختر لقلقًا من الأعلى لتتمكن من ضمه إلى فريقك."
   },
@@ -2485,8 +2485,8 @@
   },
   "Swap complete. Your roster is updated and conflicting proposals cancelled.": {
     "es": "Cambio completado. Tu bandada se ha actualizado y se han cancelado las propuestas incompatibles.",
-    "de": "Tausch abgeschlossen. Dein Schwarm wurde aktualisiert und widersprüchliche Angebote wurden storniert.",
-    "fr": "Échange terminé. Votre volée est mise à jour et les propositions incompatibles sont annulées.",
+    "de": "Poolwechsel abgeschlossen. Dein Schwarm wurde aktualisiert und widersprüchliche Angebote wurden storniert.",
+    "fr": "Remplacement effectué. Votre volée est mise à jour et les propositions incompatibles sont annulées.",
     "ar": "اكتمل الاستبدال. تم تحديث سربك وإلغاء العروض المتعارضة."
   },
   "Trade proposal sent.": {
@@ -2773,14 +2773,14 @@
   },
   "Agree to a trade or swap before January 15, 11:59 p.m. Eastern. Unequal trades are allowed, including rosters over six storks.": {
     "es": "Acuerda un intercambio o cambio antes del 15 de enero a las 23:59, hora del Este de EE. UU. Se permiten intercambios desiguales, incluidas bandadas de más de seis cigüeñas.",
-    "de": "Vereinbare einen Tausch vor dem 15. Januar, 23:59 Uhr US-Ostküstenzeit. Ungleiche Tauschgeschäfte sind erlaubt, auch mit mehr als sechs Störchen im Schwarm.",
-    "fr": "Convenez d’un échange avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis. Les échanges inégaux sont autorisés, même avec plus de six cigognes dans une volée.",
+    "de": "Vereinbare einen Tausch oder führe einen Poolwechsel vor dem 15. Januar, 23:59 Uhr US-Ostküstenzeit durch. Ungleiche Tauschgeschäfte sind erlaubt, auch mit mehr als sechs Störchen im Schwarm.",
+    "fr": "Convenez d’un échange ou effectuez un remplacement avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis. Les échanges inégaux sont autorisés, même avec plus de six cigognes dans une volée.",
     "ar": "وافق على تبادل أو استبدال قبل 15 يناير، الساعة 11:59 مساءً بالتوقيت الشرقي الأمريكي. يُسمح بالتبادلات غير المتساوية، بما فيها أسراب تتجاوز ستة لقالق."
   },
   "No other managers are available to trade. You can still swap with the pool until January 15, 11:59 p.m. Eastern.": {
     "es": "No hay otros participantes disponibles para intercambiar. Puedes seguir cambiando cigüeñas por otras disponibles hasta el 15 de enero a las 23:59, hora del Este de EE. UU.",
-    "de": "Es sind keine anderen Mitspieler zum Tauschen verfügbar. Du kannst noch bis zum 15. Januar um 23:59 Uhr (US-Ostküstenzeit) mit dem Vogelpool tauschen.",
-    "fr": "Aucun autre participant n’est disponible pour un échange. Vous pouvez toujours échanger avec la réserve jusqu’au 15 janvier à 23 h 59, heure de l’Est.",
+    "de": "Es sind keine anderen Mitspieler zum Tauschen verfügbar. Du kannst noch bis zum 15. Januar um 23:59 Uhr (US-Ostküstenzeit) einen Poolwechsel vornehmen.",
+    "fr": "Aucun autre participant n’est disponible pour un échange. Vous pouvez toujours remplacer une cigogne via la réserve jusqu’au 15 janvier à 23 h 59, heure de l’Est.",
     "ar": "لا يوجد مديرون آخرون متاحون للتبادل. لا يزال بإمكانك الاستبدال من مجموعة الطيور حتى 15 يناير الساعة 11:59 مساءً بتوقيت شرق الولايات المتحدة."
   },
   "Trade with a manager": {
@@ -2863,8 +2863,8 @@
   },
   "Recent trade & swap activity": {
     "es": "Actividad reciente de intercambios y cambios",
-    "de": "Letzte Tauschaktivitäten",
-    "fr": "Activité récente des échanges",
+    "de": "Letzte Tauschgeschäfte und Poolwechsel",
+    "fr": "Échanges et remplacements récents",
     "ar": "نشاط التبادل والاستبدال الأخير"
   },
   "Released to pool": {
@@ -2881,8 +2881,8 @@
   },
   "No trade or swap activity yet.": {
     "es": "Aún no hay actividad de intercambios o cambios.",
-    "de": "Noch keine Tauschaktivitäten.",
-    "fr": "Aucune activité d’échange pour l’instant.",
+    "de": "Noch keine Tauschgeschäfte oder Poolwechsel.",
+    "fr": "Aucun échange ni remplacement pour le moment.",
     "ar": "لا يوجد نشاط تبادل أو استبدال بعد."
   },
   "would give": {
@@ -2923,8 +2923,8 @@
   },
   " · Pool swap": {
     "es": " · Cambio con disponibles",
-    "de": " · Pooltausch",
-    "fr": " · Échange avec la réserve",
+    "de": " · Poolwechsel",
+    "fr": " · Remplacement via la réserve",
     "ar": " · استبدال من المجموعة"
   },
   "Completed": {
@@ -3426,15 +3426,15 @@
     "ar": "المغادرة والحل"
   },
   "During invitations, only guests can leave. During the draft, anyone can leave permanently. If the host leaves, the longest-standing remaining player takes over. With fewer than two players the league ends. Departing players’ picks stay out of the pool and do not score, including after account deletion. The host can disband the league until drafting ends. Disbanded and abandoned leagues are hidden from League History.": {
-    "es": "Durante las invitaciones solo pueden salir los invitados. Durante el draft, cualquiera puede salir definitivamente. Si sale el anfitrión, lo sustituye el jugador restante más antiguo. Con menos de dos jugadores, la liga termina. Las cigüeñas de quienes salen o eliminan su cuenta durante el draft no vuelven al grupo ni puntúan. El anfitrión puede disolver la liga hasta que termine el draft. Las ligas disueltas o abandonadas no aparecen en el historial.",
-    "de": "In der Einladungsphase können nur Gäste austreten. Während des Drafts können alle endgültig austreten. Geht die Ligaleitung, übernimmt das am längsten verbliebene Mitglied. Bei weniger als zwei Spielern endet die Liga. Die Störche ausgeschiedener Spieler bleiben auch bei Kontolöschung während des Drafts gesperrt und punkten nicht. Die Ligaleitung kann die Liga bis zum Draftende auflösen. Aufgelöste und verlassene Ligen erscheinen nicht im Verlauf.",
-    "fr": "Pendant les invitations, seuls les invités peuvent partir. Pendant la draft, tout joueur peut partir définitivement. Si l’hôte part, le membre restant le plus ancien prend le relais. À moins de deux joueurs, la ligue prend fin. Les cigognes des joueurs partis pendant la draft restent indisponibles et ne marquent aucun point, même en cas de suppression du compte. L’hôte peut dissoudre la ligue jusqu’à la fin de la draft. Les ligues dissoutes ou abandonnées sont masquées dans l’historique.",
+    "es": "Durante las invitaciones solo pueden salir los invitados. Durante la selección, cualquiera puede salir definitivamente. Si sale el anfitrión, lo sustituye el jugador restante más antiguo. Con menos de dos jugadores, la liga termina. Las cigüeñas de quienes salen o eliminan su cuenta durante la selección no vuelven al grupo ni puntúan. El anfitrión puede disolver la liga hasta que termine la selección. Las ligas disueltas o abandonadas no aparecen en el historial.",
+    "de": "In der Einladungsphase können nur Gäste austreten. Während der Auswahl können alle endgültig austreten. Geht die Ligaleitung, übernimmt das am längsten verbliebene Mitglied. Bei weniger als zwei Spielern endet die Liga. Die Störche ausgeschiedener Spieler bleiben auch bei Kontolöschung während der Auswahl gesperrt und punkten nicht. Die Ligaleitung kann die Liga bis zum Ende der Auswahl auflösen. Aufgelöste und verlassene Ligen erscheinen nicht im Verlauf.",
+    "fr": "Pendant les invitations, seuls les invités peuvent partir. Pendant la sélection, tout joueur peut partir définitivement. Si l’hôte part, le membre restant le plus ancien prend le relais. À moins de deux joueurs, la ligue prend fin. Les cigognes des joueurs partis pendant la sélection restent indisponibles et ne marquent aucun point, même en cas de suppression du compte. L’hôte peut dissoudre la ligue jusqu’à la fin de la sélection. Les ligues dissoutes ou abandonnées sont masquées dans l’historique.",
     "ar": "خلال الدعوات يمكن للضيوف فقط المغادرة. أثناء الاختيار يمكن لأي لاعب المغادرة نهائيًا. إذا غادر المضيف يتولى أقدم اللاعبين الباقين الاستضافة. ينتهي الدوري إذا بقي أقل من لاعبين. تظل طيور المغادرين أثناء الاختيار غير متاحة ولا تسجل نقاطًا حتى عند حذف الحساب. يمكن للمضيف حل الدوري حتى نهاية الاختيار. لا تظهر الدوريات المحلولة أو المهجورة في السجل."
   },
   "If you delete your account during the draft, your storks stay unavailable in that league and do not score.": {
-    "es": "Si eliminas tu cuenta durante el draft, tus cigüeñas seguirán sin estar disponibles en esa liga y no puntuarán.",
-    "de": "Löschst du dein Konto während des Drafts, bleiben deine Störche in dieser Liga gesperrt und erzielen keine Punkte.",
-    "fr": "Si vous supprimez votre compte pendant la draft, vos cigognes restent indisponibles dans cette ligue et ne marquent aucun point.",
+    "es": "Si eliminas tu cuenta durante la selección, tus cigüeñas seguirán sin estar disponibles en esa liga y no puntuarán.",
+    "de": "Löschst du dein Konto während der Auswahl, bleiben deine Störche in dieser Liga gesperrt und erzielen keine Punkte.",
+    "fr": "Si vous supprimez votre compte pendant la sélection, vos cigognes restent indisponibles dans cette ligue et ne marquent aucun point.",
     "ar": "إذا حذفت حسابك أثناء الاختيار فستظل طيورك غير متاحة في هذا الدوري ولن تسجل نقاطًا."
   },
   "Leave “{0}”? You cannot rejoin. Your storks will stay unavailable in this league and will not score.": {
@@ -3649,14 +3649,14 @@
   },
   "Trading and Swapping Storks": {
     "es": "Intercambiar y cambiar cigüeñas",
-    "de": "Störche tauschen und wechseln",
-    "fr": "Échanger des cigognes",
+    "de": "Tauschgeschäfte und Poolwechsel",
+    "fr": "Échanges et remplacements de cigognes",
     "ar": "تبادل اللقالق واستبدالها"
   },
   "During the trade stage, exchange birds with another manager or swap one of your own for an eligible unclaimed bird. Trades require agreement; pool swaps are immediate and first come, first served. Both close at the preseason deadline.": {
     "es": "Durante los intercambios, cambia aves con otro participante o una propia por una apta y libre. Los intercambios requieren acuerdo; los cambios con el grupo son inmediatos y por orden de llegada. Ambos cierran al acabar la pretemporada.",
     "de": "In der Tauschphase tauschst du Vögel mit anderen oder ersetzt einen eigenen durch einen zugelassenen freien Vogel. Tauschgeschäfte brauchen Zustimmung; Poolwechsel sind sofort und nach Eingangsreihenfolge. Beides endet mit der Vorsaison.",
-    "fr": "Pendant cette phase, échangez avec un participant ou remplacez un de vos oiseaux par un oiseau admissible et libre. Les échanges entre participants nécessitent un accord ; ceux avec la réserve sont immédiats, premier arrivé premier servi. Tous ferment à la fin de l’avant-saison.",
+    "fr": "Pendant cette phase, échangez avec un participant ou remplacez un de vos oiseaux par un oiseau admissible et libre. Les échanges entre participants nécessitent un accord ; les remplacements via la réserve sont immédiats, premier arrivé premier servi. Tous ferment à la fin de l’avant-saison.",
     "ar": "في مرحلة التبادل، تبادل الطيور مع مدير آخر أو استبدل أحد طيورك بطائر مؤهل وغير مختار. يتطلب التبادل اتفاقًا؛ أما الاستبدال من المجموعة ففوري وبأسبقية الحفظ. يُغلق الاثنان عند موعد ما قبل الموسم."
   },
   "Two-way proposals": {
@@ -3686,19 +3686,19 @@
   "Optional pool swaps": {
     "es": "Cambios opcionales con el grupo",
     "de": "Freiwillige Poolwechsel",
-    "fr": "Échanges facultatifs avec la réserve",
+    "fr": "Remplacements facultatifs via la réserve",
     "ar": "الاستبدال الاختياري من المجموعة"
   },
   "Swap exactly one owned bird for one eligible bird unclaimed in your league. No turn order or other manager’s approval is needed; the first successfully saved request wins. Your roster size stays the same, and the released bird becomes available again if it is currently eligible. There is no fixed swap-count limit.": {
     "es": "Cambia exactamente un ave propia por una apta y libre en tu liga. No se necesita turno ni aprobación; gana la primera solicitud guardada con éxito. El tamaño de tu bandada no cambia y el ave liberada vuelve a estar disponible si sigue siendo apta. No hay límite fijo de cambios.",
-    "de": "Tausche genau einen eigenen Vogel gegen einen zugelassenen freien Vogel deiner Liga. Keine Reihenfolge oder Zustimmung nötig; die erste erfolgreich gespeicherte Anfrage gewinnt. Die Schwarmgröße bleibt gleich und der abgegebene Vogel wird bei Zulassung wieder verfügbar. Keine feste Zahlengrenze für Wechsel.",
-    "fr": "Échangez exactement un oiseau possédé contre un oiseau admissible et libre dans votre ligue. Aucun ordre ni accord requis ; la première demande enregistrée gagne. La taille reste identique et l’oiseau libéré redevient disponible s’il est admissible. Pas de limite fixe au nombre d’échanges.",
+    "de": "Ersetze genau einen eigenen Vogel durch einen zugelassenen freien Vogel deiner Liga. Keine Reihenfolge oder Zustimmung nötig; die erste erfolgreich gespeicherte Anfrage gewinnt. Die Schwarmgröße bleibt gleich und der abgegebene Vogel wird bei Zulassung wieder verfügbar. Keine feste Zahlengrenze für Wechsel.",
+    "fr": "Remplacez un seul de vos oiseaux par un oiseau admissible et libre dans votre ligue. Aucun ordre ni accord requis ; la première demande enregistrée gagne. La taille reste identique et l’oiseau libéré redevient disponible s’il est admissible. Pas de limite fixe au nombre de remplacements.",
     "ar": "استبدل طائرًا واحدًا تملكه بطائر مؤهل وغير مختار في دوريك. لا يلزم ترتيب أو موافقة مدير آخر؛ يفوز أول طلب يُحفظ بنجاح. يبقى حجم السرب ثابتًا، ويعود الطائر المُخرج إلى المتاح إذا كان مؤهلًا حاليًا. لا يوجد حد ثابت لعدد الاستبدالات."
   },
   "Research before swapping": {
     "es": "Investigar antes de cambiar",
     "de": "Vor dem Wechsel recherchieren",
-    "fr": "Observer avant d’échanger",
+    "fr": "Observer avant de remplacer une cigogne",
     "ar": "البحث قبل الاستبدال"
   },
   "The expandable Undrafted storks bank sits below Flocks. Its search, sorting, star and list filters narrow the available pool. Selecting a bird opens its profile, selects it on the map, and fills Available stork; it does not submit a swap. Closing that profile restores the previous map filter.": {
@@ -4075,7 +4075,7 @@
   },
   "{0} years of recorded movement to scout": {
     "es": "{0} años de movimientos registrados para explorar",
-    "de": "{0} Jahre erfasste Bewegung zum Erkunden",
+    "de": "{0} Jahre mit aufgezeichneten Bewegungen",
     "fr": "{0} années de déplacements enregistrés à explorer",
     "ar": "{0} سنة من الحركة المسجّلة للاستكشاف"
   },
@@ -4088,8 +4088,8 @@
   "Notifications, {0} unread": {
     "es": "Notificaciones, {0} sin leer",
     "de": "Benachrichtigungen, {0} ungelesen",
-    "fr": "Notifications, {0} non lues",
-    "ar": "الإشعارات، {0} غير مقروءة"
+    "fr": "Notifications non lues : {0}",
+    "ar": "الإشعارات غير المقروءة: {0}"
   },
   "{0} years": {
     "es": "{0} años",
@@ -4328,7 +4328,7 @@
   "Propose a trade or swap with the pool before January 15, 11:59 p.m. Eastern.": {
     "es": "Propón un intercambio o cambia con el grupo antes del 15 de enero a las 23:59, hora del Este de EE. UU.",
     "de": "Biete einen Tausch oder Poolwechsel vor dem 15. Januar, 23:59 Uhr US-Ostküstenzeit an.",
-    "fr": "Proposez un échange entre participants ou avec la réserve avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis.",
+    "fr": "Proposez un échange entre participants ou effectuez un remplacement via la réserve avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis.",
     "ar": "اقترح تبادلًا أو استبدالًا من المجموعة قبل 15 يناير، 11:59 مساءً بالتوقيت الشرقي الأمريكي."
   },
   "Preseason ends within an hour": {
@@ -4346,7 +4346,7 @@
   "Finish trades and swaps by January 15, 11:59 p.m. Eastern.": {
     "es": "Termina los intercambios y cambios antes del 15 de enero a las 23:59, hora del Este de EE. UU.",
     "de": "Beende Tauschgeschäfte und Poolwechsel bis zum 15. Januar, 23:59 Uhr US-Ostküstenzeit.",
-    "fr": "Terminez les échanges avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis.",
+    "fr": "Terminez les échanges et les remplacements avant le 15 janvier à 23 h 59, heure de l’Est des États-Unis.",
     "ar": "أكمل التبادلات والاستبدالات قبل 15 يناير، 11:59 مساءً بالتوقيت الشرقي الأمريكي."
   },
   "Finish drafting by January 15, 11:59 p.m. Eastern or this league will be disbanded.": {
@@ -5380,5 +5380,119 @@
     "de": "Live-Daten sind vorübergehend nicht verfügbar. Versuche es erneut.",
     "fr": "Les données en direct sont temporairement indisponibles. Réessayez.",
     "ar": "البيانات المباشرة غير متاحة مؤقتًا. أعد المحاولة."
+  },
+  "Back to settings": {
+    "es": "Volver a ajustes",
+    "de": "Zurück zu den Einstellungen",
+    "fr": "Retour aux paramètres",
+    "ar": "العودة إلى الإعدادات"
+  },
+  "{0} bird": {
+    "es": "{0} ave",
+    "de": "{0} Vogel",
+    "fr": "{0} oiseau",
+    "ar": "{0} طائر"
+  },
+  "{0} birds": {
+    "es": "{0} aves",
+    "de": "{0} Vögel",
+    "fr": "{0} oiseaux",
+    "ar": "{0} طائرًا"
+  },
+  "{0} stork": {
+    "es": "{0} cigüeña",
+    "de": "{0} Storch",
+    "fr": "{0} cigogne",
+    "ar": "{0} لقلق"
+  },
+  "{0} storks": {
+    "es": "{0} cigüeñas",
+    "de": "{0} Störche",
+    "fr": "{0} cigognes",
+    "ar": "{0} لقلقًا"
+  },
+  "{0} player": {
+    "es": "{0} jugador",
+    "de": "{0} Spieler",
+    "fr": "{0} joueur",
+    "ar": "{0} لاعب"
+  },
+  "{0} players": {
+    "es": "{0} jugadores",
+    "de": "{0} Spieler",
+    "fr": "{0} joueurs",
+    "ar": "{0} لاعبًا"
+  },
+  "{0} pick": {
+    "es": "{0} turno",
+    "de": "{0} Zug",
+    "fr": "{0} choix",
+    "ar": "{0} دور"
+  },
+  "{0} picks": {
+    "es": "{0} turnos",
+    "de": "{0} Züge",
+    "fr": "{0} choix",
+    "ar": "{0} دورًا"
+  },
+  "{0} · {1} each · {2}": {
+    "es": "{0} · {1} por persona · {2}",
+    "de": "{0} · je {1} · {2}",
+    "fr": "{0} · {1} par personne · {2}",
+    "ar": "{0} · لكل لاعب {1} · {2}"
+  },
+  "{0} stork each": {
+    "es": "{0} cigüeña por persona",
+    "de": "{0} Storch pro Person",
+    "fr": "{0} cigogne par personne",
+    "ar": "{0} لقلق لكل لاعب"
+  },
+  "{0} storks each": {
+    "es": "{0} cigüeñas por persona",
+    "de": "{0} Störche pro Person",
+    "fr": "{0} cigognes par personne",
+    "ar": "{0} لقلقًا لكل لاعب"
+  },
+  "{0} stork drafted per player": {
+    "es": "{0} cigüeña seleccionada por jugador",
+    "de": "{0} ausgewählter Storch pro Person",
+    "fr": "{0} cigogne sélectionnée par joueur",
+    "ar": "{0} لقلق مختار لكل لاعب"
+  },
+  "{0} storks drafted per player": {
+    "es": "{0} cigüeñas seleccionadas por jugador",
+    "de": "{0} ausgewählte Störche pro Person",
+    "fr": "{0} cigognes sélectionnées par joueur",
+    "ar": "{0} لقلقًا مختارًا لكل لاعب"
+  },
+  "{0} year of recorded movement to scout": {
+    "es": "{0} año de movimientos registrados para explorar",
+    "de": "{0} Jahr mit aufgezeichneten Bewegungen",
+    "fr": "{0} an de déplacements enregistrés à explorer",
+    "ar": "{0} سنة من الحركة المسجّلة للاستكشاف"
+  },
+  "At least {0} year": {
+    "es": "Al menos {0} año",
+    "de": "Mindestens {0} Jahr",
+    "fr": "Au moins {0} an",
+    "ar": "{0} سنة على الأقل"
+  },
+  "{0} year": {
+    "es": "{0} año",
+    "de": "{0} Jahr",
+    "fr": "{0} an",
+    "ar": "{0} سنة"
+  },
+  "mile": {
+    "es": "milla",
+    "de": "Meile",
+    "fr": "mile",
+    "ar": "ميل"
+  },
+  "kilometre": {
+    "es": "kilómetro",
+    "de": "Kilometer",
+    "fr": "kilomètre",
+    "ar": "كيلومتر"
   }
 }

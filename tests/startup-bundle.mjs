@@ -85,7 +85,7 @@ async function check(mobile,view,fail=false){
     await nav('Migration map');
     await map();
     assert.equal(scripts.length,loaded);
-    await nav('How to play');
+    await page.locator('.settings-toggle').click();await page.locator('.settings-rules').click();
     await page.locator('.how-to-play').waitFor();
     await nav('My leagues');
     await page.locator('.league-hub').waitFor();

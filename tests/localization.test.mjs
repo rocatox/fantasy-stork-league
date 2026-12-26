@@ -49,18 +49,38 @@ test('player-facing API and trade errors have catalog entries',()=>{
 
 test('translated messages retain interpolated names and no scoring or preference data changes',async()=>{
  await build({entryPoints:['app/locale.ts'],outfile:'.runner/test-locale.mjs',bundle:true,format:'esm',platform:'node',external:['react']});
- const {setLanguage,t,storedMessage,formatDateParts}=await import('../.runner/test-locale.mjs');
+ const {setLanguage,t,storedMessage,formatDateParts,shortPoints,quantity}=await import('../.runner/test-locale.mjs');
  const previous=globalThis.document;globalThis.document={documentElement:{lang:'en'}};
  try{
   for(const lang of ['en','es','de','fr','ar']){
    setLanguage(lang);
+   const expected={
+    en:['0 birds','1 bird','2 birds','1 stork','1 player','1 pick','1.0 year'],
+    es:['0 aves','1 ave','2 aves','1 cigüeña','1 jugador','1 turno','1,0 año'],
+    de:['0 Vögel','1 Vogel','2 Vögel','1 Storch','1 Spieler','1 Zug','1,0 Jahr'],
+    fr:['0 oiseau','1 oiseau','2 oiseaux','1 cigogne','1 joueur','1 choix','1,0 an'],
+    ar:[t('{0} طائر',[(0).toLocaleString(lang)]),'طائر واحد','طائران','لقلق واحد','لاعب واحد','دور واحد',t('{0} سنة',[(1).toLocaleString(lang,{minimumFractionDigits:1})])]
+   };
+   assert.deepEqual([quantity('bird',0),quantity('bird',1),quantity('bird',2),quantity('stork',1),quantity('player',1),quantity('pick',1),storedMessage('1.0 years')],expected[lang]);
+   for(const kind of ['history','each','drafted']){
+    assert.notEqual(quantity(kind,1),quantity(kind,2));
+    assert.doesNotMatch(quantity(kind,3),/\{\d+\}|undefined/);
+   }
+   assert.equal(shortPoints(1.5),lang==='fr'?'pt':t('pts'));
+   assert.ok(storedMessage('Luna (your bird): 1 points. Standings are provisional.').includes(t('{0} ({1}): {2} point. {3}',['Luna',t('your bird'),(1).toLocaleString(lang),t('Standings are provisional.')])));
+   if(lang==='ar'){
+    assert.match(quantity('stork',3),/لقالق/);
+    assert.match(quantity('stork',11),/لقلقًا/);
+    assert.match(storedMessage('Your flock finished #2 with 3 points.'),/نقاط/);
+    assert.match(storedMessage('At least 3.0 years'),/سنوات على الأقل/);
+   }
    const points=(1.5).toLocaleString(lang);
    const code='Your session is not active. Please sign in again.';
    assert.equal(storedMessage(code+' (session-inactive)'),t(code)+' (session-inactive)');
    assert.equal(storedMessage('A manager joined your league.'),t('{0} joined your league.',[t('A manager')]));
    assert.equal(storedMessage('Draft → Trade. Cancelled by proposer.'),'Draft → Trade. '+t('Cancelled by proposer')+'.');
    assert.equal(storedMessage('Your flock finished the race with 1 points.'),t('Your flock finished the race with {0} point.',[(1).toLocaleString(lang)]));
-   assert.equal(storedMessage('Your flock finished #2 with 1.5 points.'),t('Your flock finished {0} with {1} points.',['#'+(2).toLocaleString(lang),points]));
+   assert.equal(storedMessage('Your flock finished #2 with 1.5 points.'),t(lang==='fr'?'Your flock finished {0} with {1} point.':'Your flock finished {0} with {1} points.',['#'+(2).toLocaleString(lang),points]));
    const score=storedMessage('Luna (Marc’s bird): 1.5 points. Standings are provisional.');
    for(const part of ['Luna','Marc',points,t('Standings are provisional.')])assert.ok(score.includes(part),lang+' '+score);
    for(const reason of ['Manager deleted their account','Trading window closed','Roster changed or a stork requires replacement']){

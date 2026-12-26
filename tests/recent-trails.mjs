@@ -231,7 +231,7 @@ async function measure(mobile){
       await page.locator('.scout-summary').first().click();
       await page.locator('.scout-card-slot[aria-busy="false"]').waitFor();
       await nav('My leagues');
-      await nav('How to play');
+      await page.locator('.settings-toggle').click();await page.locator('.settings-rules').click();
       await page.locator('.settings-toggle').click();
       await page.waitForTimeout(1500);
       assert.equal(requests.length,0);
@@ -249,7 +249,7 @@ async function measure(mobile){
       await page.locator('[data-background-trails="191"]').waitFor();
       assert.equal(requests.length,191);
       assert.equal(new Set(requests).size,191);
-      await nav('How to play');
+      await page.locator('.settings-toggle').click();await page.locator('.settings-rules').click();
       await nav('Migration map');
       await page.locator('[data-background-trails="191"]').waitFor();
       await page.waitForTimeout(1800);
