@@ -61,6 +61,14 @@ try{
   await page.goto(origin+'/?view=settings');
   await page.locator('.settings-row select').first().selectOption(lang);
   await page.waitForFunction(lang=>document.documentElement.lang===lang,lang);
+  // Browser and Node ICU data can choose different digits for the same locale.
+  // Format the known fixture values in the engine that renders the page.
+  const expected=await page.evaluate(locale=>({
+   score:new Intl.NumberFormat(locale).format(8.5),
+   year:new Intl.NumberFormat(locale,{useGrouping:false}).format(2026),
+   memorial:new Intl.DateTimeFormat(locale,{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})
+    .format(new Date('2026-11-02T12:00:00Z'))
+  }),lang);
   for(const stage of ['lobby','draft','trade','race']){
    league.status=['race','trade'].includes(stage)?'ready':stage;league.year=stage==='race'?2026:2027;
    league.standings={year:2026,status:'complete',provisional:true,teams:league.members.map(m=>({userId:m.id,name:m.name,rank:1,arrivals:2,points:8.5})),birds:league.picks.map((p,i)=>({birdId:p.birdId,userId:p.userId,rank:i<2?1:i+1,points:i<2?4.5:0,status:i===5?'nonfinisher':'racing',arrival:i<2?{observedAt:'2026-03-21T12:00:00Z'}:null}))};
@@ -72,7 +80,7 @@ try{
    }
    if(stage==='race'){
     await page.locator('.team-standings-table').waitFor();assert.equal(await page.locator('.team-standings-table tbody tr').count(),2);
-    assert.equal(await page.locator('.team-standings-table tbody tr').first().locator('td').last().innerText(),(8.5).toLocaleString(lang));
+    assert.equal(await page.locator('.team-standings-table tbody tr').first().locator('td').last().innerText(),expected.score);
     for(const member of league.members)assert.ok((await page.locator('.team-standings-table').innerText()).includes(member.name));
     await page.getByText(tr('Bird arrivals'),{exact:true}).click();
     await page.getByText(tr('No qualifying arrival'),{exact:true}).waitFor();
@@ -108,13 +116,14 @@ try{
   const dialog=page.locator('.notifications-dialog');await dialog.locator('.notification-item').first().waitFor();
   assert.equal(await dialog.locator('.notification-item').count(),3);
   assert.ok(!(await dialog.innerText()).includes('Remembering '));
-  assert.ok(!(await dialog.innerText()).includes('passed away'));assert.ok(!(await dialog.innerText()).includes('offered a trade'));assert.ok(!(await dialog.innerText()).includes('2001'));assert.ok((await dialog.innerText()).includes((2026).toLocaleString(lang,{useGrouping:false})));
+  const inbox=await dialog.innerText();
+  assert.ok(!inbox.includes('passed away'));assert.ok(!inbox.includes('offered a trade'));
+  assert.ok(!inbox.includes('2001'));assert.ok(inbox.includes(expected.year));
   assert.ok((await dialog.innerText()).includes(name));
   assert.ok((await dialog.innerText()).includes(league.members[1].name));
   if(lang==='ar'){
    const memorial=await dialog.locator('.notification-body').first().textContent();
-   const expectedDate=new Date('2026-11-02T12:00:00Z').toLocaleDateString('ar',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
-   assert.ok(memorial.includes(expectedDate));assert.ok(memorial.includes('\u2068'+name+'\u2069'));
+   assert.ok(memorial.includes(expected.memorial));assert.ok(memorial.includes('\u2068'+name+'\u2069'));
   }
   assert.equal(await dialog.evaluate(d=>d.scrollWidth>d.clientWidth+1||[...d.querySelectorAll('.notification-body,.notification-title-row')].some(e=>e.scrollWidth>e.clientWidth+1)),false);
   await scan(`${lang} ${width} ${theme} inbox`);

@@ -18,7 +18,21 @@ const browser=await launchBrowser();const context=await browser.newContext({view
 // Pin the fixture season so January deadlines cannot make CI change with the calendar.
 const now=Date.parse('2026-11-08T12:00:00Z');
 await context.addInitScript(({now})=>{const RealDate=Date;class FixtureDate extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}window.Date=FixtureDate;},{now});
-const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const errors=[],results=[];
+function recordErrors(tab){
+ tab.on('pageerror',e=>errors.push({url:tab.url(),lastCheck:results.at(-1)?.label,message:e.message}));
+}
+recordErrors(page);
+// These intermediate pages are followed immediately by another navigation.
+// Finish their initial reads before WebKit tears down the document.
+async function visitIntermediateView(view){
+ const reads=['/api/birds','/api/leagues','/api/lists','/api/notifications'];
+ await Promise.all([
+  ...reads.map(path=>page.waitForEvent('requestfinished',req=>
+   req.method()==='GET'&&new URL(req.url()).pathname===path)),
+  page.goto('http://127.0.0.1:4197/?view='+view)
+ ]);
+}
 const birds=Array.from({length:12},(_,i)=>({id:'audit-'+i,name:'Research Stork '+(i+1),country:'Spain',longitude:-5+i*.4,latitude:37+i*.2,distanceToGermanyMiles:900,latestValidFixUtc:new Date(now).toISOString(),currentDeployment:true,sex:'f',sourceUrl:'https://example.test/study',studyId:'audit',portraitId:i+1}));
 const migration={successes:2,attempts:3,typicalArrival:'03-20',arrivalSpreadDays:4,pendingYears:0,seasons:[{year:2025,attempt:true,arrival:'2025-03-20T12:00:00Z'}]};
 const league={id:'audit-league',name:'Isolated audit league',owner:'audit-alice',invite:'012345',year:2027,status:'ready',size:3,members:[{id:'audit-alice',name:'Alice'},{id:'audit-bob',name:'Bob'}],picks:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'})),trades:[]};
@@ -36,7 +50,17 @@ await context.route('**/*',async route=>{const req=route.request(),u=new URL(req
  if(u.pathname==='/api/history'){if(historyGate&&!u.searchParams.has('rankings'))await historyGate;if(failHistory)return send({error:'History unavailable'},503);if(u.searchParams.has('rankings'))return send({rankings:Object.fromEntries(birds.map(b=>[b.id,migration]))});return send({records:3,years:[2025],first:'2025-01-01T00:00:00Z',state:{complete:true},migration,points:[[-5,37,new Date(now-86400000).toISOString()],[-4,38,new Date(now).toISOString()]]});}
  return send({ok:true});
 });
-const results=[];
+// The roster can render before the trail worker finishes loading. Wait for
+// its first batch response before leaving the map. The fixture clock is
+// frozen, so background rendering's quiet period may never elapse.
+async function openMap(action=()=>page.goto('http://127.0.0.1:4197/?view=map')){
+ await Promise.all([
+  page.waitForEvent('requestfinished',req=>new URL(req.url()).pathname==='/api/history/batch'),
+  action()
+ ]);
+ await page.locator('.birdrow').first().waitFor();
+}
+
 async function scan(label){
  if(process.env.AUDIT_BROWSER==='webkit')console.log('WebKit scan',label);
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
@@ -127,7 +151,7 @@ try{
  await page.goto(tradeUrl('second'));
  await verifyProposal();
  assert.equal(new URL(page.url()).hash,'');
- await page.goto('http://127.0.0.1:4197/?view=leagues');
+ await visitIntermediateView('leagues');
  await page.goto(tradeUrl('second'));
  await verifyProposal();
  assert.equal(new URL(page.url()).hash,'');
@@ -213,7 +237,7 @@ try{
  await page.keyboard.press('Escape');results.push({label:'dialog Escape returns focus',passed:await page.getByRole('button',{name:/Notifications/}).evaluate(e=>e===document.activeElement)});await page.getByRole('button',{name:/Notifications/}).click();failNotifications=true;await page.locator('.notification-item').first().click();results.push({label:'failed notification read retains dialog',passed:await page.locator('dialog.notifications-dialog').evaluate(d=>d.open)});
  
  await page.waitForTimeout(100);results.push({label:'failed read announces error',passed:await page.getByRole('alert').filter({hasText:'Unable to mark'}).count()===1});failNotifications=false;await page.locator('.notification-item').first().click();await page.waitForTimeout(200);results.push({label:'successful read opens league',passed:await page.locator('dialog.notifications-dialog').evaluate(d=>!d.open)});
- await page.goto('http://127.0.0.1:4197/?view=map');await page.waitForTimeout(900);results.push({label:'new skip-link behavior rolled back',passed:await page.locator('.skip-link').count()===0});
+ await openMap();results.push({label:'new skip-link behavior rolled back',passed:await page.locator('.skip-link').count()===0});
  failHistory=true;await page.locator('.birdrow').first().click();await page.waitForTimeout(600);results.push({label:'history failure retry offered',passed:await page.getByRole('button',{name:'Retry history',exact:true}).count()===1});failHistory=false;await page.getByRole('button',{name:'Retry history',exact:true}).click();await page.waitForTimeout(400);results.push({label:'history retry recovers',passed:await page.locator('.migration-highlights').count()>0});await page.getByRole('button',{name:'Close bird profile'}).click();results.push({label:'profile closes without focus restoration',passed:await page.locator('.profile-inline').count()===0&&await page.evaluate(()=>!document.activeElement?.matches('.birdrow,[data-bird]'))});
 
  await page.setViewportSize({width:1440,height:800});
@@ -248,12 +272,12 @@ try{
  }
  historyGate=null;
  await page.setViewportSize({width:1440,height:1000});
- failBirds=true;await page.goto('http://127.0.0.1:4197/?view=map');await page.waitForTimeout(400);results.push({label:'failed roster offers retry',passed:await page.getByRole('button',{name:'Retry tracking'}).count()===1});failBirds=false;await page.getByRole('button',{name:'Retry tracking'}).click();await page.waitForTimeout(600);results.push({label:'roster retry recovers',passed:await page.locator('.birdrow').count()===12});
- await page.setViewportSize({width:720,height:500});for(const view of ['rules','settings','leagues','map']){await page.goto('http://127.0.0.1:4197/?view='+view+(view==='leagues'?'&league=audit-league':''));await page.waitForTimeout(600);results.push({label:'200% equivalent '+view,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
+ failBirds=true;await page.goto('http://127.0.0.1:4197/?view=map');await page.waitForTimeout(400);results.push({label:'failed roster offers retry',passed:await page.getByRole('button',{name:'Retry tracking'}).count()===1});failBirds=false;await openMap(()=>page.getByRole('button',{name:'Retry tracking'}).click());results.push({label:'roster retry recovers',passed:await page.locator('.birdrow').count()===12});
+ await page.setViewportSize({width:720,height:500});for(const view of ['rules','settings','leagues','map']){if(view==='map')await openMap();else{await page.goto('http://127.0.0.1:4197/?view='+view+(view==='leagues'?'&league=audit-league':''));await page.waitForTimeout(600);}results.push({label:'200% equivalent '+view,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
  
  await page.setViewportSize({width:1440,height:1000});
  for(const stage of ['lobby','draft','ready']){league.status=stage;if(stage==='draft')league.picks=[];if(stage==='ready'){league.year=2026;league.picks=birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'}));}await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(700);await scan('league stage '+stage);}
- await page.goto('http://127.0.0.1:4197/?view=map');await page.waitForTimeout(1200);failBirds=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(400);results.push({label:'cached roster remains on failed refresh',passed:await page.locator('.birdrow').count()===12});failBirds=false;
+ await openMap();failBirds=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(400);results.push({label:'cached roster remains on failed refresh',passed:await page.locator('.birdrow').count()===12});failBirds=false;
  
  await page.getByRole('button',{name:/List:/}).count();
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('End');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard End and Enter',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Typical arrival')});
@@ -296,8 +320,8 @@ try{
  await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(1000);
  }
  // Release the map-heavy rehearsal page before the independent settings checks.
- await page.close();page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:4197/?view=settings');
+ await page.close();page=await context.newPage();recordErrors(page);
+ await visitIntermediateView('settings');
  for(const theme of ['light','dark'])for(const width of [1280,390]){
   console.log('Privacy fixture',theme,width);
   await page.emulateMedia({colorScheme:theme,forcedColors:'none'});await page.setViewportSize({width,height:900});
