@@ -42,6 +42,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const [starredOnly,setStarredOnly]=useState(false);
  function toggleStar(id:string){setStarred(previous=>{const next=previous.includes(id)?previous.filter(x=>x!==id):[...previous,id];try{localStorage.setItem('stork-stars-v1',JSON.stringify(next));}catch{setMessage(tr("Your star is saved for this visit, but browser storage is unavailable."));}return next;});}
  const [timelineTarget,setTimelineTarget]=useState<HTMLDivElement|null>(null);
+ const keyboardMap=useRef<SVGSVGElement|null>(null);
  const mapExplorerRef=useRef<HTMLDivElement>(null),showMapRef=useRef(false);
  const scoutingListRef=useRef<HTMLElement>(null),scoutOrderRef=useRef<any>(null);
  const authRef=useRef(auth);authRef.current=auth;
@@ -148,7 +149,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  useEffect(()=>{
   if(!paused&&auth?.ready&&signedIn)return leagueRead.watch(pollInterval);
  },[paused,view,filteringAvailability,auth?.ready,signedIn,auth?.userId,auth?.displayName]);
- useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))closeProfile();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[leagueId]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(profileRef.current?.contains(document.activeElement))returnToMap();closeProfile();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[leagueId]);
 
  useEffect(()=>{
   trailFailed.current=false;setTrail(null);setTrailStatus('');
@@ -182,7 +183,13 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   window.addEventListener('wheel',stop,{passive:true});window.addEventListener('pointerdown',stop);window.addEventListener('keydown',stop);
   return()=>{stop();window.removeEventListener('wheel',stop);window.removeEventListener('pointerdown',stop);window.removeEventListener('keydown',stop);};
  },[selected?.id]);
- function closeProfile(){mapPriority.hold();const previous=poolReturnTeam.current;poolReturnTeam.current=null;if(previous?.leagueId===leagueId)setTeam(previous.team);setSelected(null);setTrail(null);const url=new URL(location.href);url.searchParams.delete('bird');history.replaceState(null,'',url.pathname+url.search+url.hash);}
+ // Only a keyboard-opened map profile can return focus. Never scroll
+ // to a marker or re-focus a row during pointer dismissal or filtering.
+ function returnToMap(){
+  const origin=keyboardMap.current;
+  if(origin?.isConnected)origin.focus({preventScroll:true});
+ }
+ function closeProfile(){keyboardMap.current=null;mapPriority.hold();const previous=poolReturnTeam.current;poolReturnTeam.current=null;if(previous?.leagueId===leagueId)setTeam(previous.team);setSelected(null);setTrail(null);const url=new URL(location.href);url.searchParams.delete('bird');history.replaceState(null,'',url.pathname+url.search+url.hash);}
 
  const racing=syncPolicy(now).racing;const seasonYear=Number(easternParts(now).year)+(Number(easternParts(now).month)>6?1:0);
  const league=leagues.find(l=>l.id===leagueId);
@@ -242,7 +249,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
   }
   setLeagueId(['disband','leave'].includes(action)?'':d.league.id);if(['disband','leave'].includes(action))closeProfile();await refreshLeagues();notifications.refresh();setMessage(action==='leave'?tr("You left the league."):action==='disband'?tr("League disbanded."):action==='swap'?tr("Swap complete."):action==='proposeTrade'?tr("Trade proposal sent."):action==='acceptTrade'?tr("Trade accepted."):action==='cancelTrade'?tr("Trade proposal cancelled."):action==='declineTrade'?tr("Trade declined."):action==='pick'?tr("Signed. Your scouting department approves."):action==='start'?tr("The draft is on. Check whose pick is next."):action==='create'?tr("League created. Copy your invitation and assemble the managers."):action==='join'?tr("You’re in. Welcome to the flock."):tr("League updated."));return true;}catch(e:any){setMessage(e.message);return false;}finally{actionPending.current=false;setBusy(false);}}
  const birdColor=useCallback((b:any)=>{if(birdStatus(b,now)!=='active')return '#858b8a';if(view!=='leagues')return explorerColor(b,now);const p=league?.picks.find((p:any)=>p.birdId===b.id);return p?colors[league.members.findIndex((m:any)=>m.id===p.userId)]: '#c29a34';},[now,view,league]);
- function choose(b:any){mapPriority.hold();if(view==='leagues'){const pick=league?.picks.find((p:any)=>p.birdId===b.id);if(pick){const previous=poolReturnTeam.current;poolReturnTeam.current=null;const target=previous?.leagueId===leagueId?previous.team:team;setTeam(target==='all'||target===pick.userId?target:'all');}else if(league?.status==='ready'&&now<cutoff(league.year)){if(poolReturnTeam.current?.leagueId!==leagueId)poolReturnTeam.current={leagueId,team};setTeam('undrafted');}}if(view==='birds'){showMapRef.current=true;setView('map');}setSelected(b);const url=new URL(location.href);url.searchParams.set('bird',b.id);url.searchParams.set('view',view==='birds'?'map':view);history.replaceState(null,'',url.pathname+url.search+url.hash);}
+ function choose(b:any,origin?:SVGSVGElement){keyboardMap.current=origin||null;mapPriority.hold();if(view==='leagues'){const pick=league?.picks.find((p:any)=>p.birdId===b.id);if(pick){const previous=poolReturnTeam.current;poolReturnTeam.current=null;const target=previous?.leagueId===leagueId?previous.team:team;setTeam(target==='all'||target===pick.userId?target:'all');}else if(league?.status==='ready'&&now<cutoff(league.year)){if(poolReturnTeam.current?.leagueId!==leagueId)poolReturnTeam.current={leagueId,team};setTeam('undrafted');}}if(view==='birds'){showMapRef.current=true;setView('map');}setSelected(b);const url=new URL(location.href);url.searchParams.set('bird',b.id);url.searchParams.set('view',view==='birds'?'map':view);history.replaceState(null,'',url.pathname+url.search+url.hash);}
  async function openNotificationBird(id:string){
   let bird=birds.find(b=>b.id===id);
   if(!bird){const latest=await refresh();if(!latest)throw Error('Tracking is temporarily unavailable. Your picks and leagues are safe.');bird=latest.find((b:any)=>b.id===id);}
@@ -270,7 +277,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const deadline=<aside className="season-deadline" aria-label={racing?tr("Race deadline"):tr("Preseason deadline")}><span className="deadline-label">{racing?tr("Race deadline"):tr("Preseason deadline")}</span><strong>{racing?tr("Jun 30"):tr("Jan 15")}<span>{currentLocale()==='ar'?'، ':', '}{seasonYear}</span></strong><span className="deadline-time">{tr("11:59 p.m. Eastern")}</span></aside>;
  const selectedManager=view==='leagues'&&league?.members.find((m:any)=>m.id===league.picks.find((p:any)=>p.birdId===selected?.id)?.userId);
  const profileTeam=view==='leagues'&&league?{name:selectedManager?selectedManager.name+tr("’s flock")+(selectedManager.id===userId?tr(" (you)"):""):tr("Undrafted in this league"),color:selectedManager?colors[league.members.findIndex((m:any)=>m.id===selectedManager.id)]:undefined}:undefined;
- const profile=selected&&<BirdProfile key={selected.id} bird={selected} now={now} leagueTeam={profileTeam} starred={starred.includes(selected.id)} onStar={()=>toggleStar(selected.id)} profileRef={profileRef} onClose={closeProfile} timelineRef={view==='map'?setTimelineTarget:undefined}/>;
+ const profile=selected&&<BirdProfile key={selected.id} bird={selected} now={now} leagueTeam={profileTeam} starred={starred.includes(selected.id)} onStar={()=>toggleStar(selected.id)} profileRef={profileRef} onClose={e=>{if(e.detail===0)returnToMap();closeProfile();}} timelineRef={view==='map'?setTimelineTarget:undefined}/>;
  return <ConnectionContext.Provider value={{state:connection,retry:()=>connectionRef.current?.retry()}}><header><a className="brand" href="/?view=map" aria-label={tr("Fantasy Stork League home")} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();closeProfile();setView('map');}}><img className="brand-mark" src="/spread-wing-96-v1.png" alt="" width={48} height={48}/><span>FANTASY<br/><b>STORK LEAGUE</b></span></a><nav aria-label={tr("Main navigation")}>{[['map',tr("Migration map")],['birds',tr("Scout storks")],['leagues',tr("My leagues")],['rules',tr("How to play")]].map(([key,label])=><button key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{if(key!==view){closeProfile();setView(key);}}}>{tr(label)}</button>)}</nav><div className="header-account"><NotificationBell onBird={openNotificationBird} onLeague={openNotificationLeague}/><button className="settings-toggle" aria-label={tr("Settings")} title={tr("Settings")} aria-pressed={view==='settings'} onClick={()=>{closeProfile();setView('settings');}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></button><span className="season">{seasonYear} {tr("SEASON")}</span><div className="accountcontrols">{auth?.ready&&auth?.control}</div></div></header>
  <ConnectionNotice/>
  <UpdateNotice busy={busy}/>

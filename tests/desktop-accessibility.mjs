@@ -65,6 +65,12 @@ async function scan(label){
  if(process.env.AUDIT_BROWSER==='webkit')console.log('WebKit scan',label);
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const a=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']},rules:matchMedia('(forced-colors: active)').matches?{'color-contrast':{enabled:false}}:{}}));results.push({label,violations:a.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)})),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}
 try{
+ if(process.env.AUDIT_MOBILE!=='true'&&process.env.AUDIT_STORK_NAV_ONLY!=='true'){
+  const {checkMapKeyboard}=await import('./map-keyboard.mjs');
+  await checkMapKeyboard({page,birds});
+  assert.deepEqual(errors,[]);
+  if(process.env.AUDIT_MAP_KEYS_ONLY==='true'){await browser.close();server.close();process.exit(0);}
+ }
  if(process.env.AUDIT_STORK_NAV_ONLY!=='true')await checkSelectedMarker({page,out});
  if(process.env.AUDIT_MARKER_ONLY==='true'){await browser.close();server.close();process.exit(0);}
  if(process.env.AUDIT_MOBILE==='true'){await auditMobile({page,context,league,birds,now,scan,results});const failures=results.filter(r=>r.passed===false||r.overflow||r.violations?.length);fs.writeFileSync('.runner/mobile-ux-results.json',JSON.stringify({results,errors},null,2));console.log(JSON.stringify({checks:results.length,failures,errors},null,2));await browser.close();server.close();assert.equal(failures.length,0);assert.equal(errors.length,0);process.exit(0);}

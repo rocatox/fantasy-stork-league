@@ -93,3 +93,8 @@ html[data-theme=dark] .map-trail-status{background:#1c263af2;color:#e7ebf3;borde
  .teammapping .migration-timeline .timeline-dial input[type=range]{margin-top:0}
  .teammapping .migration-timeline .replay-date-actions .playback-time{align-items:flex-end}
 }
+
+.mercator-map>.map-interaction-layer:focus-visible{outline:3px solid var(--navy);outline-offset:-4px}
+html[data-theme=dark] .mercator-map>.map-interaction-layer:focus-visible{outline-color:white}
+.map-keyboard-hint{display:none}
+.map-interaction-layer:focus-visible+.map-keyboard-hint,.map-keyboard-status:not(:empty){display:block;position:absolute;z-index:5;bottom:6px;left:50%;transform:translateX(-50%);max-width:90%;padding:4px 10px;border-radius:4px;background:#202b4d;color:white;font-weight:bold;pointer-events:none;overflow-wrap:anywhere}

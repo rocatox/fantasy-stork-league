@@ -31,10 +31,11 @@ export function SelectedMarker({bird,x,y}:{bird:any,x:number,y:number}){useLocal
  // bounds lose raster detail in browsers at the map's maximum zoom.
  return <g className="selected-portrait-marker" pointerEvents="none" transform={`translate(${x} ${y})`}><defs><clipPath id={clip} clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r={r}/></clipPath></defs><circle cx="0" cy="0" r="23" fill="#202b4d" fillOpacity=".22"/><circle cx="0" cy="0" r={r} fill="#202b4d"/>{portrait&&<image href={portrait.src} onError={()=>{if(portrait.photo)setFailed(portrait.src);}} x={-cx*scale} y={-cy*scale} width={256*scale} height={256*scale} preserveAspectRatio="xMidYMid slice" clipPath={'url(#'+clip+')'}/>}<circle cx="0" cy="0" r={r} fill="none" stroke="#202b4d" strokeWidth="3" vectorEffect="non-scaling-stroke"/></g>;
 }
-function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=false,timelineTarget,externalTimeline=false,leagueTracks,leagueWindow,leagueLoading=false,leagueFailed=false,backgroundTracks=[],backgroundStatus='',backgroundFailed=false,onRetryBackground}:{birds:any[],trail:any,color:(b:any)=>string,onBird:(b:any)=>void,replayStatus:string,onRetry:()=>void,league?:boolean,timelineTarget?:HTMLElement|null,externalTimeline?:boolean,leagueTracks?:any[],leagueWindow?:{start:number,end:number},leagueLoading?:boolean,leagueFailed?:boolean,backgroundTracks?:any[],backgroundStatus?:string,backgroundFailed?:boolean,onRetryBackground?:()=>void}){useLocale();
+function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=false,timelineTarget,externalTimeline=false,leagueTracks,leagueWindow,leagueLoading=false,leagueFailed=false,backgroundTracks=[],backgroundStatus='',backgroundFailed=false,onRetryBackground}:{birds:any[],trail:any,color:(b:any)=>string,onBird:(b:any,origin?:SVGSVGElement)=>void,replayStatus:string,onRetry:()=>void,league?:boolean,timelineTarget?:HTMLElement|null,externalTimeline?:boolean,leagueTracks?:any[],leagueWindow?:{start:number,end:number},leagueLoading?:boolean,leagueFailed?:boolean,backgroundTracks?:any[],backgroundStatus?:string,backgroundFailed?:boolean,onRetryBackground?:()=>void}){useLocale();
  const prefs=usePreferences();
  const host=useRef<HTMLDivElement>(null),svg=useRef<SVGSVGElement>(null),pointers=useRef(new Map<number,{x:number,y:number}>()),gesture=useRef<any>(null),didDrag=useRef(false),tapBird=useRef<any>(null),suppressClick=useRef(false);
  const [size,setSize]=useState({w:800,h:610}),[camera,setCamera]=useState(()=>fitCamera(germany,800,610)),[time,setTime]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(7);
+ const [browsing,setBrowsing]=useState<{id:string|null}|null>(null);
  const [follow,setFollow]=useState(false);
  const [finePointer,setFinePointer]=useState(()=>window.matchMedia('(pointer: fine)').matches);
  useEffect(()=>{const media=window.matchMedia('(pointer: fine)'),update=()=>setFinePointer(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
@@ -132,7 +133,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const resetCamera=useMemo(()=>fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h),[points.length,routeBounds,defaultBounds,size.w,size.h]);
  const atResetView=Math.abs(camera.x-resetCamera.x)<=resetCamera.units&&Math.abs(camera.y-resetCamera.y)<=resetCamera.units&&Math.abs(camera.units/resetCamera.units-1)<.001;
  function reset(){manualView.current=false;setFollow(false);setPlaying(false);animateCamera(resetCamera,750);}
- function zoom(factor:number){manualView.current=true;mapPriority.hold();stopZoom();setFollow(false);setCamera(c=>({...c,units:Math.max(.00001,Math.min(3,c.units*factor))}));}
+ function zoom(factor:number){setBrowsing(null);manualView.current=true;mapPriority.hold();stopZoom();setFollow(false);setCamera(c=>({...c,units:Math.max(.00001,Math.min(3,c.units*factor))}));}
  // Coalesce high-frequency wheel/trackpad events into one camera update per frame.
  const cameraRef=useRef(camera);cameraRef.current=camera;
  useEffect(()=>{
@@ -148,7 +149,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
    if(settled||weight===1)pending=null;else frame=requestAnimationFrame(tick);
   }
   function wheel(e:WheelEvent){
-   if(!e.deltaY)return;manualView.current=true;e.preventDefault();stopZoom(false);setFollow(false);mapPriority.hold();
+   if(!e.deltaY)return;setBrowsing(null);manualView.current=true;e.preventDefault();stopZoom(false);setFollow(false);mapPriority.hold();
    const rect=el!.getBoundingClientRect(),base=pending||cameraRef.current;
    pending=zoomAt(base,Math.exp(wheelDelta(e.deltaY,e.deltaMode,rect.height)*(e.ctrlKey ? .01 : .002)),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2);
    if(!frame)frame=requestAnimationFrame(tick);
@@ -157,9 +158,9 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
   return()=>{el.removeEventListener('wheel',wheel);el.removeEventListener('pointerdown',cancel);cancel();};
  },[prefs.reduced]);
  function startGesture(){const p=[...pointers.current.values()];gesture.current={camera:pendingPan.current||camera,center:p.length===2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2}:p[0],distance:p.length===2?Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y):0};}
- function chooseMarker(b:any){
+ function chooseMarker(b:any,origin?:SVGSVGElement){
   mapPriority.hold();
-  onBird(birds.find(original=>original.id===b.id)||b);}
+  onBird(birds.find(original=>original.id===b.id)||b,origin);}
  function birdAt(clientX:number,clientY:number,radius=hitRadius){
   const rect=svg.current?.getBoundingClientRect();if(!rect)return [];
   const x=camera.x+(clientX-rect.left-size.w/2)*camera.units,y=camera.y+(clientY-rect.top-size.h/2)*camera.units;
@@ -172,7 +173,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
    animateCamera({x:camera.x+(x-rect.left-size.w/2)*camera.units,y:camera.y+(y-rect.top-size.h/2)*camera.units,units:Math.max(.00001,camera.units*.3)});
   }else chooseMarker(choices[0]);
  }
- function down(e:React.PointerEvent<SVGSVGElement>){mapPriority.hold();
+ function down(e:React.PointerEvent<SVGSVGElement>){setBrowsing(null);mapPriority.hold();
   if(e.button!==0)return;
   stopZoom();
   if(!pointers.current.size){didDrag.current=false;suppressClick.current=false;}
@@ -191,6 +192,43 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const screenX=(x:number)=>(x-camera.x)/camera.units+size.w/2;
  const screenY=(y:number)=>(y-camera.y)/camera.units+size.h/2;
  const markerRadius=7;
+ // Keep DOM focus on the map. A virtual cursor avoids scrolling to SVG
+ // nodes, including markers clipped by the camera or covered by a control.
+ const browseHint=tr("Enter to browse visible storks. Use arrows to move, Enter to open, Escape to exit.");
+
+ function inBounds(x:number,y:number){
+  return x>=markerRadius&&x<=size.w-markerRadius&&y>=markerRadius&&y<=size.h-markerRadius;
+ }
+ const browsingHere=browsing!==null;
+ const activeMarker=browsingHere?markers.find(m=>m.bird.id===browsing.id&&inBounds(screenX(m.x),screenY(m.y))):undefined;
+ function mapKey(e:React.KeyboardEvent<SVGSVGElement>){
+  if(e.target!==e.currentTarget||e.altKey||e.metaKey||e.ctrlKey)return;
+  const shifts:Record<string,number[]>={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]};
+  if(e.key==='Escape'&&browsingHere){
+   e.preventDefault();e.stopPropagation();setBrowsing(null);return;
+  }
+  const activate=e.key==='Enter'||e.key===' ';
+  if(activate||e.key==='Home'||e.key==='End'||(browsingHere&&shifts[e.key])){
+   e.preventDefault();
+   if(activate&&e.repeat)return;
+   stopZoom();setPlaying(false);setFollow(false);manualView.current=true;
+   const rect=e.currentTarget.getBoundingClientRect();
+   const obstacles=Array.from(host.current!.querySelectorAll('.maptools button,.map-distance-scale,.map-trail-status'),node=>node.getBoundingClientRect());
+   const visible=markers.filter(m=>{
+    const x=screenX(m.x),y=screenY(m.y);
+    return inBounds(x,y)&&
+     !obstacles.some(r=>x+rect.left>=r.left&&x+rect.left<=r.right&&y+rect.top>=r.top&&y+rect.top<=r.bottom);
+   });
+   const current=activeMarker?visible.indexOf(activeMarker):-1;
+   if(activate&&current>=0){setBrowsing(null);chooseMarker(activeMarker!.bird,e.currentTarget);return;}
+   const last=visible.length-1;
+   const backwards=e.key==='ArrowLeft'||e.key==='ArrowUp';
+   const index=e.key==='End'?last:e.key==='Home'?0:backwards?(current<=0?last:current-1):(current===last?0:current+1);
+   setBrowsing({id:visible[index]?.bird.id??null});
+   return;
+  }
+  if(shifts[e.key]){manualView.current=true;mapPriority.hold();e.preventDefault();stopZoom();setFollow(false);setPlaying(false);const [x,y]=shifts[e.key];setCamera(c=>({...c,x:c.x+x*c.units,y:c.y+y*c.units}));}else if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.7);}else if(e.key==='-'){e.preventDefault();zoom(1.4);}
+ }
  const scale=mapScale(camera,size.h,prefs.units);
  const scaleLabel=scale?scaleFormat.format(scale.distance)+' '+scale.units:'';
  function step(delta:number){if(!points.length)return;const candidates=[first,last];for(const track of group?leagueTracks!:[{points}]){const p=track.points,i=observationIndex(p,cursor);if(i<0)continue;for(const j of [i-1,i,i+1])if(p[j])candidates.push(Date.parse(p[j][2]));}seek(delta<0?Math.max(first,...candidates.filter(t=>t<cursor)):Math.min(last,...candidates.filter(t=>t>cursor)));}
@@ -223,13 +261,20 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  <div className="replay-date-actions"><time className="playback-time" dateTime={new Date(cursor).toISOString()}>{date(cursor)}</time></div>{anyGap&&<span className="tracking-gap">{tr("Tracking gap — holding position")}</span>}</div><div className="timeline-dial"><input dir="ltr" type="range" aria-label={tr("Migration timeline")} aria-valuetext={tr("Timeline ")+date(cursor)+(anyGap?tr(". Tracking gap."):'')} min={first} max={Math.max(first+1,last)} step="1" value={cursor} disabled={points.length<2} onChange={e=>seek(Number(e.target.value))} onPointerDown={()=>setPlaying(false)} onKeyDown={e=>{setPlaying(false);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}}}/></div><div className="timeline-dates"><span>{new Date(first).toISOString().slice(0,10)}</span><span>{new Date(last).toISOString().slice(0,10)}</span></div></div>}
  </>;
  return <section className={'migration-map'+((group||trail?.replay)&&!externalTimeline?' has-replay':'')} aria-label={tr("Interactive migration map")}>
- <div ref={host} className="map mercator-map" data-background-trails={teamSegments.filter(t=>t.points.length>1).length} data-selected-bird={trail?.id||''}><GeographyCanvas camera={camera} size={size} dark={prefs.dark}/><TrailCanvas camera={camera} size={size} segments={segments} prepared={prepared} points={points} index={index} replay={!group&&replay} position={position} tracks={teamSegments} cursor={fadingCursor} color={color}/><svg className="map-interaction-layer" ref={svg} viewBox={box} data-camera={[camera.x,camera.y,camera.units].join(' ')} aria-label={tr("Migration map. Drag to pan; scroll or pinch to zoom. Use arrow keys to pan and plus or minus to zoom.")} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={e=>{if(e.target!==e.currentTarget)return;const shifts:any={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]};if(shifts[e.key]){manualView.current=true;mapPriority.hold();e.preventDefault();stopZoom();setFollow(false);setPlaying(false);const [x,y]=shifts[e.key];setCamera(c=>({...c,x:c.x+x*c.units,y:c.y+y*c.units}));}else if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.7);}else if(e.key==='-'){e.preventDefault();zoom(1.4);}}}>
+ <div ref={host} className="map mercator-map" data-background-trails={teamSegments.filter(t=>t.points.length>1).length} data-selected-bird={trail?.id||''}><GeographyCanvas camera={camera} size={size} dark={prefs.dark}/><TrailCanvas camera={camera} size={size} segments={segments} prepared={prepared} points={points} index={index} replay={!group&&replay} position={position} tracks={teamSegments} cursor={fadingCursor} color={color}/><svg className="map-interaction-layer" ref={svg} viewBox={box} data-camera={[camera.x,camera.y,camera.units].join(' ')} role="group" aria-label={tr("Migration map. Drag to pan; scroll or pinch to zoom. Use arrow keys to pan and plus or minus to zoom.")+" "+browseHint} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onBlur={()=>setBrowsing(null)} onKeyDown={mapKey}>
  <text x={screenX(mercator([10.5,53.8])[0])} y={screenY(mercator([10.5,53.8])[1])} textAnchor="middle" fontSize={10} fill={prefs.dark?'#e3c771':'#202b4d'} fontWeight="bold">{tr("GERMANY · FINISH")}</text>
 
  {markers.map(({bird:b,x:worldX,y:worldY})=>{const x=screenX(worldX),y=screenY(worldY);
- return <g data-bird={b.id} key={b.id} role="button" tabIndex={0} aria-label={tr("View ")+birdName(b)} onClick={e=>{if(!didDrag.current&&!suppressClick.current){if(e.detail===0)chooseMarker(b);else selectAt(e.clientX,e.clientY);}}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseMarker(b);}}}><title>{birdName(b)}</title><circle className="bird-hit-target" cx={x} cy={y} r={hitRadius} fill="transparent"/>{b.id===trail?.id?<SelectedMarker bird={b} x={x} y={y}/>:(<circle cx={x} cy={y} r={markerRadius} fill={color(b)} stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}</g>;})}
+ return <g data-bird={b.id} key={b.id} role="button" aria-label={tr("View ")+birdName(b)} onClick={e=>{if(!didDrag.current&&!suppressClick.current){if(e.detail===0)chooseMarker(b);else selectAt(e.clientX,e.clientY);}}}><title>{birdName(b)}</title><circle className="bird-hit-target" cx={x} cy={y} r={hitRadius} fill="transparent"/>{b.id===trail?.id?<SelectedMarker bird={b} x={x} y={y}/>:(<circle cx={x} cy={y} r={markerRadius} fill={color(b)} stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}</g>;})}
  {!group&&replay&&point&&<g role="img" aria-label={birdName(trail)+(position?.estimated?tr(" estimated location: "):tr(" recorded location: "))+date(position?.estimated?time:point[2])}><SelectedMarker bird={trail} x={screenX(position!.xy[0])} y={screenY(position!.xy[1])}/><title>{birdName(trail)} · {position?.estimated?tr("Estimated position · "):''}{date(position?.estimated?time:point[2])}</title></g>}
- </svg>{scale&&<div className="map-distance-scale" style={{width:scale.pixels}} title={tr("Approximate ground distance at the scale bar's latitude")} aria-label={tr("Map scale: ")+scaleLabel}><span>{scaleLabel}</span><i aria-hidden="true"/></div>}<div className="maptools"><button aria-label={tr("Zoom in")} onClick={()=>zoom(.7)}>+</button><button aria-label={tr("Zoom out")} onClick={()=>zoom(1.4)}>−</button>{(trail?.id||!atResetView)&&<button onClick={reset}>{trail?.id?tr("Fit route"):tr("Reset view")}</button>}{trail?.id&&<button type="button" className="follow-bird" aria-pressed={follow} disabled={!trail?.id||!selectedPoints.length} onClick={()=>{mapPriority.hold(2200);setFollow(v=>!v);}}>{tr("Follow bird")}</button>}</div>
+ {activeMarker&&<g aria-hidden="true" pointerEvents="none" transform={'translate('+screenX(activeMarker.x)+' '+screenY(activeMarker.y)+')'}>
+  <circle r="14" fill="none" stroke="#111827" strokeWidth="6"/>
+  <circle r="14" fill="none" stroke="white" strokeWidth="3"/>
+ </g>}
+ </svg>
+ {!browsingHere&&<div className="map-keyboard-hint" aria-hidden="true">{browseHint}</div>}
+ <div role="status" className="map-keyboard-status">{browsingHere&&(activeMarker?birdName(activeMarker.bird):tr("No visible storks. Press Escape to pan."))}</div>
+ {scale&&<div className="map-distance-scale" style={{width:scale.pixels}} title={tr("Approximate ground distance at the scale bar's latitude")} aria-label={tr("Map scale: ")+scaleLabel}><span>{scaleLabel}</span><i aria-hidden="true"/></div>}<div className="maptools"><button aria-label={tr("Zoom in")} onClick={()=>zoom(.7)}>+</button><button aria-label={tr("Zoom out")} onClick={()=>zoom(1.4)}>−</button>{(trail?.id||!atResetView)&&<button onClick={reset}>{trail?.id?tr("Fit route"):tr("Reset view")}</button>}{trail?.id&&<button type="button" className="follow-bird" aria-pressed={follow} disabled={!trail?.id||!selectedPoints.length} onClick={()=>{mapPriority.hold(2200);setFollow(v=>!v);}}>{tr("Follow bird")}</button>}</div>
  {group&&(leagueLoading||leagueFailed||!points.length)&&<div className="map-trail-status" role="status">{leagueLoading?tr("Loading flock trails…"):leagueFailed?tr("Some trails could not load."):tr("No observations in this window.")}{leagueFailed&&<button onClick={onRetry}>{tr("Retry trails")}</button>}</div>}
  {!group&&!trail?.id&&backgroundStatus&&<div className="map-trail-status" role="status">{backgroundStatus}{backgroundFailed&&<button onClick={onRetryBackground}>{tr("Retry trails")}</button>}</div>}
  </div>

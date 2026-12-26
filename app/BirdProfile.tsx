@@ -11,7 +11,7 @@ import {eligible} from '../lib/rules.mjs';
 import {birdStatus} from '../lib/bird-lifecycle.mjs';
 const short=birdName;
 export const ageLabel=(stamp:string,now:number)=>{const hours=Math.max(0,Math.floor((now-Date.parse(stamp))/3600000));return !Number.isFinite(hours)?tr("Unknown"):hours<1?tr("Under 1h"):hours<24?hours+tr("h ago"):Math.floor(hours/24)+tr("d ago");};
-export default function BirdProfile({bird,now,starred=false,onStar,compact=false,onMap,onClose,profileRef,timelineRef,leagueTeam,suppliedHistory,historyUnavailable=false}:{bird:any,now:number,starred?:boolean,onStar?:()=>void,compact?:boolean,onMap?:(bird:any)=>void,onClose?:()=>void,profileRef?:Ref<HTMLElement>,timelineRef?:Ref<HTMLDivElement>,leagueTeam?:{name:string,color?:string},suppliedHistory?:any,historyUnavailable?:boolean}){useLocale();
+export default function BirdProfile({bird,now,starred=false,onStar,compact=false,onMap,onClose,profileRef,timelineRef,leagueTeam,suppliedHistory,historyUnavailable=false}:{bird:any,now:number,starred?:boolean,onStar?:()=>void,compact?:boolean,onMap?:(bird:any)=>void,onClose?:React.MouseEventHandler<HTMLButtonElement>,profileRef?:Ref<HTMLElement>,timelineRef?:Ref<HTMLDivElement>,leagueTeam?:{name:string,color?:string},suppliedHistory?:any,historyUnavailable?:boolean}){useLocale();
  const prefs=usePreferences();
  const [expanded,setExpanded]=useState(false);
  const [historyInfo,setHistoryInfo]=useState<any>(null);

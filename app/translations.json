@@ -1961,6 +1961,18 @@
     "fr": "Carte de migration. Faites glisser pour déplacer ; faites défiler ou pincez pour zoomer. Utilisez les flèches pour déplacer et plus ou moins pour zoomer.",
     "ar": "خريطة الهجرة. اسحب للتحريك؛ مرّر أو اقرص للتكبير. استخدم مفاتيح الأسهم للتحريك وزرّي الجمع والطرح للتكبير والتصغير."
   },
+  "Enter to browse visible storks. Use arrows to move, Enter to open, Escape to exit.": {
+    "es": "Pulsa Intro para explorar las cigüeñas visibles. Usa las flechas para moverte, Intro para abrir y Esc para salir.",
+    "de": "Mit Eingabe die sichtbaren Störche durchsuchen. Mit den Pfeiltasten wechseln, mit Eingabe öffnen und mit Esc beenden.",
+    "fr": "Appuyez sur Entrée pour parcourir les cigognes visibles. Utilisez les flèches pour naviguer, Entrée pour ouvrir et Échap pour quitter.",
+    "ar": "اضغط على Enter لتصفّح طيور اللقلق الظاهرة. استخدم الأسهم للتنقل وEnter للفتح وEsc للخروج."
+  },
+  "No visible storks. Press Escape to pan.": {
+    "es": "No hay cigüeñas visibles. Pulsa Esc para desplazar el mapa.",
+    "de": "Keine Störche sichtbar. Mit Esc zur Kartensteuerung zurückkehren.",
+    "fr": "Aucune cigogne visible. Appuyez sur Échap pour déplacer la carte.",
+    "ar": "لا توجد طيور لقلق ظاهرة. اضغط على Esc لتحريك الخريطة."
+  },
   "GERMANY · FINISH": {
     "es": "ALEMANIA · META",
     "de": "DEUTSCHLAND · ZIEL",
