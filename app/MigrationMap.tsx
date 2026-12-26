@@ -33,8 +33,9 @@ export function SelectedMarker({bird,x,y}:{bird:any,x:number,y:number}){useLocal
 }
 function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=false,timelineTarget,externalTimeline=false,leagueTracks,leagueWindow,leagueLoading=false,leagueFailed=false,backgroundTracks=[],backgroundStatus='',backgroundFailed=false,onRetryBackground}:{birds:any[],trail:any,color:(b:any)=>string,onBird:(b:any,origin?:SVGSVGElement)=>void,replayStatus:string,onRetry:()=>void,league?:boolean,timelineTarget?:HTMLElement|null,externalTimeline?:boolean,leagueTracks?:any[],leagueWindow?:{start:number,end:number},leagueLoading?:boolean,leagueFailed?:boolean,backgroundTracks?:any[],backgroundStatus?:string,backgroundFailed?:boolean,onRetryBackground?:()=>void}){useLocale();
  const prefs=usePreferences();
+ const tools=useRef<HTMLDivElement>(null);
  const host=useRef<HTMLDivElement>(null),svg=useRef<SVGSVGElement>(null),pointers=useRef(new Map<number,{x:number,y:number}>()),gesture=useRef<any>(null),didDrag=useRef(false),tapBird=useRef<any>(null),suppressClick=useRef(false);
- const [size,setSize]=useState({w:800,h:610}),[camera,setCamera]=useState(()=>fitCamera(germany,800,610)),[time,setTime]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(7);
+ const [size,setSize]=useState({w:800,h:610,top:0}),[camera,setCamera]=useState(()=>fitCamera(germany,800,610)),[time,setTime]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(7);
  const [browsing,setBrowsing]=useState<{id:string|null}|null>(null);
  const [follow,setFollow]=useState(false);
  const [finePointer,setFinePointer]=useState(()=>window.matchMedia('(pointer: fine)').matches);
@@ -94,7 +95,19 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const anyGap=group?displayedBirds.some(b=>b.replayGap):position?.gap;
  const segments=useMemo(()=>group?[]:prepared?.segments||trailSegments(points),[points,group,prepared]);
  const routeBounds=useMemo(()=>group?[...(!trail?.id?germany:[]),...leagueTracks!.flatMap(t=>t.bounds||t.points)]:prepared?.bounds||points,[leagueTracks,trail?.id,points,group,prepared]);
- useEffect(()=>{const el=host.current;if(!el)return;const observer=new ResizeObserver(([entry])=>setSize(old=>old.w===entry.contentRect.width&&old.h===entry.contentRect.height?old:{w:entry.contentRect.width,h:entry.contentRect.height}));observer.observe(el);return()=>observer.disconnect();},[]);
+ useLayoutEffect(()=>{
+  const el=host.current,controls=tools.current;
+  if(!el||!controls)return;
+  const measure=()=>{
+   const w=el.clientWidth,h=el.clientHeight;
+   // Reserve the actual control rows above the route, including wrapped labels.
+   const top=trail?.id?controls.offsetTop+controls.offsetHeight:0;
+   setSize(old=>old.w===w&&old.h===h&&old.top===top?old:{w,h,top});
+  };
+  const observer=new ResizeObserver(measure);
+  observer.observe(el);observer.observe(controls);measure();
+  return()=>observer.disconnect();
+ },[trail?.id]);
  // Fit a newly chosen track; scrubbing moves the camera only when Follow bird is on.
  const trackKey=group?'league:'+String(trail?.id||'all'):trail?.id+':'+Boolean(trail?.replay)+':'+(range?.id||'all');
  useEffect(()=>{manualView.current=false;setTime(last);setPlaying(false);},[trackKey]);
@@ -146,9 +159,13 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  function seek(t:number){mapPriority.hold();setPlaying(false);setTime(t);}
  function togglePlay(){manualView.current=true;if(playing){setPlaying(false);return;}if(cursor>=last)setTime(first);setPlaying(true);}
  // Hold the current view while history loads, then ease into the complete trail.
+ const resetCamera=useMemo(()=>{
+  const top=points.length?size.top:0;
+  const fit=fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h-top);
+  return {...fit,y:fit.y-top*fit.units/2};
+ },[points.length,routeBounds,defaultBounds,size]);
  const fittedOnce=useRef(false);
- useEffect(()=>{if(manualView.current||playing||follow&&trail?.id)return;stopZoom();if(!group&&trail?.replay&&!points.length)return;const target=fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h);if(fittedOnce.current)animateCamera(target,750,!league&&!trail);else {setCamera(target);fittedOnce.current=true;}},[trackKey,group?points.length:last,size.w,size.h,defaultBounds]);
- const resetCamera=useMemo(()=>fitCamera(points.length?routeBounds:defaultBounds,size.w,size.h),[points.length,routeBounds,defaultBounds,size.w,size.h]);
+ useEffect(()=>{if(manualView.current||playing||follow&&trail?.id)return;stopZoom();if(!group&&trail?.replay&&!points.length)return;const target=resetCamera;if(fittedOnce.current)animateCamera(target,750,!league&&!trail);else {setCamera(target);fittedOnce.current=true;}},[trackKey,group?points.length:last,size.w,size.h,size.top,defaultBounds]);
  const atResetView=Math.abs(camera.x-resetCamera.x)<=resetCamera.units&&Math.abs(camera.y-resetCamera.y)<=resetCamera.units&&Math.abs(camera.units/resetCamera.units-1)<.001;
  function reset(){manualView.current=false;setFollow(false);setPlaying(false);animateCamera(resetCamera,750);}
  function zoom(factor:number){setBrowsing(null);manualView.current=true;mapPriority.hold();stopZoom();setFollow(false);setCamera(c=>({...c,units:Math.max(.00001,Math.min(3,c.units*factor))}));}
@@ -292,7 +309,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  </svg>
  {!browsingHere&&<div className="map-keyboard-hint" aria-hidden="true">{browseHint}</div>}
  <div role="status" className="map-keyboard-status">{browsingHere&&(activeMarker?birdName(activeMarker.bird):tr("No visible storks. Press Escape to pan."))}</div>
- {scale&&<div className="map-distance-scale" style={{width:scale.pixels}} title={tr("Approximate ground distance at the scale bar's latitude")} aria-label={tr("Map scale: ")+scaleLabel}><span>{scaleLabel}</span><i aria-hidden="true"/></div>}<div className="maptools"><button aria-label={tr("Zoom in")} onClick={()=>zoom(.7)}>+</button><button aria-label={tr("Zoom out")} onClick={()=>zoom(1.4)}>−</button>{(trail?.id||!atResetView)&&<button onClick={reset}>{trail?.id?tr("Fit route"):tr("Reset view")}</button>}{trail?.id&&<button type="button" className="follow-bird" aria-pressed={follow} disabled={!trail?.id||!selectedPoints.length} onClick={()=>{mapPriority.hold(2200);setFollow(v=>!v);}}>{tr("Follow bird")}</button>}</div>
+ {scale&&<div className="map-distance-scale" style={{width:scale.pixels}} title={tr("Approximate ground distance at the scale bar's latitude")} aria-label={tr("Map scale: ")+scaleLabel}><span>{scaleLabel}</span><i aria-hidden="true"/></div>}<div ref={tools} className="maptools"><button aria-label={tr("Zoom in")} onClick={()=>zoom(.7)}>+</button><button aria-label={tr("Zoom out")} onClick={()=>zoom(1.4)}>−</button>{(trail?.id||!atResetView)&&<button onClick={reset}>{trail?.id?tr("Fit route"):tr("Reset view")}</button>}{trail?.id&&<button type="button" className="follow-bird" aria-pressed={follow} disabled={!trail?.id||!selectedPoints.length} onClick={()=>{mapPriority.hold(2200);setFollow(v=>!v);}}>{tr("Follow bird")}</button>}</div>
  {group&&(leagueLoading||leagueFailed||!points.length)&&<div className="map-trail-status" role="status">{leagueLoading?tr("Loading flock trails…"):leagueFailed?tr("Some trails could not load."):tr("No observations in this window.")}{leagueFailed&&<button onClick={onRetry}>{tr("Retry trails")}</button>}</div>}
  {!group&&!trail?.id&&backgroundStatus&&<div className="map-trail-status" role="status">{backgroundStatus}{backgroundFailed&&<button onClick={onRetryBackground}>{tr("Retry trails")}</button>}</div>}
  </div>

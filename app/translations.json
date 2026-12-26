@@ -942,9 +942,9 @@
     "ar": "جارٍ التحميل"
   },
   "Under 1h": {
-    "es": "Menos de 1 h",
-    "de": "Unter 1 Std.",
-    "fr": "Moins de 1 h",
+    "es": "Menos de 1 h",
+    "de": "Unter 1 Std.",
+    "fr": "Moins de 1 h",
     "ar": "أقل من ساعة"
   },
   "h ago": {
@@ -4931,11 +4931,11 @@
     "fr": "À {0} de la tête",
     "ar": "بفارق {0} عن الصدارة"
   },
-  "Arrived in Germany · +{0}": {
-    "es": "Llegada a Alemania · +{0}",
-    "de": "In Deutschland angekommen · +{0}",
-    "fr": "Arrivée en Allemagne · +{0}",
-    "ar": "وصول إلى ألمانيا · +{0}"
+  "Arrived in Germany · {0}": {
+    "es": "Llegada a Alemania · {0}",
+    "de": "In Deutschland angekommen · {0}",
+    "fr": "Arrivée en Allemagne · {0}",
+    "ar": "وصول إلى ألمانيا · {0}"
   },
   "New arrivals and corrections can change points and restart the 72-hour review. Results are final at least 72 hours after season end, once review and tracking checks are complete.": {
     "es": "Las nuevas llegadas y correcciones pueden cambiar los puntos y reiniciar la revisión de 72 horas. Los resultados son definitivos al menos 72 horas después de la temporada, tras la revisión y los controles de seguimiento.",

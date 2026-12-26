@@ -191,7 +191,7 @@ header nav{gap:8px;padding:7px;background:#202b4d;border:1px solid #202b4d;borde
  .timeline-compact .map-options span{display:none}
  .timeline-compact:has(.map-options) :is(.timeline-dial,.timeline-dates){grid-column:4}
  .timeline-compact:has(.map-options) .replay-date-actions{grid-column:5}
- .timeline-compact select{min-width:112px;max-width:140px}
+ .timeline-compact select{min-width:112px}
  .timeline-compact .replay-date-actions{grid-column:4;grid-row:1;margin:0}
  .timeline-compact .playback-time{font-size:11px;white-space:normal}
  .timeline-compact .timeline-dial{grid-column:3;grid-row:1;margin:0;gap:8px;min-width:0}
@@ -323,7 +323,9 @@ html[data-theme=light] header nav button:hover{color:#202b4d}
 .playback-controls button.playback-speed{min-width:60px;font-variant-numeric:tabular-nums;font-weight:700}
 label.map-options{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .migration-map>.map-options{padding:5px 10px;font-size:12px;border-top:1px solid var(--line);line-height:1.35}
-.migration-map>.map-options select{max-width:55%;flex:none;margin-inline-start:auto}
+.migration-map>.map-options{flex-wrap:wrap}
+.migration-map>.map-options>span{flex-grow:1}
+.migration-map>.map-options select{max-width:100%;flex:1 0 auto}
 :root[data-theme=dark] .migration-map>.map-options{background:#19223a;color:white}
 .map-options span{min-width:0;overflow-wrap:anywhere}
 .map-options select,.profile-disclosure{min-height:44px;padding:6px 10px;font-size:14px}
@@ -391,4 +393,18 @@ html[data-theme] .league-hub .bird-select-menu [data-active=true]{
  html[data-theme] :is(button[aria-pressed=true],.birdrow-selected):focus-visible{outline:3px double Highlight;outline-offset:-4px}
  html[data-theme] .starred-filter svg{stroke:ButtonText}
  html[data-theme] .starred-filter:has(input:checked) svg{fill:ButtonText}
+}
+
+/* Leave the name the full space beside the portrait on narrow maps. */
+@media(max-width:420px){
+ .interactive-explorer .profile-name-row .profile-name-and-star{display:contents}
+ .interactive-explorer .profile-name-row h2{grid-row:1;grid-column:2/-1;font-size:19px;line-height:1.25}
+ .interactive-explorer .profile-name-row .profile-symbols{grid-row:2;grid-column:2}
+ .interactive-explorer .profile-name-row .profile-status-actions{grid-row:2;grid-column:3}
+ .interactive-explorer .profile-name-row .profile-portrait{grid-row:1/3;align-self:start}
+ .profile.scout-profile .migration-highlights strong{font-size:20px}
+ .profile.profile-expanded .profilemetrics strong{font-size:18px}
+}
+@media(max-width:650px){
+ .profile-data-list:lang(de)>div{grid-template-columns:94px minmax(0,1fr)}
 }
