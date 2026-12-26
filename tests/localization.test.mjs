@@ -49,11 +49,21 @@ test('player-facing API and trade errors have catalog entries',()=>{
 
 test('translated messages retain interpolated names and no scoring or preference data changes',async()=>{
  await build({entryPoints:['app/locale.ts'],outfile:'.runner/test-locale.mjs',bundle:true,format:'esm',platform:'node',external:['react']});
- const {setLanguage,t,storedMessage,formatDateParts,shortPoints,quantity}=await import('../.runner/test-locale.mjs');
+ const {setLanguage,t,storedMessage,requestError,formatDateParts,shortPoints,quantity}=await import('../.runner/test-locale.mjs');
  const previous=globalThis.document;globalThis.document={documentElement:{lang:'en'}};
  try{
   for(const lang of ['en','es','de','fr','ar']){
    setLanguage(lang);
+   const translated=key=>lang==='en'?key:catalog[key][lang];
+   for(const raw of ['Failed to fetch','NetworkError when attempting to fetch resource.','Load failed','Network request failed','The Internet connection appears to be offline.','The network connection was lost.']){
+    const error=new TypeError(raw);
+    assert.equal(storedMessage(requestError(error,'read')),translated('Check your connection and retry.'));
+    assert.equal(storedMessage(requestError(error,'write')),translated('The connection was interrupted. Refresh to check whether your change was saved before trying again.'));
+   }
+   assert.equal(requestError(Error('It is another player’s turn'),'write'),'It is another player’s turn');
+   for(const key of ['The request timed out. Please retry.','The request timed out. Refresh to check whether your change was saved before trying again.']){
+    assert.equal(storedMessage(key),translated(key));
+   }
    const expected={
     en:['0 birds','1 bird','2 birds','1 stork','1 player','1 pick','1.0 year'],
     es:['0 aves','1 ave','2 aves','1 cigüeña','1 jugador','1 turno','1,0 año'],

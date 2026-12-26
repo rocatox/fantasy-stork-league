@@ -5494,5 +5494,29 @@
     "de": "Kilometer",
     "fr": "kilomètre",
     "ar": "كيلومتر"
+  },
+  "The request timed out. Please retry.": {
+    "es": "La solicitud tardó demasiado. Inténtalo de nuevo.",
+    "de": "Die Anfrage hat zu lange gedauert. Versuche es erneut.",
+    "fr": "La demande a pris trop de temps. Réessayez.",
+    "ar": "انتهت مهلة الطلب. يُرجى المحاولة مرة أخرى."
+  },
+  "The request timed out. Refresh to check whether your change was saved before trying again.": {
+    "es": "La solicitud tardó demasiado. Actualiza la página y comprueba si se guardó el cambio antes de volver a intentarlo.",
+    "de": "Die Anfrage hat zu lange gedauert. Lade die Seite neu und prüfe, ob deine Änderung gespeichert wurde, bevor du es erneut versuchst.",
+    "fr": "La demande a pris trop de temps. Actualisez la page et vérifiez si votre modification a été enregistrée avant de réessayer.",
+    "ar": "انتهت مهلة الطلب. حدّث الصفحة وتحقّق من حفظ التغيير قبل المحاولة مرة أخرى."
+  },
+  "The connection was interrupted. Refresh to check whether your change was saved before trying again.": {
+    "es": "Se interrumpió la conexión. Actualiza la página y comprueba si se guardó el cambio antes de volver a intentarlo.",
+    "de": "Die Verbindung wurde unterbrochen. Lade die Seite neu und prüfe, ob deine Änderung gespeichert wurde, bevor du es erneut versuchst.",
+    "fr": "La connexion a été interrompue. Actualisez la page et vérifiez si votre modification a été enregistrée avant de réessayer.",
+    "ar": "انقطع الاتصال. حدّث الصفحة وتحقّق من حفظ التغيير قبل المحاولة مرة أخرى."
+  },
+  "Device storage is unavailable and account sync failed. Try saving again.": {
+    "es": "El almacenamiento del dispositivo no está disponible y la sincronización de la cuenta falló. Intenta guardar de nuevo.",
+    "de": "Der Gerätespeicher ist nicht verfügbar und die Kontosynchronisierung ist fehlgeschlagen. Versuche erneut zu speichern.",
+    "fr": "Le stockage de l’appareil est indisponible et la synchronisation du compte a échoué. Réessayez d’enregistrer vos préférences.",
+    "ar": "التخزين على الجهاز غير متاح وتعذّرت مزامنة الحساب. حاول الحفظ مرة أخرى."
   }
 }

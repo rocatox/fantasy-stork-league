@@ -358,7 +358,29 @@ try{
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('End');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard End and Enter',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Typical arrival')});
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('Home');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard Home returns to alphabetical order',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Name A')});
  
- await page.goto('http://127.0.0.1:4197/?view=settings');await page.waitForTimeout(600);await page.evaluate(()=>window.failPreference=true);await page.getByRole('button',{name:'Light',exact:true}).click();await page.waitForTimeout(200);results.push({label:'failed preference offers retry',passed:await page.getByRole('button',{name:'Retry save'}).count()===1});await page.evaluate(()=>window.failPreference=false);await page.getByRole('button',{name:'Retry save'}).click();await page.waitForTimeout(200);results.push({label:'preference retry recovers',passed:await page.getByRole('button',{name:'Retry save'}).count()===0});
+ await page.goto('http://127.0.0.1:4197/?view=settings');await page.waitForTimeout(600);await page.evaluate(()=>window.failPreference=true);await page.getByRole('button',{name:'Light',exact:true}).click();await page.waitForTimeout(200);results.push({label:'failed preference offers retry',passed:await page.getByRole('button',{name:'Retry save'}).count()===1});const preferenceLabels=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
+ const languageChoice=page.locator('.settings-row select').first();
+ const localOnly='Saved on this device; account sync failed. Try saving again.';
+ for(const lang of ['es','de','fr','ar']){
+  await languageChoice.selectOption(lang);
+  await page.locator('.settings-save').getByText(preferenceLabels['Retry save'][lang],{exact:true}).waitFor();
+  assert.ok((await page.locator('.settings-save').innerText()).includes(preferenceLabels[localOnly][lang]));
+ }
+ await page.evaluate(()=>{
+  const save=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){
+   if(key.startsWith('stork-preferences:'))throw new Error('Storage blocked');
+   return save.call(this,key,value);
+  };
+  window.restorePreferenceStorage=()=>{Storage.prototype.setItem=save;};
+ });
+ await languageChoice.selectOption('fr');
+ const bothFailed='Device storage is unavailable and account sync failed. Try saving again.';
+ await page.locator('.settings-save').filter({hasText:preferenceLabels[bothFailed].fr}).waitFor();
+ await page.evaluate(()=>window.restorePreferenceStorage());
+ await languageChoice.selectOption('auto');
+ await page.locator('.settings-save').filter({hasText:localOnly}).waitFor();
+ await page.evaluate(()=>window.failPreference=false);await page.getByRole('button',{name:'Retry save'}).click();await page.waitForTimeout(200);results.push({label:'preference retry recovers',passed:await page.getByRole('button',{name:'Retry save'}).count()===0});
  await page.emulateMedia({reducedMotion:'reduce'});await page.getByRole('combobox',{name:'Motion preference'}).selectOption('system');await page.waitForTimeout(100);results.push({label:'system reduced motion applied',passed:await page.evaluate(()=>document.documentElement.dataset.reducedMotion==='true')});
 
  // Forced colors and screen-reader semantics use the real components and synthetic API only.

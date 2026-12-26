@@ -85,6 +85,20 @@ function finalResult(message:string){
  return single?t('Your flock finished {0} with {1} point.',[rank,total]):t('Your flock finished {0} with {1} points.',[rank,total]);
 }
 
+
+// Keep the message key in state so a language change also updates open errors.
+// A connection failure during a write cannot tell us whether it committed.
+export function requestError(error:unknown,operation:'read'|'write',fallback='Unavailable'){
+ const message=typeof error==='string'?error:
+  error&&typeof error==='object'&&'message' in error&&typeof error.message==='string'?error.message:'';
+ if(/^(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource|Network request failed|The Internet connection appears to be offline|The network connection was lost)\.?$/i.test(message)){
+  return operation==='write'
+   ?'The connection was interrupted. Refresh to check whether your change was saved before trying again.'
+   :'Check your connection and retry.';
+ }
+ return message||fallback;
+}
+
 // Only call for application-authored messages, never names, league names or user reports.
 export function storedMessage(message:string):string{
  if(!message)return message;
