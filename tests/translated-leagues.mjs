@@ -106,6 +106,12 @@ try{
     assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
     await checkTimestampLayout(page,lang);
     if(lang==='ar'){
+     const ratios=page.locator('.flock-stats strong bdi');
+     assert.equal(await ratios.count(),2);
+     assert.ok(await ratios.evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).direction==='ltr')));
+     for(const selector of ['.last-finish','.race-feed']){
+      assert.match(await page.locator(selector).textContent(),/\u2066\+[\p{N}.,٫]+\u2069/u,'Keep the plus sign with the score in Arabic');
+     }
      assert.equal(await page.locator('.race-standings table').first().evaluate(e=>getComputedStyle(e).direction),'rtl');
      assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
      assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).textAlign),'right');
@@ -150,6 +156,37 @@ try{
   await page.locator('.playback-time').first().waitFor();
   await checkTimestampLayout(page,lang);
   await checkTimestampLayout(page,'en');
+  // Measure the native select's intrinsic width including its arrow and padding.
+  const range=page.locator('.map-options select');
+  await range.waitFor();
+  assert.ok(await range.evaluate(select=>{
+   const probe=select.cloneNode(true);
+   probe.style.cssText='position:absolute;visibility:hidden;width:max-content;max-width:none';
+   select.after(probe);
+   const fits=select.clientWidth>=probe.clientWidth-1;
+   probe.remove();
+   return fits;
+  }),lang+' playback range should fit its longest option');
+  if(width<=390){
+   // Wait for the route fit to settle. The portrait can cross the controls mid-animation.
+   await page.waitForFunction(async()=>{
+    const map=document.querySelector('.mercator-map');
+    const marker=map?.querySelector('.selected-portrait-marker');
+    const controls=map?.querySelector('.maptools');
+    if(!marker||!controls)return false;
+    const box=marker.getBoundingClientRect(),bounds=map.getBoundingClientRect();
+    if(box.top<=controls.getBoundingClientRect().bottom||box.bottom>bounds.bottom||
+       box.left<bounds.left||box.right>bounds.right)return false;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const next=marker.getBoundingClientRect();
+    return next.top===box.top&&next.left===box.left;
+   });
+   assert.ok(await page.locator('.profile-name-row h2 bdi').first().evaluate(el=>{
+    const word=document.createRange();
+    word.setStart(el.firstChild,0);word.setEnd(el.firstChild,'SkyCaptain'.length);
+    return word.getClientRects().length===1;
+   }),lang+' should keep the first word of the mixed-direction name together');
+  }
   if(lang==='ar'){
    const header=await page.locator('.listhead').evaluate(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('span').getBoundingClientRect();return {gap:s.left-r.left};});
    assert.ok(header.gap<30,'Arabic bird count belongs at left edge');

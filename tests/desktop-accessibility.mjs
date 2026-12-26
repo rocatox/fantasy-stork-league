@@ -92,12 +92,14 @@ try{
    await card.waitFor({state:'attached'});
    assert.equal(await card.locator('.skeleton-portrait,.profile-identity,img').count(),0);
    assert.equal(await card.locator('.migration-highlights').ariaSnapshot(),'');
-   const bars=card.locator('.migration-highlights strong,.profilemetrics strong');
-   assert.equal(await bars.count(),5);
-   assert.ok(await bars.evaluateAll(nodes=>nodes.every(node=>{
-    const bar=getComputedStyle(node,'::after');
-    return getComputedStyle(node).visibility==='hidden'&&bar.visibility==='visible'&&parseFloat(bar.width)>0;
+   const metrics=card.locator('.migration-highlights strong,.profilemetrics strong');
+   assert.equal(await metrics.count(),5);
+   assert.ok(await metrics.evaluateAll(nodes=>nodes.every(node=>{
+    const rect=node.getBoundingClientRect();
+    return rect.width>0&&rect.height>0&&getComputedStyle(node).visibility==='hidden'
+     &&getComputedStyle(node,'::after').content==='none';
    })));
+   await card.getByText('Spring migration record').waitFor();
   }finally{releaseHistory();historyGate=null;}
   await page.locator('.scout-card-slot[aria-busy=false] .profilemetrics strong').first().waitFor();
 
