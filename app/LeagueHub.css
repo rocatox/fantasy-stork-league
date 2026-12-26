@@ -248,3 +248,13 @@ html[data-theme=dark] .league-hub .draft-selection .draft-bird[aria-pressed=true
 .league-hub .league-prompt .draft-wait{display:block;margin:2px 0 0}
 .league-hub .league-prompt .draft-wait,.draft-turn-heading .draft-wait{font-size:12px;font-weight:700;color:#755000}
 html[data-theme=dark] .league-hub .draft-wait{color:#ffdc80}
+
+/* Query the space left after the portrait and full name, including in three-column flocks. */
+.flock-arrival-slot,.flock-arrival{display:none}
+@media(min-width:720px){
+ .flock-arrival-slot{display:block;flex:1 1 0;container-type:inline-size}
+ @container (min-width:12em){
+  .flock-arrival{display:block;text-align:end;white-space:nowrap;font-size:12px;font-weight:400;color:var(--muted)}
+  .flock-arrival bdi{font-weight:700}
+ }
+}

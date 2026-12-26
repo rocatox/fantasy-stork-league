@@ -58,7 +58,14 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  useEffect(()=>{if(view!=='settings')settingsReturnView.current=view;},[view]);
  useEffect(()=>{try{sessionStorage.setItem('stork-view',view);}catch{}const url=new URL(location.href);url.searchParams.set('view',view);if(view==='leagues'&&leagueId)url.searchParams.set('league',leagueId);else url.searchParams.delete('league');if(view!=='leagues'||leagueId)url.searchParams.delete('invite');history.replaceState(null,'',url.pathname+url.search+url.hash);},[view,leagueId]);
  useEffect(()=>{if(!message)return;const timeout=setTimeout(()=>setMessage(''),10000);return()=>clearTimeout(timeout);},[message]);
- const needsRankings=['success','arrival'].includes(sort)||view==='birds'||(view==='leagues'&&leagues.some(l=>l.id===leagueId&&l.status==='draft'));
+ const [wideFlocks,setWideFlocks]=useState(()=>window.matchMedia('(min-width:720px)').matches);
+ useEffect(()=>{
+  const media=window.matchMedia('(min-width:720px)');
+  const update=()=>setWideFlocks(media.matches);
+  media.addEventListener('change',update);
+  return ()=>media.removeEventListener('change',update);
+ },[]);
+ const needsRankings=['success','arrival'].includes(sort)||view==='birds'||(view==='leagues'&&leagues.some(l=>l.id===leagueId&&(l.status==='draft'||(wideFlocks&&l.status==='ready'&&l.picks.length>0))));
  const [rankings,setRankings]=useState<any>(null),[rankingsLoading,setRankingsLoading]=useState(false),[rankingsError,setRankingsError]=useState(false),[rankingsRetry,setRankingsRetry]=useState(0);
  useEffect(()=>{
   if(!loaded||!needsRankings||(rankings?.asOf===syncInfo.asOf&&(!rankings.pending||Date.now()-rankings.checkedAt<60000)))return;

@@ -91,6 +91,24 @@ try{
   const email=await page.getByRole('checkbox',{name:'Trades — Email',exact:true}).boundingBox(),inapp=await page.getByRole('checkbox',{name:'Trades — In-app',exact:true}).boundingBox();
   results.push({label:`${theme} ${width} notification columns`,passed:email.x<inapp.x&&await page.getByRole('checkbox',{name:'Stork updates — Email',exact:true}).count()===0});await page.getByRole('button',{name:'How to play',exact:true}).hover();await scan(`${theme} ${width} stork update settings`);
  }
+ // Direct entry on a phone should not fetch rankings just for flock rows.
+ const rankingRequests=[];
+ const trackRankings=req=>{if(req.url().includes('/api/history?rankings=1'))rankingRequests.push(req.url());};
+ page.on('request',trackRankings);
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');
+ const flockDate=page.locator('.roster-bird .flock-arrival').first();
+ await page.locator('.roster-bird').first().waitFor();
+ assert.equal(rankingRequests.length,0);
+ await page.setViewportSize({width:1440,height:900});
+ await flockDate.waitFor();
+ assert.equal(await flockDate.textContent(),'Typical arrival Mar 20');
+ assert.equal(rankingRequests.length,1);
+ await page.setViewportSize({width:390,height:1000});
+ assert.equal(await flockDate.isVisible(),false);
+ page.off('request',trackRankings);
+ results.push({label:'Flock dates load on wide screens and hide on phones',passed:true});
+
  // Replacement navigation must never submit a swap, even with a previous choice.
  const [firstPick,secondPick,thirdPick,otherPick]=league.picks;
  pendingBirdId=thirdPick.birdId;
