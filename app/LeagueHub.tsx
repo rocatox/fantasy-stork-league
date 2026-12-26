@@ -1,4 +1,4 @@
-import {t as tr,useLocale,currentLocale,storedMessage,countryName} from './locale';
+import {t as tr,useLocale,currentLocale,localizedDate,storedMessage,countryName} from './locale';
 import ScrollFade from './ScrollFade';
 import SearchableBirdSelect from './SearchableBirdSelect';
 import {SortFilter} from './FilterMenu';
@@ -18,6 +18,11 @@ import {inviteCode} from '../lib/invite.mjs';
 import RaceStandings from './RaceStandings';
 import './LeagueHub.css';
 const short=birdName;
+function FlockArrival({date}:{date?:string}){
+ if(!date)return null;
+ const value=localizedDate(new Date('2000-'+date+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'});
+ return <span className="flock-arrival-slot"><span className="flock-arrival">{tr("Typical arrival")} <bdi>{value}</bdi></span></span>;
+}
 const statusLabel:any={lobby:'Gathering players',draft:'Draft in progress',ready:'Draft complete',disbanded:'Disbanded'};
 function PoolSwap({replaceRef,league,userId,birds,pool,busy,action,incoming,setIncoming}:any){useLocale();
  const [review,setReview]=useState(false);
@@ -118,7 +123,7 @@ export default function LeagueHub({rosterReady,leagueNotice,clearLeagueNotice,au
  {league.status==='ready'&&!closed&&<TradePanel noticeId={leagueNotice?.id} proposalRef={proposalRef} key={league.id+':'+userId} league={league} userId={userId} birds={birds} busy={busy} action={action} onBird={onBird} swapPicker={<PoolSwap replaceRef={replaceRef} birds={birds} incoming={swapIncoming} setIncoming={setSwapIncoming} league={league} userId={userId} pool={pool} busy={busy} action={action}/>}/>}
 
  {league.status==='ready'&&closed&&<RaceStandings key={'standings:'+league.id} leagueId={league.id} userId={userId} race={league.standings} birds={birds} onBird={onBird} members={league.members} teamColors={teamColors}/>}
- {league.status!=='lobby'&&<TeamsContainer key={'teams:'+league.id} className={racePhase?"league-section race-disclosure":"league-section"}><TeamsHeading>{tr("Flocks")}</TeamsHeading><div className="league-teams">{league.members.map((m:any,i:number)=><div className="league-team" key={m.id} style={{borderTopColor:teamColors[i]}}><div><b className="team-name"><span className="team-manager-avatar" style={{borderColor:teamColors[i]}}>{m.imageUrl?<img src={m.imageUrl} alt="" width={28} height={28} referrerPolicy="no-referrer"/>:<span className="member-avatar-fallback" aria-hidden="true">{(m.name||'?').slice(0,1).toUpperCase()}</span>}</span><span>{m.name}{m.id===userId?tr(" (you)"):''}</span></b><span>{league.picks.filter((p:any)=>p.userId===m.id).length}{league.status==='draft'?'/'+league.size:tr(" storks")}</span></div><ul>{league.picks.filter((p:any)=>p.userId===m.id).map((p:any)=>{const bird=birds.find((b:any)=>b.id===p.birdId);return <li key={p.birdId}>{bird?<button className="roster-bird" onClick={()=>onBird(bird)}><Portrait bird={bird} className="league-portrait"/><span>{short(bird)} ↗</span></button>:<span>{short(p.bird||p.birdId)}</span>}
+ {league.status!=='lobby'&&<TeamsContainer key={'teams:'+league.id} className={racePhase?"league-section race-disclosure":"league-section"}><TeamsHeading>{tr("Flocks")}</TeamsHeading><div className="league-teams">{league.members.map((m:any,i:number)=><div className="league-team" key={m.id} style={{borderTopColor:teamColors[i]}}><div><b className="team-name"><span className="team-manager-avatar" style={{borderColor:teamColors[i]}}>{m.imageUrl?<img src={m.imageUrl} alt="" width={28} height={28} referrerPolicy="no-referrer"/>:<span className="member-avatar-fallback" aria-hidden="true">{(m.name||'?').slice(0,1).toUpperCase()}</span>}</span><span>{m.name}{m.id===userId?tr(" (you)"):''}</span></b><span>{league.picks.filter((p:any)=>p.userId===m.id).length}{league.status==='draft'?'/'+league.size:tr(" storks")}</span></div><ul>{league.picks.filter((p:any)=>p.userId===m.id).map((p:any)=>{const bird=birds.find((b:any)=>b.id===p.birdId);return <li key={p.birdId}>{bird?<button className="roster-bird" onClick={()=>onBird(bird)}><Portrait bird={bird} className="league-portrait"/><span>{short(bird)} ↗</span><FlockArrival date={rankings?.[bird.id]?.typicalArrival}/></button>:<span>{short(p.bird||p.birdId)}</span>}
  {rosterReady&&!bird&&!p.replacementRequired&&!closed&&['draft','ready'].includes(league.status)&&
   <small>{tr("Tracking status under review")}</small>}
  {p.replacementRequired&&(league.status==='ready'&&!closed&&m.id===userId?
