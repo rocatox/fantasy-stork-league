@@ -37,19 +37,31 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
    }
   }
   if(width===390&&theme==='light'){
-   assert.equal(await page.locator('.availability-filter').count(),0);
-   league.status='draft';league.picks=league.picks.slice(0,1);
-   await page.goto('http://127.0.0.1:4197/?view=birds');
-   await page.locator('.availability-filter').click();
-   await page.getByRole('menuitemcheckbox',{name:league.name}).click();
-   await page.keyboard.press('Escape');
-   assert.equal(await page.locator('.scout-summary').count(),birds.length-1);
-   await page.getByRole('button',{name:'Migration map',exact:true}).click();
-   await page.locator('.birdrow').first().waitFor();
-   assert.equal(await page.locator('.birdrow').count(),birds.length-1);
-   await page.locator('.availability-filter').click();
-   await page.getByRole('menuitem',{name:'Clear',exact:true}).click();
-   assert.equal(await page.locator('.birdrow').count(),birds.length);
+   const filter=page.locator('.availability-filter');
+   for(const stage of ['ready','draft']){
+    league.status=stage;
+    if(stage==='draft')league.picks=league.picks.slice(0,1);
+    await page.goto('http://127.0.0.1:4197/?view=birds');
+    await filter.click();
+    await page.getByRole('menuitemcheckbox',{name:league.name}).click();
+    await page.keyboard.press('Escape');
+    const remaining=birds.length-league.picks.length;
+    assert.equal(await page.locator('.scout-summary').count(),remaining);
+    await page.getByRole('button',{name:'Migration map',exact:true}).click();
+    await page.locator('.birdrow').first().waitFor();
+    assert.equal(await page.locator('.birdrow').count(),remaining);
+    await filter.click();
+    await page.getByRole('menuitem',{name:'Clear',exact:true}).click();
+    assert.equal(await page.locator('.birdrow').count(),birds.length);
+   }
+   for(const [status,year] of [['lobby',2027],['ready',2026]]){
+    league.status=status;league.year=year;
+    await page.goto('http://127.0.0.1:4197/?view=leagues');
+    await page.getByText(league.name,{exact:true}).first().waitFor({state:'attached'});
+    await page.getByRole('button',{name:'Scout storks',exact:true}).click();
+    await page.locator('.scout-summary').first().waitFor();
+    assert.equal(await filter.count(),0);
+   }
   }
   for(const stage of ['lobby','draft','ready','race']){
    league.status=stage==='race'?'ready':stage;league.year=stage==='race'?2026:2027;league.picks=stage==='draft'||stage==='lobby'?[]:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'}));
