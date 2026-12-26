@@ -33,11 +33,18 @@ jobs:
         run: node scripts/build-runner.mjs
       # Exercise the production assets with a real service worker on loopback.
       # Keep hardware-sensitive layout and trail benchmarks outside required CI.
-      - run: npx playwright install --with-deps --only-shell chromium
-      - name: Production startup, offline navigation and app updates (isolated)
+      - id: installed_browsers
+        run: npx playwright install --with-deps --only-shell chromium firefox
+      - name: Production startup, offline navigation and app updates (Chromium)
         run: npm run test:installed
         env:
           AUDIT_BROWSER: chromium
+      - name: Production startup, offline navigation and app updates (Firefox)
+        # Preserve both results even if the Chromium checks fail.
+        if: ${{ !cancelled() && steps.installed_browsers.outcome == 'success' }}
+        run: npm run test:installed
+        env:
+          AUDIT_BROWSER: firefox
   browser:
     name: Desktop regressions (${{ matrix.browser }})
     if: github.event.repository.private == false

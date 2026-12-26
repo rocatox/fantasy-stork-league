@@ -18,6 +18,12 @@ failure recovery, and the retained keyboard/focus rollback and scrolling behavio
 Browser tests use a fixed off-season date so calendar changes cannot advance their
 synthetic league into another phase.
 
+The build job also runs the installed-app suite against the same production
+assets in Chromium and Firefox. It checks desktop and narrow-screen startup,
+lazy loading and retry, offline deep links, reconnect, service worker replacement
+and app updates. These are browser checks on loopback. OS installation and
+launch from a home screen still require physical-device testing.
+
 The workflow receives no production secrets, uses read-only repository permissions,
 does not persist checkout credentials, and never deploys or imports real data.
 Backend tests preload `tests/no-network.mjs` to reject unexpected HTTP until a
@@ -29,6 +35,11 @@ older checks on the same branch/PR. Sync and backup concurrency is separate.
 
 For local browser checks, run `npx playwright install chromium firefox` after
 `npm ci`, set `AUDIT_BROWSER=chromium` or `firefox`, then run `npm run test:browser`.
+For installed-app checks, run `npm run build` once, then `npm run test:installed`
+with each browser setting. Both engines simulate an unreachable server. In
+Playwright Firefox the offline-to-online transition starts on the fallback page
+because restoring connectivity across navigation can omit the online event.
+See [WebKit checks](docs/webkit-checks.md) for the separate weekly workflow.
 Without an override, Windows continues to use installed Edge. Browser dependencies
 are pinned development dependencies. These checks are not a physical Zen trackpad
 or assistive-technology certification. The `main` branch requires pull requests and all three checks from GitHub Actions,
