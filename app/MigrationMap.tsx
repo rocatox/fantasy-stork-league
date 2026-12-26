@@ -9,7 +9,7 @@ import {birdName} from '../lib/bird-name.mjs';
 import {createPortal} from 'react-dom';
 import {playbackRanges} from '../lib/map-explorer.mjs';
 import {nearbyMarkers} from '../lib/marker-hit.mjs';
-import {useEffect,useMemo,useRef,useState,useId,memo} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,useId,memo} from 'react';
 import countries from './display-map';
 import {portraitSource} from '../lib/portrait-source.mjs';
 import {mercator,fitCamera,trackPoints,observationIndex,trailSegments,replayPosition} from '../lib/map-geometry.mjs';
@@ -49,18 +49,27 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const zoomFrame=useRef(0),panFrame=useRef(0),pendingPan=useRef<typeof camera|null>(null);
  function panTo(target:typeof camera){pendingPan.current=target;if(!panFrame.current)panFrame.current=requestAnimationFrame(()=>{panFrame.current=0;if(pendingPan.current){setCamera(pendingPan.current);pendingPan.current=null;}});}
 
- function stopZoom(cancelWheel=true){cancelAnimationFrame(zoomFrame.current);zoomFrame.current=0;if(cancelWheel)wheelCancel.current();}
+ const reducedMotion=useRef(prefs.reduced);
+ const zoomTarget=useRef<typeof camera|null>(null);
+ function stopZoom(cancelWheel=true){zoomTarget.current=null;cancelAnimationFrame(zoomFrame.current);zoomFrame.current=0;if(cancelWheel)wheelCancel.current();}
  useEffect(()=>()=>{stopZoom();cancelAnimationFrame(panFrame.current);},[]);
+ // Finish an in-flight route fit or reset immediately if motion is reduced.
+ useLayoutEffect(()=>{
+  reducedMotion.current=prefs.reduced;
+  const target=zoomTarget.current;
+  if(prefs.reduced&&target){stopZoom();setCamera(target);}
+ },[prefs.reduced]);
  function animateCamera(target:typeof camera,duration=480,automatic=false){
   if(automatic)mapPriority.fit(prefs.reduced?0:duration+100);
   else mapPriority.hold(duration+1200);
   stopZoom();
   if(prefs.reduced){setCamera(target);return;}
+  zoomTarget.current=target;
   const start=camera,began=performance.now();
   function tick(now:number){
    const t=Math.min(1,(now-began)/duration),ease=t*t*(3-2*t);
    setCamera({x:start.x+(target.x-start.x)*ease,y:start.y+(target.y-start.y)*ease,units:start.units*Math.pow(target.units/start.units,ease)});
-   if(t<1)zoomFrame.current=requestAnimationFrame(tick);else zoomFrame.current=0;
+   if(t<1)zoomFrame.current=requestAnimationFrame(tick);else {zoomFrame.current=0;zoomTarget.current=null;}
   }
   zoomFrame.current=requestAnimationFrame(tick);
  }
@@ -96,19 +105,28 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
  const followTarget=useRef<number[]|null>(null);
  followTarget.current=position&&cursor>=Date.parse(selectedPoints[0]?.[2])?position.xy:null;
  useEffect(()=>{
-  if(!follow||playing)return;stopZoom();let frame=0,previous=performance.now();
+  if(!follow||playing)return;
+  stopZoom();
+  if(prefs.reduced)return;
+  let frame=0,previous=performance.now();
 
   function tick(now:number){
    const elapsed=Math.min(64,now-previous);previous=now;const target=followTarget.current;
    if(target&&!document.hidden)setCamera(c=>{
     const dx=target[0]-c.x,dy=target[1]-c.y;if(dx===0&&dy===0)return c;
-    const settled=Math.hypot(dx,dy)<c.units*.1,weight=prefs.reduced||settled?1:1-Math.exp(-elapsed/180);
+    const settled=Math.hypot(dx,dy)<c.units*.1,weight=settled?1:1-Math.exp(-elapsed/180);
     return {...c,x:c.x+dx*weight,y:c.y+dy*weight};
    });
    frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
  },[follow,playing,prefs.reduced]);
+ // With reduced motion, paused Follow only needs an update when the position changes.
+ const [followX,followY]=followTarget.current||[];
+ useEffect(()=>{
+  if(prefs.reduced&&follow&&!playing&&followX!=null&&followY!=null)
+   setCamera(c=>c.x===followX&&c.y===followY?c:{...c,x:followX,y:followY});
+ },[prefs.reduced,follow,playing,followX,followY]);
  useEffect(()=>{
   if(!playing||!replay||first===last)return;
   let cursor=Math.max(first,Math.min(last,time||last)),previous=performance.now(),frame=0;
@@ -142,7 +160,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
   wheelCancel.current=cancel;
   function tick(){
    frame=0;if(!pending)return;
-   const base=cameraRef.current,target=pending,weight=prefs.reduced?1:.4;
+   const base=cameraRef.current,target=pending,weight=reducedMotion.current?1:.4;
    const settled=Math.abs(target.units-base.units)<base.units*.001;
    const next=settled||weight===1?target:{x:base.x+(target.x-base.x)*weight,y:base.y+(target.y-base.y)*weight,units:base.units+(target.units-base.units)*weight};
    cameraRef.current=next;setCamera(next);
@@ -156,7 +174,7 @@ function MigrationMap({birds,trail,color,onBird,replayStatus,onRetry,league=fals
   }
   el.addEventListener('wheel',wheel,{passive:false});el.addEventListener('pointerdown',cancel);
   return()=>{el.removeEventListener('wheel',wheel);el.removeEventListener('pointerdown',cancel);cancel();};
- },[prefs.reduced]);
+ },[]);
  function startGesture(){const p=[...pointers.current.values()];gesture.current={camera:pendingPan.current||camera,center:p.length===2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2}:p[0],distance:p.length===2?Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y):0};}
  function chooseMarker(b:any,origin?:SVGSVGElement){
   mapPriority.hold();
