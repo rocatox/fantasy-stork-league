@@ -1,0 +1,209 @@
+{
+  "signIn.start.titleCombined": {
+    "es": "Continuar a {{applicationName}}",
+    "ar": "المتابعة إلى {{applicationName}}"
+  },
+  "formFieldInputPlaceholder__emailAddress": {
+    "ar": "أدخل عنوان بريدك الإلكتروني"
+  },
+  "formFieldInputPlaceholder__emailAddress_username": {
+    "ar": "أدخل البريد الإلكتروني أو اسم المستخدم"
+  },
+  "formFieldInputPlaceholder__username": {
+    "ar": "أدخل اسم المستخدم"
+  },
+  "formFieldInput__emailAddress_format": {
+    "es": "Ejemplo: name@example.com",
+    "de": "Beispiel: name@example.com",
+    "fr": "Exemple : name@example.com",
+    "ar": "مثال: \u2066name@example.com\u2069"
+  },
+  "signUp.start.actionLink__use_email": {
+    "ar": "استخدم البريد الإلكتروني بدلاً من ذلك"
+  },
+  "signUp.start.subtitleCombined": {
+    "ar": "مرحبًا! أدخل بياناتك للبدء."
+  },
+  "userProfile.emailAddressPage.verifyTitle": {
+    "ar": "تحقّق من عنوان بريدك الإلكتروني"
+  },
+  "userProfile.emailAddressPage.formHint": {
+    "es": "Verifica esta dirección de correo electrónico antes de añadirla a tu cuenta.",
+    "ar": "تحقّق من عنوان البريد الإلكتروني قبل إضافته إلى حسابك."
+  },
+  "userProfile.start.connectedAccountsSection.subtitle__disconnected": {
+    "es": "Se ha desconectado esta cuenta.",
+    "ar": "تم فصل هذا الحساب."
+  },
+  "reverification.emailCode.title": {
+    "ar": "التحقّق مطلوب"
+  },
+  "reverification.emailCode.subtitle": {
+    "ar": "أدخل الرمز المرسل إلى بريدك الإلكتروني للمتابعة."
+  },
+  "reverification.emailCode.formTitle": {
+    "ar": "رمز التحقّق"
+  },
+  "reverification.emailCode.resendButton": {
+    "ar": "لم يصلك الرمز؟ أعد إرساله"
+  },
+  "reverification.noAvailableMethods.title": {
+    "ar": "تعذّر التحقّق من حسابك"
+  },
+  "reverification.noAvailableMethods.subtitle": {
+    "ar": "حدث خطأ"
+  },
+  "reverification.noAvailableMethods.message": {
+    "ar": "لا يمكن إتمام التحقّق لعدم إعداد وسيلة مصادقة مناسبة."
+  },
+  "reverification.alternativeMethods.blockButton__emailCode": {
+    "ar": "إرسال رمز إلى \u2068{{identifier}}\u2069"
+  },
+  "reverification.alternativeMethods.title": {
+    "ar": "استخدم طريقة أخرى"
+  },
+  "reverification.alternativeMethods.subtitle": {
+    "ar": "هل تواجه مشكلة؟ يمكنك استخدام إحدى هذه الطرق للتحقّق."
+  },
+  "reverification.alternativeMethods.actionText": {
+    "ar": "ألا تتوفّر لديك أيّ من هذه الطرق؟"
+  },
+  "reverification.alternativeMethods.actionLink": {
+    "ar": "الحصول على مساعدة"
+  },
+  "unstable__errors.form_username_invalid_length": {
+    "es": "El nombre de usuario debe tener entre {{min_length}} y {{max_length}} caracteres.",
+    "de": "Der Benutzername muss zwischen {{min_length}} und {{max_length}} Zeichen lang sein.",
+    "fr": "Le nom d’utilisateur doit comporter entre {{min_length}} et {{max_length}} caractères.",
+    "ar": "يجب أن يتراوح طول اسم المستخدم بين {{min_length}} و{{max_length}} حرفًا."
+  },
+  "signIn.emailLink.verifiedTransferable.title": {
+    "es": "Correo electrónico verificado",
+    "de": "E-Mail-Adresse bestätigt",
+    "fr": "Adresse e-mail vérifiée",
+    "ar": "تم التحقّق من البريد الإلكتروني"
+  },
+  "signIn.emailLink.verifiedTransferable.subtitle": {
+    "es": "Vuelve a la pestaña original para continuar.",
+    "de": "Kehren Sie zum ursprünglichen Tab zurück, um fortzufahren.",
+    "fr": "Revenez à l’onglet d’origine pour continuer.",
+    "ar": "عُد إلى علامة التبويب الأصلية للمتابعة."
+  },
+  "actionBlocked.title": {
+    "es": "No se pudo completar la solicitud",
+    "de": "Anfrage konnte nicht abgeschlossen werden",
+    "fr": "Impossible de traiter la demande",
+    "ar": "تعذّر إكمال الطلب"
+  },
+  "actionBlocked.subtitle": {
+    "es": "Por seguridad, no se pudo completar esta solicitud.",
+    "de": "Diese Anfrage konnte aus Sicherheitsgründen nicht abgeschlossen werden.",
+    "fr": "Pour votre sécurité, cette demande n’a pas pu aboutir.",
+    "ar": "تعذّر إكمال هذا الطلب حفاظًا على أمانك."
+  },
+  "actionBlocked.traceIdLabel": {
+    "es": "Referencia",
+    "de": "Referenz",
+    "fr": "Référence",
+    "ar": "المرجع"
+  },
+  "protectCheck.loading": {
+    "es": "Cargando…",
+    "de": "Wird geladen…",
+    "fr": "Chargement…",
+    "ar": "جارٍ التحميل…"
+  },
+  "protectCheck.title": {
+    "es": "Verificando tu solicitud",
+    "de": "Anfrage wird überprüft",
+    "fr": "Vérification de votre demande",
+    "ar": "جارٍ التحقّق من طلبك"
+  },
+  "protectCheck.subtitle": {
+    "es": "Espera mientras verificamos tu solicitud.",
+    "de": "Bitte warten Sie, während wir Ihre Anfrage überprüfen.",
+    "fr": "Veuillez patienter pendant la vérification de votre demande.",
+    "ar": "يُرجى الانتظار ريثما نتحقّق من طلبك."
+  },
+  "protectCheck.retryButton": {
+    "es": "Volver a intentar",
+    "de": "Erneut versuchen",
+    "fr": "Réessayer",
+    "ar": "إعادة المحاولة"
+  },
+  "unstable__errors.too_many_requests": {
+    "es": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+    "de": "Zu viele Anfragen. Versuchen Sie es später erneut.",
+    "fr": "Trop de demandes. Réessayez dans un instant.",
+    "ar": "طلبات كثيرة جدًا. حاول مرة أخرى لاحقًا."
+  },
+  "unstable__errors.oauth_access_denied": {
+    "es": "No autorizaste el acceso a tu cuenta.",
+    "de": "Sie haben den Zugriff auf Ihr Konto nicht erlaubt.",
+    "fr": "Vous n’avez pas autorisé l’accès à votre compte.",
+    "ar": "لم تسمح بالوصول إلى حسابك."
+  },
+  "unstable__errors.something_went_wrong": {
+    "es": "Algo salió mal. Inténtalo de nuevo.",
+    "de": "Ein Fehler ist aufgetreten. Versuchen Sie es erneut.",
+    "fr": "Une erreur est survenue. Réessayez.",
+    "ar": "حدث خطأ. حاول مرة أخرى."
+  },
+  "unstable__errors.external_account_not_found": {
+    "es": "No se encontró la cuenta. Regístrate o inicia sesión con otra cuenta.",
+    "de": "Konto nicht gefunden. Registrieren Sie sich oder melden Sie sich mit einem anderen Konto an.",
+    "fr": "Compte introuvable. Inscrivez-vous ou connectez-vous avec un autre compte.",
+    "ar": "لم يتم العثور على الحساب. أنشئ حسابًا أو سجّل الدخول بحساب آخر."
+  },
+  "unstable__errors.ticket_expired_code": {
+    "es": "El enlace ha caducado. Vuelve a empezar o solicita otro enlace.",
+    "de": "Der Link ist abgelaufen. Starten Sie neu oder fordern Sie einen neuen Link an.",
+    "fr": "Ce lien a expiré. Recommencez ou demandez un nouveau lien.",
+    "ar": "انتهت صلاحية الرابط. ابدأ من جديد أو اطلب رابطًا آخر."
+  },
+  "unstable__errors.ticket_invalid_code": {
+    "es": "El enlace ya no es válido o ya se ha usado. Solicita otro enlace.",
+    "de": "Der Link ist ungültig oder wurde bereits verwendet. Fordern Sie einen neuen Link an.",
+    "fr": "Ce lien est invalide ou a déjà été utilisé. Demandez un nouveau lien.",
+    "ar": "الرابط غير صالح أو سبق استخدامه. اطلب رابطًا جديدًا."
+  },
+  "unstable__errors.action_blocked": {
+    "es": "No se pudo completar la acción. Inténtalo más tarde o contacta con soporte si el problema persiste.",
+    "de": "Aktion fehlgeschlagen. Versuchen Sie es später erneut oder kontaktieren Sie bei anhaltenden Problemen den Support.",
+    "fr": "Action impossible. Réessayez plus tard ou contactez l’assistance si le problème persiste.",
+    "ar": "تعذّر إكمال الإجراء. حاول لاحقًا أو تواصل مع الدعم إذا استمرت المشكلة."
+  },
+  "unstable__errors.protect_check_timed_out": {
+    "es": "Se agotó el tiempo de verificación. Inténtalo de nuevo.",
+    "de": "Die Überprüfung hat zu lange gedauert. Versuchen Sie es erneut.",
+    "fr": "La vérification a pris trop de temps. Réessayez.",
+    "ar": "انتهت مهلة التحقّق. حاول مرة أخرى."
+  },
+  "unstable__errors.protect_check_execution_failed": {
+    "es": "No se pudo completar la verificación. Inténtalo de nuevo.",
+    "de": "Überprüfung fehlgeschlagen. Versuchen Sie es erneut.",
+    "fr": "La vérification a échoué. Réessayez.",
+    "ar": "تعذّر إتمام التحقّق. حاول مرة أخرى."
+  },
+  "reverification.alternativeMethods.getHelp.blockButton__emailSupport": {
+    "ar": "مراسلة الدعم"
+  },
+  "reverification.alternativeMethods.getHelp.title": {
+    "ar": "الحصول على مساعدة"
+  },
+  "reverification.alternativeMethods.getHelp.content": {
+    "ar": "إذا واجهت صعوبة في التحقّق من حسابك، راسلنا عبر البريد الإلكتروني لنساعدك."
+  },
+  "unstable__errors.protect_check_script_load_failed": {
+    "es": "No se pudo cargar la verificación. Comprueba tu conexión e inténtalo de nuevo o contacta con soporte.",
+    "de": "Die Überprüfung konnte nicht geladen werden. Prüfen Sie Ihre Verbindung oder kontaktieren Sie den Support.",
+    "fr": "Impossible de charger la vérification. Vérifiez votre connexion ou contactez l’assistance.",
+    "ar": "تعذّر تحميل التحقّق. تحقّق من الاتصال أو تواصل مع الدعم."
+  },
+  "unstable__errors.protect_check_required": {
+    "es": "Se requiere una verificación adicional que no se puede mostrar aquí. Inténtalo de nuevo o usa otro método.",
+    "de": "Eine zusätzliche Überprüfung ist hier nicht möglich. Versuchen Sie es erneut oder wählen Sie eine andere Anmeldemethode.",
+    "fr": "Une vérification supplémentaire est impossible ici. Réessayez ou utilisez une autre méthode de connexion.",
+    "ar": "يتعذّر عرض خطوة التحقّق الإضافية هنا. حاول مجددًا أو استخدم طريقة أخرى لتسجيل الدخول."
+  }
+}

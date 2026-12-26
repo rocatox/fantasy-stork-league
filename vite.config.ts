@@ -1,6 +1,7 @@
 import {defineConfig,normalizePath,type Plugin} from 'vite';
 import react from '@vitejs/plugin-react';
 import {cloudflare} from '@cloudflare/vite-plugin';
+import {clerkFallbacks} from './lib/clerk-fallbacks.mjs';
 import {encodeRing} from './lib/display-ring.mjs';
 
 // Pack only the display layer. Leave the source and scoring geometry intact.
@@ -34,4 +35,4 @@ const releaseMarker:Plugin={
     this.emitFile({type:'asset',fileName:'app-version.json',source:JSON.stringify({version})});
   }}
 };
-export default defineConfig({plugins:[packMap,react(),cloudflare(),releaseMarker],server:{host:'127.0.0.1'}});
+export default defineConfig({define:{__CLERK_FALLBACKS__:JSON.stringify(clerkFallbacks)},plugins:[packMap,react(),cloudflare(),releaseMarker],server:{host:'127.0.0.1'}});

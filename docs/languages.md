@@ -28,7 +28,17 @@ names, league/list names, report inputs or source citations. Unknown messages
 fall back to their original text. Study-owner attributions remain verbatim.
 
 The embedded Clerk components use the official `@clerk/localizations` package,
-with separate lazy-loaded locale chunks. This does not translate external
+with separate lazy-loaded locale chunks. A small set of labels for sign-in,
+Google, email codes, account actions and verification errors is bundled with
+the app. The build selects them from Clerk and applies the corrections in
+`lib/clerk-overrides.json`. These labels also apply after the full pack loads.
+If a pack fails to load, the app retries once after two seconds and again on
+reconnection while that language is active. Only the language file is retried.
+Less common provider screens may use Clerk's defaults until the pack loads.
+
+`npm run test:installed` exercises the language handoff with a simulated
+provider and blocked downloads. It does not sign anyone in. Check real
+provider dialogs separately. The website does not translate external
 provider pages, emails, third-party websites or the externally hosted Clerk
 Account Portal. Website language selection does not change notification channels
 or email delivery behavior. No translation service receives player data.
