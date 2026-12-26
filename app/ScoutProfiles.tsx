@@ -1,4 +1,4 @@
-import {t as tr,useLocale,storedMessage,countryName,localizedDate,currentLocale} from './locale';
+import {t as tr,arrivalRatio,useLocale,storedMessage,countryName,localizedDate,currentLocale} from './locale';
 import {useEffect,useRef,useState} from 'react';
 import BirdProfile from './BirdProfile';
 import {portraitSource} from '../lib/portrait-source.mjs';
@@ -24,6 +24,7 @@ export function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocal
  const loading=!info&&!error;
  return <div ref={ref} className={'scout-card-slot'+(loading?' scout-card-loading':'')} data-bird-id={bird.id} aria-busy={loading}>
   <div className="scout-card-content" inert={loading} aria-hidden={loading||undefined}>
+   <h2 className="sr-only">{birdName(bird)}</h2>
    <BirdProfile bird={bird} now={now} starred={starred} onStar={onStar} compact onMap={onMap} suppliedHistory={info||(error?{...placeholder,first:null}:placeholder)} historyUnavailable={!info&&!!error}/>
   </div>
   {loading&&<div className="scout-card-placeholder" role="status" aria-label={tr("Loading profile for ")+birdName(bird)}><span className="skeleton-portrait"/><span className="skeleton-line"/><span className="skeleton-record"/><span className="skeleton-line"/><span className="skeleton-line"/><span className="scout-loading-label">{tr("Loading profile…")}</span></div>}
@@ -49,10 +50,10 @@ function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
     </span></span>
     {note&&<span className="scout-note">{note}</span>}
      <span className="scout-date" aria-hidden={!!note}><small>{tr("Typical arrival")}</small>{date}</span>
-     <span className="scout-record" aria-hidden={!!note}><small>{tr("Successful arrivals")}</small><span>{note?'—':<><bdi dir="ltr">{rank.successes}/{rank.attempts}</bdi>
-      <em className="scout-percent">{Math.round(rank.successes*100/rank.attempts)}%</em></>}</span>
+     <span className="scout-record" aria-hidden={!!note}><small>{tr("Successful arrivals")}</small><span>{note?'—':<><span className="sr-only">{arrivalRatio(rank.successes,rank.attempts,true)}</span><bdi aria-hidden="true" dir="ltr">{rank.successes}/{rank.attempts}</bdi>
+      <em className="scout-percent" aria-hidden="true">{Math.round(rank.successes*100/rank.attempts)}%</em></>}</span>
      </span>
-     <span className="scout-spread" aria-hidden={!!note}><small>{tr("Spread")}</small>{spread==null?'—':spread.toLocaleString(currentLocale(),{maximumFractionDigits:1})+' '+tr("d")}</span>
+     <span className="scout-spread" aria-hidden={!!note}><small>{tr("Spread")}</small>{spread==null?'—':<><span aria-hidden="true">{spread.toLocaleString(currentLocale(),{maximumFractionDigits:1})} {tr("d")}</span><span className="sr-only">{spread.toLocaleString(currentLocale(),{style:'unit',unit:'day',unitDisplay:'long',maximumFractionDigits:1})}</span></>}</span>
     <span className="scout-country" aria-hidden="true">{location}</span>
     <span className="scout-distance" aria-hidden="true">{distance}</span>
     <svg className="scout-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>

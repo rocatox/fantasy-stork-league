@@ -3,7 +3,7 @@ import {useRef,useLayoutEffect,useState} from 'react';
 import {turn,teamSize,cutoff} from '../lib/rules.mjs';
 import {tradePartners} from '../lib/trades.mjs';
 import {birdName} from '../lib/bird-name.mjs';
-import {t as tr,localizedDate,useLocale} from './locale';
+import {t as tr,arrivalRatio,localizedDate,useLocale} from './locale';
 import {usePreferences} from './Preferences';
 import {ageLabel} from './BirdProfile';
 import Portrait from './Portrait';
@@ -76,7 +76,7 @@ export function DraftPreview({bird,rank,now,onClose,children}:any){
   <div className="pick-name"><Portrait bird={bird} className="league-portrait"/><div><b>{birdName(bird)}</b><BirdLists bird={bird} icons/>
    <small>{prefs.distance(bird.distanceToGermanyMiles)} {prefs.units} {tr("to Germany · Seen")} {ageLabel(bird.latestValidFixUtc,now)}</small></div></div>
   <div className="pick-stats"><span>{tr("Typical arrival")} <b>{rank?.typicalArrival?localizedDate(new Date('2000-'+rank.typicalArrival+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'}):'—'}</b></span>
-   <span>{tr("Successful arrivals")} <b>{rank?.attempts?rank.successes+'/'+rank.attempts:'—'}</b></span></div>
+   <span>{tr("Successful arrivals")} <b>{rank?.attempts?<><span className="sr-only">{arrivalRatio(rank.successes,rank.attempts)}</span><bdi aria-hidden="true" dir="ltr">{rank.successes}/{rank.attempts}</bdi></>:'—'}</b></span></div>
   <button className="profile-toggle" type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?tr("Hide profile"):tr("View profile")}</button>
   {children}
   {expanded&&<div className="scout-board scout-entry"><ScoutCard bird={bird} now={now} revision={bird.latestValidFixUtc}/></div>}

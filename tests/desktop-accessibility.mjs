@@ -68,6 +68,9 @@ try{
  if(process.env.AUDIT_MOBILE!=='true'&&process.env.AUDIT_STORK_NAV_ONLY!=='true'){
   const {checkMapKeyboard}=await import('./map-keyboard.mjs');
   await checkMapKeyboard({page,birds});
+  const {checkScreenReader}=await import('./screen-reader.mjs');
+  await checkScreenReader(page);
+  results.push({label:'Screen reader labels, headings and result announcements',passed:true});
   assert.deepEqual(errors,[]);
   if(process.env.AUDIT_MAP_KEYS_ONLY==='true'){await browser.close();server.close();process.exit(0);}
  }

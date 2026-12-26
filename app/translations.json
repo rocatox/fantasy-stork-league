@@ -1139,6 +1139,24 @@
     "fr": "saisons passées…",
     "ar": "المواسم السابقة…"
   },
+  "{0} out of {1}": {
+    "es": "{0} de {1}",
+    "de": "{0} von {1}",
+    "fr": "{0} sur {1}",
+    "ar": "{0} من أصل {1}"
+  },
+  "{0} out of {1}, {2}": {
+    "es": "{0} de {1}, {2}",
+    "de": "{0} von {1}, {2}",
+    "fr": "{0} sur {1}, {2}",
+    "ar": "{0} من أصل {1}، {2}"
+  },
+  "Matching storks: {0}": {
+    "es": "Cigüeñas que coinciden: {0}",
+    "de": "Passende Störche: {0}",
+    "fr": "Cigognes correspondantes : {0}",
+    "ar": "عدد طيور اللقلق المطابقة: {0}"
+  },
   "Successful arrivals": {
     "es": "Llegadas exitosas",
     "de": "Erfolgreiche Ankünfte",
