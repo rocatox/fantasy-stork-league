@@ -16,7 +16,7 @@
 </head>
 <body>
   <main>
-    <strong>Fantasy Stork League</strong>
+    <strong lang="en" dir="ltr">Fantasy Stork League</strong>
     <h1>Can’t reach the league</h1>
     <p>Check your connection and try again. We’ll retry this page when your device reconnects.</p>
     <button id="offline-retry" type="button">Try again</button>
@@ -28,14 +28,28 @@
       fr: ['Ligue inaccessible', 'Vérifiez votre connexion et réessayez. Cette page sera rechargée au retour de la connexion.', 'Réessayer'],
       ar: ['تعذر الوصول إلى الدوري', 'تحقق من اتصالك وحاول مرة أخرى. سنعيد تحميل هذه الصفحة عند عودة الاتصال.', 'إعادة المحاولة']
     };
-    const lang = (navigator.languages || [navigator.language]).map(tag => tag.split('-')[0])
-      .find(code => code === 'en' || messages[code]);
     const retry = document.getElementById('offline-retry');
-    if (messages[lang]) {
+    const fields = [document.querySelector('h1'), document.querySelector('p'), retry];
+    messages.en = fields.map(field => field.textContent);
+    // Standalone copy of the startup rules in lib/language.mjs. No network required.
+    function updateLanguage() {
+      let choice;
+      try {
+        choice = localStorage.getItem('stork-startup-language');
+        if (choice !== 'auto' && !Object.hasOwn(messages, choice)) {
+          choice = JSON.parse(localStorage.getItem('stork-preferences:guest') || 'null')?.language;
+        }
+      } catch {}
+      const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+      const lang = typeof choice === 'string' && Object.hasOwn(messages, choice) ? choice :
+        preferred.map(tag => tag.toLowerCase().split(/[-_]/)[0]).find(code => Object.hasOwn(messages, code)) || 'en';
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      [document.querySelector('h1').textContent, document.querySelector('p').textContent, retry.textContent] = messages[lang];
+      fields.forEach((field, i) => { field.textContent = messages[lang][i]; });
     }
+    updateLanguage();
+    window.addEventListener('languagechange', updateLanguage);
+    window.addEventListener('storage', updateLanguage);
     function reload() {
       if (retry.disabled) return;
       retry.disabled = true;
@@ -43,7 +57,7 @@
     }
     retry.addEventListener('click', reload);
     window.addEventListener('online', reload);
-    window.addEventListener('pageshow', () => { retry.disabled = false; });
+    window.addEventListener('pageshow', () => { retry.disabled = false; updateLanguage(); });
   </script>
 </body>
 </html>

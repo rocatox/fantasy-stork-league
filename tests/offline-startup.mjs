@@ -75,42 +75,69 @@ try{
     assert.equal(await response.finished(),null);
     await app.waitFor();
   }
+  const translations=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
+  const translated=(key,lang)=>translations[key]?.[lang]||key;
+  async function checkLanguage(lang){
+    await page.waitForFunction(expected=>document.documentElement.lang===expected,lang);
+    assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+  }
+  async function choose(lang){
+    await page.locator('.settings-toggle').click();
+    await page.locator('.settings-row select').first().selectOption(lang);
+    await checkLanguage(lang==='auto'?'en':lang);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('stork-startup-language')),lang);
+  }
+  const offlineLabels={es:'Volver a intentar',de:'Erneut versuchen',fr:'Réessayer',ar:'إعادة المحاولة',en:'Try again'};
   const retry=page.locator('#offline-retry');
   const routes=['/','/?invite=001234','/?view=leagues&league=sample#proposal=sample:trade:1','/?view=map&bird=audit-2'];
   const firefox=browser.browserType().name()==='firefox';
+  // Simulate an installation with a guest preference from before the language hint.
+  await page.goto(base+'/offline');
+  await page.evaluate(()=>localStorage.setItem('stork-preferences:guest',JSON.stringify({language:'ar'})));
   await page.goto(base+routes[1]);
+  await checkLanguage('ar');
+  await page.getByText(translated('Loading…','ar'),{exact:true}).waitFor();
   await page.getByRole('status').waitFor();
   const bodyTop=()=>page.evaluate(()=>document.body.getBoundingClientRect().top+scrollY);
   const loadingTop=await bodyTop();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   assert.equal(redirected,1);
-  await page.getByText(/retry automatically/).waitFor();
+  await page.getByText(translated('We couldn’t load the app. We’ll retry automatically.','ar'),{exact:true}).waitFor();
   stall=false;
-  await recover(()=>page.getByRole('button',{name:'Retry',exact:true}).click());
+  await recover(()=>page.getByRole('button',{name:translated('Retry','ar'),exact:true}).click());
+  await checkLanguage('ar');
   assert.equal(await bodyTop(),loadingTop,'Startup screen moved the document body');
   await page.setViewportSize({width:320,height:800});
   assert.equal(calls,2);
   assert.equal(new URL(page.url()).searchParams.get('invite'),'001234');
   console.log('PASS worker installation during stalled config, timeout, manual retry');
+  await choose('fr');
   failure=1;
   await recover(async()=>{
     await page.reload();
-    await page.getByText(/retry automatically/).waitFor();
+    await page.getByText(translated('We couldn’t load the app. We’ll retry automatically.','fr'),{exact:true}).waitFor();
   });
+  await checkLanguage('fr');
+  await choose('de');
   assert.equal(calls,4);
   failure=1;
   await page.reload();
-  await page.getByText(/retry automatically/).waitFor();
+  await page.getByText(translated('We couldn’t load the app. We’ll retry automatically.','de'),{exact:true}).waitFor();
   await ctx.setOffline(true);
   await recover(()=>ctx.setOffline(false));
+  await checkLanguage('de');
   assert.equal(calls,6);
   console.log('PASS automatic configuration recovery and reconnect');
   for(const [i,route] of routes.entries()){
+    const lang=['es','ar','de','fr'][i];
+    await choose(lang);
     const reconnect=i%2===1;
     down=true;
     if(reconnect&&!firefox)await ctx.setOffline(true);
     const response=await page.goto(base+route);
     await retry.waitFor();
+    await checkLanguage(lang);
+    assert.equal(await retry.innerText(),offlineLabels[lang]);
     assert.equal(response.status(),200);
     assert.equal(page.url(),base+route);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -131,16 +158,41 @@ try{
       down=false;
       await recover(()=>retry.click());
     }
+    await checkLanguage(lang);
     assert.equal(calls,before+1);
     const target=new URL(base+route),actual=new URL(page.url());
     for(const [key,value] of target.searchParams)assert.equal(actual.searchParams.get(key),value);
     assert.equal(actual.hash,target.hash);
     console.log('PASS offline route',route);
   }
+  // "Automatic" must follow browser changes, including when the fallback is already open.
+  await choose('auto');
   maintenance=true;await page.reload();await retry.waitFor();
+  // A suspended offline page can return after preferences change in another tab.
+  await page.evaluate(()=>{
+    localStorage.setItem('stork-startup-language','ar');
+    window.dispatchEvent(new Event('pageshow'));
+    window.dispatchEvent(new Event('languagechange'));
+  });
+  await checkLanguage('ar');
+  assert.equal(await retry.innerText(),offlineLabels.ar);
+  await page.evaluate(()=>{
+    localStorage.setItem('stork-startup-language','auto');
+    window.dispatchEvent(new Event('storage'));
+  });
+  await checkLanguage('en');
+  for(const [languages,lang] of [[['it','ar-EG'],'ar'],[['fr_CA'],'fr'],[['ja'],'en']]){
+    await page.evaluate(tags=>{
+      Object.defineProperty(navigator,'languages',{configurable:true,value:tags});
+      window.dispatchEvent(new Event('languagechange'));
+    },languages);
+    await checkLanguage(lang);
+    assert.equal(await retry.innerText(),offlineLabels[lang]);
+  }
   maintenance=false;await recover(()=>retry.click());
+  await checkLanguage('en');
   assert.deepEqual(await page.evaluate(async()=>{
-    const cache=await caches.open('stork-shell-offline-v2');
+    const cache=await caches.open('stork-shell-offline-v3');
     return (await cache.keys()).map(r=>new URL(r.url).pathname);
   }),['/offline.html']);
   assert.equal(writes,0);

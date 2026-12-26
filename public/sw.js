@@ -1,4 +1,4 @@
-const CACHE = 'stork-shell-offline-v2';
+const CACHE = 'stork-shell-offline-v3';
 const FALLBACK = '/offline.html';
 
 self.addEventListener('install', event => {
@@ -20,6 +20,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     await caches.delete('stork-shell-spread-wing-v1');
+    await caches.delete('stork-shell-offline-v2');
     await self.clients.claim();
   })());
 });

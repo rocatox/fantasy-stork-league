@@ -6,6 +6,12 @@ uses the browser's ordered language preferences, recognizes regional variants
 such as `fr-CA`, and falls back to English if none match. Browser preferences
 usually follow the computer settings but can be configured independently.
 
+Startup, retry and offline screens use the last language selected on this
+device, including Automatic. On shared devices this can be the previous
+player's language until sign-in resolves. The startup hint contains only
+a language code or `auto`. Older installations use the guest choice until
+the hint is saved. If storage is unavailable, these screens follow the browser.
+
 The choice uses the existing per-account/device preference storage and account
 sync. An explicit saved account preference wins; a new account without a language
 preference inherits the device's guest choice. Changing language does not remount

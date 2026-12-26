@@ -1,6 +1,7 @@
 import {maintainWorker} from '../lib/app-update.mjs';
 import {startConfig} from '../lib/startup.mjs';
-import {t as tr,useLocale} from '../app/locale';
+import {startupLanguage,watchStartupLanguage} from '../lib/language.mjs';
+import {setLanguage,t as tr,useLocale} from '../app/locale';
 import {playerUsername} from '../lib/usernames.mjs';
 import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -19,6 +20,8 @@ type StartupState =
 function Startup(){
   const locale=useLocale();
   const [state,setState]=useState<StartupState>({status:'loading'});
+  const ready=state.status==='ready';
+  React.useLayoutEffect(()=>{if(!ready)return watchStartupLanguage(setLanguage);},[ready]);
   const controller=React.useRef<ReturnType<typeof startConfig>|null>(null);
   useEffect(()=>{
     const task=startConfig(setState);
@@ -43,5 +46,6 @@ function Startup(){
   </main>;
 }
 
+setLanguage(startupLanguage());
 maintainWorker();
 createRoot(document.getElementById('root')!).render(<Startup/>);

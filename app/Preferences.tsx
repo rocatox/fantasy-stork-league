@@ -1,5 +1,5 @@
 import {t as tr,useLocale} from './locale';
-import {resolveLanguage} from '../lib/language.mjs';
+import {rememberLanguage,resolveLanguage,watchStartupLanguage} from '../lib/language.mjs';
 import {setLanguage} from './locale';
 import DeleteAccount from './DeleteAccount';
 import AccountPrivacy from './AccountPrivacy';
@@ -18,13 +18,25 @@ export function PreferencesProvider({auth,children}:any){useLocale();
  const [systemDark,setDark]=useState(()=>matchMedia('(prefers-color-scheme: dark)').matches),[systemReduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
  const owner=useRef(key);owner.current=key;
  useEffect(()=>watchDevicePreferences(window,document,({dark,reduced}:any)=>{setDark(dark);setReduced(reduced);}),[]);
- const remote=JSON.stringify(auth?.preferences||null);
- useEffect(()=>{setValue(readPreferences(auth,key));setSaving(false);setError('');},[key,remote]);
+ // Reset before committing effects so a newly resolved session never saves the previous language.
+ const source=JSON.stringify([key,auth?.preferences||null]);
+ const [loadedSource,setLoadedSource]=useState(source);
+ if(loadedSource!==source){
+  setLoadedSource(source);
+  setValue(readPreferences(auth,key));
+  setSaving(false);
+  setError('');
+ }
  const [browserLanguages,setBrowserLanguages]=useState(()=>navigator.languages?.length?[...navigator.languages]:[navigator.language]);
  useEffect(()=>{const change=()=>setBrowserLanguages(navigator.languages?.length?[...navigator.languages]:[navigator.language]);window.addEventListener('languagechange',change);return()=>window.removeEventListener('languagechange',change);},[]);
  const locale=resolveLanguage(value.language,browserLanguages);
  // Apply document direction before the toolbar and results are painted.
- useLayoutEffect(()=>{setLanguage(locale);},[locale]);
+ const ready=auth?.ready!==false;
+ useLayoutEffect(()=>{
+  if(!ready)return watchStartupLanguage(setLanguage);
+  setLanguage(locale);
+  rememberLanguage(value.language);
+ },[ready,locale,value.language]);
  const {dark,reduced}=resolvedPreferences(value,{dark:systemDark,reduced:systemReduced});
  useLayoutEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.reducedMotion=String(reduced);},[dark,reduced]);
  async function update(patch:any){const next=preferences({...value,...patch}),current=key;setValue(next);setError('');try{localStorage.setItem(key,JSON.stringify(next));}catch{setError(tr("Device storage is unavailable."));}if(auth?.signedIn&&auth?.savePreferences){setSaving(true);try{await auth.savePreferences(next);}catch{if(owner.current===current)setError(tr("Saved on this device; account sync failed. Try saving again."));}finally{if(owner.current===current)setSaving(false);}}}
