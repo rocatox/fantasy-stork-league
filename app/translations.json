@@ -4942,5 +4942,443 @@
     "de": "Neue Ankünfte und Korrekturen können Punkte ändern und die 72-stündige Prüfung neu starten. Die Ergebnisse stehen frühestens 72 Stunden nach Saisonende fest, sobald alle Prüfungen abgeschlossen sind.",
     "fr": "Les arrivées et corrections peuvent modifier les points et relancer la vérification de 72 heures. Les résultats sont définitifs au moins 72 heures après la saison, une fois les vérifications et contrôles de suivi terminés.",
     "ar": "قد تتغير النقاط مع الوصولات والتصحيحات وتبدأ مراجعة جديدة لمدة 72 ساعة. تصبح النتائج نهائية بعد مرور 72 ساعة على الأقل من نهاية الموسم واكتمال المراجعة وفحوص التتبع."
+  },
+  "Same-origin JSON required": {
+    "es": "Envía una solicitud JSON desde este sitio",
+    "de": "Sende eine JSON-Anfrage von dieser Website",
+    "fr": "Envoyez une requête JSON depuis ce site",
+    "ar": "أرسل طلب JSON من هذا الموقع"
+  },
+  "Account deletion is temporarily unavailable.": {
+    "es": "La eliminación de cuentas no está disponible temporalmente.",
+    "de": "Das Löschen des Kontos ist vorübergehend nicht möglich.",
+    "fr": "La suppression du compte est temporairement indisponible.",
+    "ar": "حذف الحساب غير متاح مؤقتًا."
+  },
+  "Sign in to delete your account.": {
+    "es": "Inicia sesión para eliminar tu cuenta.",
+    "de": "Melde dich an, um dein Konto zu löschen.",
+    "fr": "Connectez-vous pour supprimer votre compte.",
+    "ar": "سجّل الدخول لحذف حسابك."
+  },
+  "Invalid request": {
+    "es": "Solicitud no válida",
+    "de": "Ungültige Anfrage",
+    "fr": "Requête non valide",
+    "ar": "طلب غير صالح"
+  },
+  "Type DELETE to confirm permanent account deletion.": {
+    "es": "Escribe DELETE para confirmar la eliminación permanente de tu cuenta.",
+    "de": "Gib DELETE ein, um dein Konto endgültig zu löschen.",
+    "fr": "Saisissez DELETE pour confirmer la suppression définitive de votre compte.",
+    "ar": "اكتب DELETE لتأكيد حذف حسابك نهائيًا."
+  },
+  "A background update is finishing. Please retry deletion shortly.": {
+    "es": "Se está completando una actualización en segundo plano. Vuelve a intentar eliminar tu cuenta en breve.",
+    "de": "Eine Hintergrundaktualisierung wird abgeschlossen. Versuche gleich noch einmal, dein Konto zu löschen.",
+    "fr": "Une mise à jour en arrière-plan se termine. Réessayez de supprimer votre compte dans un instant.",
+    "ar": "يجري إكمال تحديث في الخلفية. أعد محاولة الحذف بعد قليل."
+  },
+  "Sign in to report a bug.": {
+    "es": "Inicia sesión para informar de un error.",
+    "de": "Melde dich an, um einen Fehler zu melden.",
+    "fr": "Connectez-vous pour signaler un problème.",
+    "ar": "سجّل الدخول للإبلاغ عن خلل."
+  },
+  "Enter a report.": {
+    "es": "Escribe un informe.",
+    "de": "Gib eine Fehlermeldung ein.",
+    "fr": "Rédigez un signalement.",
+    "ar": "أدخل بلاغًا."
+  },
+  "Report is too long.": {
+    "es": "El informe es demasiado largo.",
+    "de": "Die Fehlermeldung ist zu lang.",
+    "fr": "Le signalement est trop long.",
+    "ar": "البلاغ طويل جدًا."
+  },
+  "Invalid report.": {
+    "es": "Informe no válido.",
+    "de": "Ungültige Fehlermeldung.",
+    "fr": "Signalement non valide.",
+    "ar": "بلاغ غير صالح."
+  },
+  "Add a title (up to 100 characters), an area, and a description (10–4,000 characters).": {
+    "es": "Añade un título (hasta 100 caracteres), un área y una descripción (entre 10 y 4000 caracteres).",
+    "de": "Gib einen Titel (bis zu 100 Zeichen), einen Bereich und eine Beschreibung (10–4.000 Zeichen) an.",
+    "fr": "Ajoutez un titre (100 caractères maximum), une rubrique et une description (10 à 4 000 caractères).",
+    "ar": "أضف عنوانًا (حتى 100 حرف) وقسمًا ووصفًا (من 10 إلى 4000 حرف)."
+  },
+  "Please submit this as a new report.": {
+    "es": "Envíalo como un informe nuevo.",
+    "de": "Reiche dies als neue Fehlermeldung ein.",
+    "fr": "Envoyez un nouveau signalement.",
+    "ar": "أرسل هذا كبلاغ جديد."
+  },
+  "The report limit has been reached. Please try again later.": {
+    "es": "Se ha alcanzado el límite de informes. Inténtalo de nuevo más tarde.",
+    "de": "Das Meldelimit ist erreicht. Versuche es später erneut.",
+    "fr": "La limite de signalements est atteinte. Réessayez plus tard.",
+    "ar": "تم بلوغ الحد الأقصى للبلاغات. حاول مرة أخرى لاحقًا."
+  },
+  "Set a username of 15 characters or fewer through your account avatar before creating a league": {
+    "es": "Antes de crear una liga, abre el avatar de tu cuenta y elige un nombre de usuario de hasta 15 caracteres",
+    "de": "Lege vor dem Erstellen einer Liga über dein Profilbild einen Benutzernamen mit höchstens 15 Zeichen fest",
+    "fr": "Avant de créer une ligue, choisissez un nom d’utilisateur de 15 caractères maximum via votre avatar",
+    "ar": "قبل إنشاء دوري، اختر من صورة حسابك اسم مستخدم لا يتجاوز 15 حرفًا"
+  },
+  "You can belong to at most 6 active leagues; creating and joining is closed during the season": {
+    "es": "Puedes pertenecer a un máximo de 6 ligas activas. Durante la temporada no puedes crear ligas ni unirte a ellas.",
+    "de": "Du kannst höchstens 6 aktiven Ligen angehören. Während der Saison kannst du keine Ligen erstellen oder ihnen beitreten.",
+    "fr": "Vous pouvez participer à 6 ligues actives au maximum. Pendant la saison, vous ne pouvez ni créer ni rejoindre une ligue.",
+    "ar": "يمكنك المشاركة في 6 دوريات نشطة كحد أقصى. لا يمكنك إنشاء دوري أو الانضمام إليه أثناء الموسم."
+  },
+  "Set a username of 15 characters or fewer through your account avatar before joining a league": {
+    "es": "Antes de unirte a una liga, abre el avatar de tu cuenta y elige un nombre de usuario de hasta 15 caracteres",
+    "de": "Lege vor dem Beitritt zu einer Liga über dein Profilbild einen Benutzernamen mit höchstens 15 Zeichen fest",
+    "fr": "Avant de rejoindre une ligue, choisissez un nom d’utilisateur de 15 caractères maximum via votre avatar",
+    "ar": "قبل الانضمام إلى دوري، اختر من صورة حسابك اسم مستخدم لا يتجاوز 15 حرفًا"
+  },
+  "A league can only be disbanded before its draft is complete": {
+    "es": "Solo se puede disolver una liga antes de que termine la selección",
+    "de": "Eine Liga kann nur vor Abschluss der Auswahl aufgelöst werden",
+    "fr": "Une ligue ne peut être dissoute qu’avant la fin de la sélection",
+    "ar": "لا يمكن حل الدوري إلا قبل اكتمال الاختيار"
+  },
+  "Owner may start with at least 2 players": {
+    "es": "El anfitrión puede empezar cuando haya al menos 2 jugadores",
+    "de": "Der Gastgeber kann mit mindestens 2 Spielern starten",
+    "fr": "L’hôte peut commencer dès qu’il y a au moins 2 joueurs",
+    "ar": "يمكن للمضيف البدء عند وجود لاعبين على الأقل"
+  },
+  "Swaps are available for your own storks during the trade phase": {
+    "es": "Solo puedes cambiar tus propias cigüeñas durante la fase de intercambios",
+    "de": "In der Tauschphase kannst du nur eigene Störche gegen freie Störche auswechseln",
+    "fr": "Vous ne pouvez remplacer que vos propres cigognes pendant la phase d’échanges",
+    "ar": "يمكنك استبدال لقالقك فقط خلال مرحلة التبادل"
+  },
+  "Replacements are available for affected picks during the trade phase only": {
+    "es": "Solo puedes sustituir las cigüeñas afectadas durante la fase de intercambios",
+    "de": "Betroffene Störche kannst du nur in der Tauschphase ersetzen",
+    "fr": "Vous ne pouvez remplacer les cigognes concernées que pendant la phase d’échanges",
+    "ar": "لا يمكنك استبدال اللقالق المتأثرة إلا في مرحلة التبادل"
+  },
+  "Bird identity has not been verified; wait for the next discovery sync": {
+    "es": "La identidad de la cigüeña aún no se ha verificado. Espera a la próxima sincronización de detección.",
+    "de": "Die Identität des Storchs ist noch nicht bestätigt. Warte auf den nächsten Abgleich zur Vogelerkennung.",
+    "fr": "L’identité de la cigogne reste à vérifier. Attendez la prochaine synchronisation de détection.",
+    "ar": "لم يتم التحقق من هوية اللقلق بعد. انتظر مزامنة الاكتشاف التالية."
+  },
+  "Unknown action": {
+    "es": "Acción desconocida",
+    "de": "Unbekannte Aktion",
+    "fr": "Action inconnue",
+    "ar": "إجراء غير معروف"
+  },
+  "League disbanded: its draft was unfinished at the January 15 deadline": {
+    "es": "La liga se disolvió porque la selección no terminó antes del cierre del 15 de enero.",
+    "de": "Die Liga wurde aufgelöst, weil die Auswahl bei Fristablauf am 15. Januar noch nicht abgeschlossen war.",
+    "fr": "La ligue a été dissoute car la sélection était inachevée à l’échéance du 15 janvier.",
+    "ar": "حُلّ الدوري لعدم اكتمال الاختيار عند انتهاء المهلة في 15 يناير."
+  },
+  "Sign in to use your private lists": {
+    "es": "Inicia sesión para usar tus listas privadas",
+    "de": "Melde dich an, um deine privaten Listen zu verwenden",
+    "fr": "Connectez-vous pour utiliser vos listes privées",
+    "ar": "سجّل الدخول لاستخدام قوائمك الخاصة"
+  },
+  "Use a name of 1–15 characters and choose an icon": {
+    "es": "Usa un nombre de 1 a 15 caracteres y elige un icono",
+    "de": "Gib einen Namen mit 1–15 Zeichen ein und wähle ein Symbol",
+    "fr": "Choisissez un nom de 1 à 15 caractères et une icône",
+    "ar": "اختر اسمًا من حرف واحد إلى 15 حرفًا وأيقونة"
+  },
+  "Invalid bird membership": {
+    "es": "La selección de aves para esta lista no es válida",
+    "de": "Ungültige Vogelzuordnung zur Liste",
+    "fr": "Sélection d’oiseaux non valide pour cette liste",
+    "ar": "اختيار الطيور لهذه القائمة غير صالح"
+  },
+  "This bird is no longer available": {
+    "es": "Esta ave ya no está disponible",
+    "de": "Dieser Vogel ist nicht mehr verfügbar",
+    "fr": "Cet oiseau n’est plus disponible",
+    "ar": "لم يعد هذا الطائر متاحًا"
+  },
+  "You can have five lists. Each needs a different name and icon.": {
+    "es": "Puedes tener hasta cinco listas. Cada una debe tener un nombre y un icono distintos.",
+    "de": "Du kannst bis zu fünf Listen haben. Jede braucht einen eigenen Namen und ein eigenes Symbol.",
+    "fr": "Vous pouvez avoir jusqu’à cinq listes. Chacune doit avoir un nom et une icône distincts.",
+    "ar": "يمكنك إنشاء خمس قوائم كحد أقصى. يجب أن يكون لكل قائمة اسم وأيقونة مختلفان."
+  },
+  "Choose a list": {
+    "es": "Elige una lista",
+    "de": "Wähle eine Liste",
+    "fr": "Choisissez une liste",
+    "ar": "اختر قائمة"
+  },
+  "List not found": {
+    "es": "Lista no encontrada",
+    "de": "Liste nicht gefunden",
+    "fr": "Liste introuvable",
+    "ar": "لم يتم العثور على القائمة"
+  },
+  "Unknown list action": {
+    "es": "Acción de lista desconocida",
+    "de": "Unbekannte Listenaktion",
+    "fr": "Action de liste inconnue",
+    "ar": "إجراء غير معروف للقائمة"
+  },
+  "Notifications changed on another device. Please retry.": {
+    "es": "Las notificaciones cambiaron en otro dispositivo. Inténtalo de nuevo.",
+    "de": "Die Benachrichtigungen wurden auf einem anderen Gerät geändert. Versuche es erneut.",
+    "fr": "Les notifications ont changé sur un autre appareil. Réessayez.",
+    "ar": "تغيّرت الإشعارات على جهاز آخر. حاول مرة أخرى."
+  },
+  "Sign in to view notifications": {
+    "es": "Inicia sesión para ver las notificaciones",
+    "de": "Melde dich an, um Benachrichtigungen zu sehen",
+    "fr": "Connectez-vous pour voir les notifications",
+    "ar": "سجّل الدخول لعرض الإشعارات"
+  },
+  "Sign in to manage notifications": {
+    "es": "Inicia sesión para gestionar las notificaciones",
+    "de": "Melde dich an, um Benachrichtigungen zu verwalten",
+    "fr": "Connectez-vous pour gérer les notifications",
+    "ar": "سجّل الدخول لإدارة الإشعارات"
+  },
+  "Unknown notification action": {
+    "es": "Acción de notificación desconocida",
+    "de": "Unbekannte Benachrichtigungsaktion",
+    "fr": "Action de notification inconnue",
+    "ar": "إجراء غير معروف للإشعارات"
+  },
+  "Choose a notification": {
+    "es": "Elige una notificación",
+    "de": "Wähle eine Benachrichtigung",
+    "fr": "Choisissez une notification",
+    "ar": "اختر إشعارًا"
+  },
+  "Invalid notification preferences": {
+    "es": "Preferencias de notificación no válidas",
+    "de": "Ungültige Benachrichtigungseinstellungen",
+    "fr": "Préférences de notification non valides",
+    "ar": "إعدادات الإشعارات غير صالحة"
+  },
+  "Trading opens after the draft and closes January 15 at 11:59 p.m. Eastern": {
+    "es": "Los intercambios se abren tras la selección y se cierran el 15 de enero a las 23:59, hora del Este de EE. UU.",
+    "de": "Die Tauschphase beginnt nach der Auswahl und endet am 15. Januar um 23:59 Uhr US-Ostküstenzeit",
+    "fr": "Les échanges commencent après la sélection et se terminent le 15 janvier à 23 h 59, heure de l’Est des États-Unis",
+    "ar": "تبدأ التبادلات بعد الاختيار وتنتهي في 15 يناير الساعة 11:59 مساءً بتوقيت شرق الولايات المتحدة"
+  },
+  "Choose at least one stork from each roster, without duplicates": {
+    "es": "Elige al menos una cigüeña de cada equipo, sin repetir",
+    "de": "Wähle aus jedem Team mindestens einen Storch aus, ohne Dopplungen",
+    "fr": "Choisissez au moins une cigogne par équipe, sans doublons",
+    "ar": "اختر لقلقًا واحدًا على الأقل من كل فريق دون تكرار"
+  },
+  "You already have three pending trade proposals": {
+    "es": "Ya tienes tres propuestas de intercambio pendientes",
+    "de": "Du hast bereits drei offene Tauschangebote",
+    "fr": "Vous avez déjà trois propositions d’échange en attente",
+    "ar": "لديك بالفعل ثلاثة عروض تبادل معلّقة"
+  },
+  "These storks are no longer available to trade": {
+    "es": "Estas cigüeñas ya no están disponibles para el intercambio",
+    "de": "Diese Störche stehen nicht mehr zum Tausch zur Verfügung",
+    "fr": "Ces cigognes ne sont plus disponibles pour un échange",
+    "ar": "لم تعد هذه اللقالق متاحة للتبادل"
+  },
+  "This trade is no longer pending": {
+    "es": "Este intercambio ya no está pendiente",
+    "de": "Dieses Tauschangebot ist nicht mehr offen",
+    "fr": "Cet échange n’est plus en attente",
+    "ar": "لم يعد هذا التبادل معلّقًا"
+  },
+  "Only the proposer can cancel this trade": {
+    "es": "Solo quien propuso el intercambio puede cancelarlo",
+    "de": "Nur wer den Tausch angeboten hat, kann ihn zurückziehen",
+    "fr": "Seul l’auteur de la proposition peut annuler cet échange",
+    "ar": "وحده صاحب العرض يمكنه إلغاء هذا التبادل"
+  },
+  "Only the recipient can decline this trade": {
+    "es": "Solo quien recibió la propuesta puede rechazarla",
+    "de": "Nur der Empfänger kann dieses Tauschangebot ablehnen",
+    "fr": "Seul le destinataire peut refuser cet échange",
+    "ar": "وحده متلقي العرض يمكنه رفض هذا التبادل"
+  },
+  "Only the recipient can accept this trade": {
+    "es": "Solo quien recibió la propuesta puede aceptarla",
+    "de": "Nur der Empfänger kann dieses Tauschangebot annehmen",
+    "fr": "Seul le destinataire peut accepter cet échange",
+    "ar": "وحده متلقي العرض يمكنه قبول هذا التبادل"
+  },
+  "A roster has changed; this trade cannot be accepted": {
+    "es": "Ha cambiado un equipo. Ya no se puede aceptar este intercambio.",
+    "de": "Ein Team hat sich geändert. Dieser Tausch kann nicht mehr angenommen werden.",
+    "fr": "Un effectif a changé. Cet échange ne peut plus être accepté.",
+    "ar": "تغيّرت تشكيلة أحد الفريقين. لم يعد بالإمكان قبول هذا التبادل."
+  },
+  "Unknown trade action": {
+    "es": "Acción de intercambio desconocida",
+    "de": "Unbekannte Tauschaktion",
+    "fr": "Action d’échange inconnue",
+    "ar": "إجراء تبادل غير معروف"
+  },
+  "Request is too large": {
+    "es": "La solicitud es demasiado grande",
+    "de": "Die Anfrage ist zu groß",
+    "fr": "La requête est trop volumineuse",
+    "ar": "الطلب كبير جدًا"
+  },
+  "Service temporarily unavailable": {
+    "es": "Servicio temporalmente no disponible",
+    "de": "Dienst vorübergehend nicht verfügbar",
+    "fr": "Service temporairement indisponible",
+    "ar": "الخدمة غير متاحة مؤقتًا"
+  },
+  "Sign-in configuration is unavailable.": {
+    "es": "La configuración de inicio de sesión no está disponible.",
+    "de": "Die Anmeldekonfiguration ist nicht verfügbar.",
+    "fr": "La configuration de connexion est indisponible.",
+    "ar": "إعدادات تسجيل الدخول غير متاحة."
+  },
+  "Your session could not be verified. Please sign out and sign in again.": {
+    "es": "No se pudo verificar tu sesión. Cierra sesión y vuelve a iniciarla.",
+    "de": "Deine Sitzung konnte nicht bestätigt werden. Melde dich ab und wieder an.",
+    "fr": "Impossible de vérifier votre session. Déconnectez-vous puis reconnectez-vous.",
+    "ar": "تعذّر التحقق من جلستك. سجّل الخروج ثم سجّل الدخول مجددًا."
+  },
+  "Finish the account setup requested by Clerk, then sign in again.": {
+    "es": "Completa la configuración de la cuenta solicitada por Clerk y vuelve a iniciar sesión.",
+    "de": "Schließe die von Clerk angeforderte Kontoeinrichtung ab und melde dich erneut an.",
+    "fr": "Terminez la configuration du compte demandée par Clerk, puis reconnectez-vous.",
+    "ar": "أكمل إعداد الحساب الذي طلبه Clerk ثم سجّل الدخول مجددًا."
+  },
+  "Your session is not active. Please sign in again.": {
+    "es": "Tu sesión no está activa. Vuelve a iniciar sesión.",
+    "de": "Deine Sitzung ist nicht aktiv. Melde dich erneut an.",
+    "fr": "Votre session est inactive. Reconnectez-vous.",
+    "ar": "جلستك غير نشطة. سجّل الدخول مجددًا."
+  },
+  "This account is being deleted.": {
+    "es": "Esta cuenta se está eliminando.",
+    "de": "Dieses Konto wird gerade gelöscht.",
+    "fr": "Ce compte est en cours de suppression.",
+    "ar": "يجري حذف هذا الحساب."
+  },
+  "offers": {
+    "es": "ofrece",
+    "de": "bietet an",
+    "fr": "propose",
+    "ar": "يعرض"
+  },
+  "gave": {
+    "es": "entregó",
+    "de": "gab ab",
+    "fr": "a donné",
+    "ar": "قدّم"
+  },
+  "offered": {
+    "es": "ofreció",
+    "de": "bot an",
+    "fr": "a proposé",
+    "ar": "عرض"
+  },
+  "Cancelled by proposer": {
+    "es": "Cancelado por quien hizo la propuesta",
+    "de": "Vom Anbieter zurückgezogen",
+    "fr": "Annulé par l’auteur de la proposition",
+    "ar": "ألغاه صاحب العرض"
+  },
+  "Roster changed or a stork requires replacement": {
+    "es": "El equipo cambió o hay que sustituir una cigüeña",
+    "de": "Das Team hat sich geändert oder ein Storch muss ersetzt werden",
+    "fr": "L’effectif a changé ou une cigogne doit être remplacée",
+    "ar": "تغيّرت تشكيلة الفريق أو يلزم استبدال لقلق"
+  },
+  "Trading window closed": {
+    "es": "El período de intercambios terminó",
+    "de": "Die Tauschphase ist beendet",
+    "fr": "La période des échanges est terminée",
+    "ar": "انتهت فترة التبادل"
+  },
+  "Manager deleted their account": {
+    "es": "Un participante eliminó su cuenta",
+    "de": "Ein Mitspieler hat sein Konto gelöscht",
+    "fr": "Un participant a supprimé son compte",
+    "ar": "حذف أحد المشاركين حسابه"
+  },
+  "Earlier league update. View the league for current details.": {
+    "es": "Actualización anterior. Consulta la liga para ver los datos actuales.",
+    "de": "Frühere Ligameldung. Aktuelle Informationen findest du in der Liga.",
+    "fr": "Ancienne mise à jour. Consultez la ligue pour les détails actuels.",
+    "ar": "تحديث سابق للدوري. راجع الدوري للاطلاع على التفاصيل الحالية."
+  },
+  "A manager": {
+    "es": "Un participante",
+    "de": "Ein Mitspieler",
+    "fr": "Un participant",
+    "ar": "أحد المشاركين"
+  },
+  "Your flock finished {0} with {1} point.": {
+    "es": "Tu bandada terminó {0} con {1} punto.",
+    "de": "Dein Schwarm beendete das Rennen {0} mit {1} Punkt.",
+    "fr": "Votre volée a terminé {0} avec {1} point.",
+    "ar": "أنهى سربك في المركز {0} بمجموع {1} نقطة."
+  },
+  "Your flock finished the race with {0} points.": {
+    "es": "Tu bandada terminó la carrera con {0} puntos.",
+    "de": "Dein Schwarm beendete das Rennen mit {0} Punkten.",
+    "fr": "Votre volée a terminé la course avec {0} points.",
+    "ar": "أنهى سربك السباق بمجموع {0} نقطة."
+  },
+  "Your flock finished the race with {0} point.": {
+    "es": "Tu bandada terminó la carrera con {0} punto.",
+    "de": "Dein Schwarm beendete das Rennen mit {0} Punkt.",
+    "fr": "Votre volée a terminé la course avec {0} point.",
+    "ar": "أنهى سربك السباق بمجموع {0} نقطة."
+  },
+  "Waiting for the updated boundary check; retry after the next sync": {
+    "es": "Esperando la comprobación actualizada de los límites. Inténtalo tras la próxima sincronización.",
+    "de": "Die aktualisierte Grenzprüfung steht noch aus. Versuche es nach der nächsten Synchronisierung erneut.",
+    "fr": "Vérification des nouvelles limites en attente. Réessayez après la prochaine synchronisation.",
+    "ar": "بانتظار التحقق من الحدود المحدّثة. حاول مجددًا بعد المزامنة التالية."
+  },
+  "Sign in before managing leagues.": {
+    "es": "Inicia sesión antes de gestionar las ligas.",
+    "de": "Melde dich an, bevor du Ligen verwaltest.",
+    "fr": "Connectez-vous avant de gérer vos ligues.",
+    "ar": "سجّل الدخول قبل إدارة الدوريات."
+  },
+  "Your sign-in session is not ready. Finish signing in, then retry.": {
+    "es": "Tu sesión aún no está lista. Termina de iniciar sesión y vuelve a intentarlo.",
+    "de": "Deine Sitzung ist noch nicht bereit. Schließe die Anmeldung ab und versuche es erneut.",
+    "fr": "Votre session n’est pas encore prête. Terminez la connexion et réessayez.",
+    "ar": "جلستك ليست جاهزة بعد. أكمل تسجيل الدخول ثم حاول مجددًا."
+  },
+  "Unable to allocate invite code; retry shortly": {
+    "es": "No se pudo asignar un código de invitación. Inténtalo de nuevo en breve.",
+    "de": "Es konnte kein Einladungscode vergeben werden. Versuche es gleich noch einmal.",
+    "fr": "Impossible d’attribuer un code d’invitation. Réessayez dans un instant.",
+    "ar": "تعذّر تخصيص رمز دعوة. أعد المحاولة بعد قليل."
+  },
+  "Unauthorized": {
+    "es": "Sin autorización",
+    "de": "Nicht autorisiert",
+    "fr": "Accès non autorisé",
+    "ar": "غير مصرّح به"
+  },
+  "Method not allowed": {
+    "es": "Método no permitido",
+    "de": "Methode nicht erlaubt",
+    "fr": "Méthode non autorisée",
+    "ar": "الطريقة غير مسموح بها"
+  },
+  "Live data temporarily unavailable; please retry.": {
+    "es": "Los datos en directo no están disponibles temporalmente. Inténtalo de nuevo.",
+    "de": "Live-Daten sind vorübergehend nicht verfügbar. Versuche es erneut.",
+    "fr": "Les données en direct sont temporairement indisponibles. Réessayez.",
+    "ar": "البيانات المباشرة غير متاحة مؤقتًا. أعد المحاولة."
   }
 }
