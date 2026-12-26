@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {build} from 'esbuild';
 import ts from 'typescript';
-import {detectLanguage,resolveLanguage} from '../lib/language.mjs';
+import {detectLanguage,resolveLanguage,startupChoice,rememberLanguage,startupLanguageKey} from '../lib/language.mjs';
 import {preferences} from '../lib/preferences.mjs';
 const catalog=JSON.parse(fs.readFileSync(new URL('../app/translations.json',import.meta.url)));
 test('language detection honors ordered browser preferences and regional variants',()=>{
@@ -103,4 +103,30 @@ test('translated messages retain interpolated names and no scoring or preference
   setLanguage('en');assert.equal(globalThis.document.documentElement.dir,'ltr');
   for(const lang of ['es','de','fr']){setLanguage(lang);const name='Éloïse-Anne, North';const date=new Date('2026-11-02T12:00:00Z').toLocaleDateString(lang,{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});assert.equal(storedMessage(`On November 2, 2026, ${name} passed away. May we keep them in our hearts.`),t('On {0}, {1} passed away. May we keep them in our hearts.',[date,name]));}
  }finally{setLanguage('en');globalThis.document=previous;}
+});
+
+test('startup remembers only the language and tolerates damaged or blocked storage',()=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ const guest='stork-preferences:guest';
+ const data=new Map([[guest,JSON.stringify({language:'es'})]]);
+ try{
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+   getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)
+  }});
+  assert.equal(startupChoice(),'es');
+  rememberLanguage('ar');
+  assert.equal(startupChoice(),'ar');
+  rememberLanguage('auto');
+  assert.equal(startupChoice(),'auto');
+  data.set(startupLanguageKey,'constructor');
+  assert.equal(startupChoice(),'es');
+  data.set(guest,'{');
+  assert.equal(startupChoice(),'auto');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('blocked');}});
+  rememberLanguage('de');
+  assert.equal(startupChoice(),'auto');
+ }finally{
+  if(original)Object.defineProperty(globalThis,'localStorage',original);
+  else delete globalThis.localStorage;
+ }
 });

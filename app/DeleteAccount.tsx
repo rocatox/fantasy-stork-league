@@ -1,3 +1,4 @@
+import {startupLanguageKey} from '../lib/language.mjs';
 import {t as tr,useLocale,storedMessage} from './locale';
 import {useRef,useState} from 'react';
 export default function DeleteAccount({auth}:any){useLocale();
@@ -11,7 +12,7 @@ export default function DeleteAccount({auth}:any){useLocale();
    setAccepted(true);
    // Browser-local data is separate from Clerk/database storage. Other
    // devices cannot have their local browser storage erased remotely.
-   try{localStorage.removeItem('stork-preferences:'+auth.userId);localStorage.removeItem('stork-stars-v1');sessionStorage.removeItem('stork-view');}catch{}
+   try{localStorage.removeItem(startupLanguageKey);localStorage.removeItem('stork-preferences:'+auth.userId);localStorage.removeItem('stork-stars-v1');sessionStorage.removeItem('stork-view');}catch{}
    await auth.signOut?.();
   }catch(e:any){setError(e.message||tr("Deletion could not be started. Please try again."));}
   finally{sending.current=false;setBusy(false);}
