@@ -49,10 +49,12 @@ birds[2].displayName='الرحّالةالعربيةالطويلةجداً LongU
 league.name='دوري الأصدقاء — Spring 2026';
 league.members[0].name='ليلى (SkyCaptain)';league.members[1].name='Marc — نور';
 league.members[0].imageUrl='/stork-portraits/stork-01.webp';
+const sampleTrade={from:'audit-bob',to:'audit-alice',offer:[birds[3].id],request:[birds[0].id],createdAt:new Date(now).toISOString()};
 const fixtures=[
  {id:'death',title:'Remembering '+name,body:`On November 2, 2026, ${name} passed away. May we keep them in our hearts.`,category:'storks'},
  {id:'new',title:'A new stork to scout',body:name+' has joined the app. Explore their profile and migration history.',category:'storks'},
- {id:'trade',title:'Trade proposal',body:league.members[1].name+' offered a trade. Review the birds in your league.',category:'trades',leagueId:league.id,leagueName:league.name}
+ {id:league.id+':trade:done:cancelled',category:'trades',title:'Trade cancelled',body:'Marc → Sky. Trading window closed.',leagueId:league.id,actionable:false},
+ {id:league.id+':trade:open:pending',actionable:true,title:'Trade proposal',body:league.members[1].name+' offered a trade. Review the birds in your league.',category:'trades',leagueId:league.id,leagueName:league.name}
 ].map(x=>({...x,createdAt:now,read:false,active:true,emailSuppressed:true}));
 try{
  for(const lang of (process.env.AUDIT_LANGUAGE?[process.env.AUDIT_LANGUAGE]:['es','de','fr','ar']))for(const width of (process.env.AUDIT_WIDTHS?process.env.AUDIT_WIDTHS.split(',').map(Number):[1440,390,320]))for(const theme of ['light','dark']){
@@ -71,9 +73,19 @@ try{
   }),lang);
   for(const stage of ['lobby','draft','trade','race']){
    league.status=['race','trade'].includes(stage)?'ready':stage;league.year=stage==='race'?2026:2027;
+   league.trades=stage==='trade'?['pending','accepted','cancelled'].map(status=>({...sampleTrade,id:status,status,
+    resolvedAt:sampleTrade.createdAt,reason:status==='cancelled'?'Trading window closed':undefined})):[];
    league.standings={year:2026,status:'complete',provisional:true,teams:league.members.map(m=>({userId:m.id,name:m.name,rank:1,arrivals:2,points:8.5})),birds:league.picks.map((p,i)=>({birdId:p.birdId,userId:p.userId,rank:i<2?1:i+1,points:i<2?4.5:0,status:i===5?'nonfinisher':'racing',arrival:i<2?{observedAt:'2026-03-21T12:00:00Z'}:null}))};
    await page.goto(origin+'/?view=leagues&league=audit-league');await page.getByRole('heading',{name:league.name,exact:true}).waitFor();
    await page.getByRole('button',{name:tr('← Back to leagues'),exact:true}).waitFor();
+   if(stage==='trade'){
+    const panel=page.locator('.trade-panel');
+    await panel.locator('.trade-history summary').click();
+    const labels=await panel.locator('.exchange-label').allTextContents();
+    for(const verb of ['offers','would give','gave','offered','was asked for'])
+     assert.ok(labels.some(s=>s.endsWith(tr(verb))),lang+' '+verb);
+    assert.equal(await panel.locator('.activity-reason').innerText(),tr('Trading window closed'));
+   }
    if(stage==='draft'){
     const wait=page.locator('.draft-turn-heading .draft-wait');
     assert.ok((await wait.innerText()).replace(/[\u2068\u2069]/g,'').includes(tr('Turn open for {0} h').replace('{0}','25')));
@@ -114,9 +126,12 @@ try{
   }
   await page.getByRole('button',{name:new RegExp('^'+tr('Notifications'))}).click();
   const dialog=page.locator('.notifications-dialog');await dialog.locator('.notification-item').first().waitFor();
-  assert.equal(await dialog.locator('.notification-item').count(),3);
+  assert.equal(await dialog.locator('.notification-item').count(),fixtures.length);
   assert.ok(!(await dialog.innerText()).includes('Remembering '));
   const inbox=await dialog.innerText();
+  assert.ok(inbox.includes(tr('Trading window closed')));
+  assert.equal(await dialog.getByText(tr('View proposal →'),{exact:true}).count(),1);
+  assert.equal(await dialog.getByText(tr('View league →'),{exact:true}).count(),1);
   assert.ok(!inbox.includes('passed away'));assert.ok(!inbox.includes('offered a trade'));
   assert.ok(!inbox.includes('2001'));assert.ok(inbox.includes(expected.year));
   assert.ok((await dialog.innerText()).includes(name));

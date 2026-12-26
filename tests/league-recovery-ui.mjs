@@ -15,6 +15,7 @@ export async function checkLeagueRecovery({page,league,birds,results}){
     return route.fulfill({json:{left:true}});
    }
    if(interrupt)return route.abort('failed');
+   if(status===200&&req.postDataJSON().action==='proposeTrade')return route.fulfill({json:{league:state}});
    return route.fulfill({status,json:{error:status===401?'Sign in again':'League changed or its draft deadline passed. Refresh and try again.'}});
   }
   if(new URL(req.url()).pathname==='/api/birds'){
@@ -127,6 +128,16 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   assert.equal(writes.pop(),'proposeTrade');
   assert.equal(writes.length,baseline[2]);
   results.push({label:'Interrupted swaps and trade proposals refresh without replay',passed:true});
+  assert.equal(await form.locator('input:checked').count(),2);
+  status=200;
+  await submit.click();
+  await page.locator('.message').filter({hasText:'Trade proposal sent.'}).waitFor();
+  await form.getByRole('button',{name:'Trade with: Choose a player'}).waitFor();
+  assert.equal(await form.locator('.trade-rosters,.deal-summary,.trade-profiles').count(),0);
+  assert.ok(await submit.isDisabled());
+  assert.equal(writes.pop(),'proposeTrade');
+  assert.equal(writes.length,baseline[2]);
+  results.push({label:'Only a confirmed proposal collapses the manager trade form',passed:true});
   // A refresh may remove a selected manager while keeping their anonymized flock.
   status=409;
   const deleted={id:'retired',name:'Deleted manager',deleted:true};

@@ -199,6 +199,21 @@ try{
  await page.reload();
  await page.locator('.pending-trade').first().waitFor();
  assert.equal(await focusedProposal.count(),0);
+ // Resolved trades stay active for league navigation but no longer have a proposal.
+ items=['declined','cancelled','accepted'].map(status=>({...tradeNotice('done'),id:league.id+':trade:done:'+status,
+  actionable:false,title:'Trade '+status,body:'Alice → Bob.'}));
+ items.push(tradeNotice('past',false));
+ await page.goto('http://127.0.0.1:4197/?view=leagues');
+ await page.locator('.notification-bell').click();
+ const declined=page.locator('.notification-item').filter({hasText:'Trade declined'});
+ await declined.waitFor();
+ assert.equal(await page.getByText('View proposal →',{exact:true}).count(),0);
+ assert.equal(await page.getByText('View league →',{exact:true}).count(),4);
+ await declined.click();
+ await page.locator('.pending-trade').first().waitFor();
+ assert.equal(await focusedProposal.count(),0);
+ assert.equal(await page.locator('.message').filter({hasText:'This trade is no longer pending.'}).count(),0);
+ results.push({label:'Resolved and inactive trade notices open the league without a proposal link',passed:true});
  // An inbox entry can become stale after it was displayed.
  items=[tradeNotice('second')];
  await page.locator('.notification-bell').click();
