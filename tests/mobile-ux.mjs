@@ -54,7 +54,8 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
   for(const stage of ['lobby','draft','ready','race']){
    league.status=stage==='race'?'ready':stage;league.year=stage==='race'?2026:2027;league.picks=stage==='draft'||stage==='lobby'?[]:birds.slice(0,6).map((b,i)=>({birdId:b.id,bird:b,userId:i<3?'audit-alice':'audit-bob'}));
    league.standings=stage==='race'?{year:2026,status:'complete',teams:league.members.map((m,i)=>({userId:m.id,name:m.name,rank:1,arrivals:1,points:5.5})),birds:league.picks.map((p,i)=>({...p,rank:i<2?1:null,points:i<2?5.5:0,status:i<2?'arrived':'nonfinisher',arrival:i<2?{observedAt:'2026-03-03T12:00:00Z'}:null}))}:undefined;
-   await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');await page.waitForTimeout(500);
+   await page.goto('http://127.0.0.1:4197/?view=leagues&league=audit-league');
+   await page.locator(stage==='race'?'.race-standings':'.league-meta').waitFor();
    assert.equal(await page.locator('.season-deadline').count(),stage==='race'?0:1,'hide current deadlines in past leagues');
    if(stage==='lobby'&&league.owner==='audit-alice'){
     const response=page.waitForEvent('dialog');
@@ -98,6 +99,20 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
    assert.notEqual(await map.getAttribute('data-camera'),before,'one-finger pan changes map camera');
    const panned=await map.getAttribute('data-camera');await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-25,y,id:1},{x:x+25,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-60,y,id:1},{x:x+60,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(150);
    assert.notEqual(await map.getAttribute('data-camera'),panned,'two-finger pinch changes zoom');await cdp.detach();
+  }else if(context.browser().browserType().name()==='webkit'){
+   // CDP touch injection is Chromium-only. Exercise real pointer capture and
+   // the touch zoom control separately, without claiming native pinch coverage.
+   const rect=await map.boundingBox(),x=rect.x+rect.width*.2,y=rect.y+rect.height*.55;
+   const before=await map.getAttribute('data-camera');
+   await page.mouse.move(x,y);
+   await page.mouse.down();
+   await page.mouse.move(x+45,y+25,{steps:5});
+   await page.mouse.up();
+   const changed=previous=>page.waitForFunction(value=>document.querySelector('.map-interaction-layer')?.getAttribute('data-camera')!==value,previous);
+   await changed(before);
+   const panned=await map.getAttribute('data-camera');
+   await page.getByRole('button',{name:'Zoom in',exact:true}).tap();
+   await changed(panned);
   }
   await page.getByRole('button',{name:'Zoom out',exact:true}).tap();
   await page.locator('.birdrow').first().tap();await page.locator('.profile-timeline input[type=range]').waitFor();

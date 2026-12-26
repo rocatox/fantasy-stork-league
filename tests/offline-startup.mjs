@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import {chromium,firefox} from 'playwright';
+import {launchBrowser} from './launch-browser.mjs';
 
 const root=path.resolve('dist/client');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -54,18 +54,27 @@ const server=http.createServer((req,res)=>{
   }
   res.end(fs.readFileSync(file));
 });
-const browser=await (process.env.AUDIT_BROWSER==='firefox'?firefox.launch():chromium.launch(
-  process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{}
-));
+const browser=await launchBrowser();
 try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
   const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US'});
   const page=await ctx.newPage();
   const errors=[];
-  page.on('pageerror',error=>errors.push(error.message));
+  page.on('pageerror',error=>errors.push({route:page.url(),calls,down,message:error.message}));
   page.setDefaultTimeout(13000);
   const app=page.locator('header').first();
+  // The header mounts before the roster fetch. Finish that request before
+  // the next simulated network cut or navigation.
+  async function recover(action){
+    const [response]=await Promise.all([
+      page.waitForResponse(r=>r.url()===base+'/api/birds?view=summary'),
+      action()
+    ]);
+    assert.equal(response.status(),200);
+    assert.equal(await response.finished(),null);
+    await app.waitFor();
+  }
   const retry=page.locator('#offline-retry');
   const routes=['/','/?invite=001234','/?view=leagues&league=sample#proposal=sample:trade:1','/?view=map&bird=audit-2'];
   await page.goto(base+routes[1]);
@@ -76,24 +85,23 @@ try{
   assert.equal(redirected,1);
   await page.getByText(/retry automatically/).waitFor();
   stall=false;
-  await page.getByRole('button',{name:'Retry',exact:true}).click();
-  await app.waitFor();
+  await recover(()=>page.getByRole('button',{name:'Retry',exact:true}).click());
   assert.equal(await bodyTop(),loadingTop,'Startup screen moved the document body');
   await page.setViewportSize({width:320,height:800});
   assert.equal(calls,2);
   assert.equal(new URL(page.url()).searchParams.get('invite'),'001234');
   console.log('PASS worker installation during stalled config, timeout, manual retry');
   failure=1;
-  await page.reload();
-  await page.getByText(/retry automatically/).waitFor();
-  await app.waitFor();
+  await recover(async()=>{
+    await page.reload();
+    await page.getByText(/retry automatically/).waitFor();
+  });
   assert.equal(calls,4);
   failure=1;
   await page.reload();
   await page.getByText(/retry automatically/).waitFor();
   await ctx.setOffline(true);
-  await ctx.setOffline(false);
-  await app.waitFor();
+  await recover(()=>ctx.setOffline(false));
   assert.equal(calls,6);
   console.log('PASS automatic configuration recovery and reconnect');
   for(const [i,route] of routes.entries()){
@@ -107,15 +115,14 @@ try{
     const before=calls;
     if(i%2){
       down=false;
-      await ctx.setOffline(false);
+      await recover(()=>ctx.setOffline(false));
     }else{
       // Connection returns at the server without an online event.
       await Promise.all([page.waitForEvent('domcontentloaded'),retry.click()]);
       await retry.waitFor();
       down=false;
-      await retry.click();
+      await recover(()=>retry.click());
     }
-    await app.waitFor();
     assert.equal(calls,before+1);
     const target=new URL(base+route),actual=new URL(page.url());
     for(const [key,value] of target.searchParams)assert.equal(actual.searchParams.get(key),value);
@@ -123,7 +130,7 @@ try{
     console.log('PASS offline route',route);
   }
   maintenance=true;await page.reload();await retry.waitFor();
-  maintenance=false;await retry.click();await app.waitFor();
+  maintenance=false;await recover(()=>retry.click());
   assert.deepEqual(await page.evaluate(async()=>{
     const cache=await caches.open('stork-shell-offline-v2');
     return (await cache.keys()).map(r=>new URL(r.url).pathname);
@@ -187,8 +194,7 @@ try{
   await probe();
   await reload.waitFor();
   assert.equal(navigations,before);
-  await Promise.all([page.waitForEvent('domcontentloaded'),reload.click()]);
-  await app.waitFor();
+  await recover(()=>Promise.all([page.waitForEvent('domcontentloaded'),reload.click()]));
   assert.equal(page.url(),route);
   assert.equal(navigations,before+1);
   assert.equal(await page.locator('meta[name="app-version"]').getAttribute('content'),release);

@@ -15,6 +15,7 @@
     "test:capacity": "node tests/run-race-capacity.mjs",
     "test:browser": "node tests/desktop-accessibility.mjs",
     "test:installed": "node tests/startup-bundle.mjs && node tests/offline-startup.mjs",
+    "test:webkit": "node tests/webkit.mjs",
     "test:new-player": "node tests/new-player-walkthrough.mjs"
   },
   "dependencies": {

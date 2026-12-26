@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import http from 'node:http';
-import{build}from'esbuild';import{chromium,firefox}from'playwright';
+import{build}from'esbuild';import {launchBrowser} from './launch-browser.mjs';
 import{notificationDefaults}from'../lib/notifications.mjs';
 const out=path.resolve('.runner/arabic-settings-invites');fs.mkdirSync(out,{recursive:true});
 await build({entryPoints:['tests/fixtures/new-player-entry.tsx'],outfile:out+'/app.js',bundle:true,format:'esm',jsx:'automatic',loader:{'.svg':'dataurl'},define:{'process.env.NODE_ENV':'"development"'}});
@@ -7,7 +7,7 @@ await build({entryPoints:['lib/trail-worker.ts'],outfile:out+'/trail-worker.ts',
 fs.writeFileSync(out+'/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Isolated new-player walkthrough</title><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>');
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://local').pathname;let file;for(const root of[out,path.resolve('public')]){const p=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isFile()){file=p;break;}}if(!file){res.writeHead(404);return res.end();}res.setHeader('Content-Type',file.endsWith('.css')?'text/css':/\.(js|ts)$/.test(file)?'application/javascript':file.endsWith('.webp')?'image/webp':'text/html');fs.createReadStream(file).pipe(res);});
 await new Promise(r=>server.listen(4201,'127.0.0.1',r));
-const browser=await(process.env.AUDIT_BROWSER==='firefox'?firefox.launch():chromium.launch(process.platform==='win32'&&process.env.AUDIT_BROWSER!=='chromium'?{channel:'msedge'}:{}));
+const browser=await launchBrowser();
 const translations=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
 const tr=key=>translations[key]?.ar||key;
 const results=[];const now=Date.parse('2026-11-28T12:00:00Z');
@@ -45,7 +45,8 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  invalidCode=true;await code.fill('999999');await join.click();await page.getByText(tr('Invite not found or joining has closed.'),{exact:true}).waitFor();assert.equal(joined,false);await layout('invalid-invite');invalidCode=false;await code.fill('001234');
  const beforeFailure=leagueReads;
  await join.click();await page.getByText(tr("We couldn't confirm your change. Check the refreshed league before trying again."),{exact:true}).waitFor();assert.equal(await code.inputValue(),'001234');assert.equal(joinAttempts,2);assert.equal(leagueReads,beforeFailure+1);await layout('join-retry');
- await join.evaluate(e=>{e.click();e.click();});await page.getByRole('heading',{name:tr('دوري الأصدقاء — Spring 2027'),exact:true}).waitFor();assert.equal(joinAttempts,3);assert.equal(league.members.filter(m=>m.id==='new-player').length,1);assert.equal(new URL(page.url()).searchParams.has('invite'),false);
+ await join.evaluate(e=>{e.click();e.click();});await page.getByRole('heading',{name:tr('دوري الأصدقاء — Spring 2027'),exact:true}).waitFor();assert.equal(joinAttempts,3);assert.equal(league.members.filter(m=>m.id==='new-player').length,1);
+ await page.waitForURL(url=>!url.searchParams.has('invite')&&url.searchParams.get('league')===league.id,{timeout:5000});
  await page.getByRole('button',{name:tr('Copy invite code'),exact:true}).click();assert.equal(await page.evaluate(()=>window.copiedInvite),'001234');
  await page.getByRole('button',{name:tr('Copy invite link'),exact:true}).click();const sharedLink=await page.evaluate(()=>window.copiedInvite);assert.equal(sharedLink,'http://127.0.0.1:4201/?invite=001234');
  await page.evaluate(()=>window.failCopy=true);await page.getByRole('button',{name:tr('Copy invite link'),exact:true}).click();await page.getByText(tr('Copy the invite link using Show invite link below.'),{exact:true}).waitFor();await page.getByText(tr('Show invite link'),{exact:true}).click();assert.equal(await page.getByLabel(tr('League invite link'),{exact:true}).inputValue(),sharedLink);assert.equal(await page.getByLabel(tr('League invite link'),{exact:true}).evaluate(e=>getComputedStyle(e).direction),'ltr');await layout('lobby');
