@@ -13,13 +13,18 @@ if(!secret||!token||new URL(origin).origin!==origin||!origin.startsWith('https:/
 async function api(body:any){const r=await fetch(origin+'/api/race',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),redirect:'error',signal:['release','cycle-end'].includes(body.action)?AbortSignal.timeout(30000):budget.signal()});if(!r.ok)throw Error(`Race API HTTP ${r.status}`);return r.json() as Promise<any>;}
 const force=process.env.FORCE_RECONCILE==='true';
 const queue=await api({action:'queue',force});if(queue.boundaryVersion!==BOUNDARY_VERSION||queue.version!==RACE_VERSION||queue.migrationStartVersion!==MIGRATION_START_VERSION)throw Error('Race rules mismatch');
+const gaps:[number,string,'failed'|'deferred'][]=[];
 const metadata=new Map();let failed=false,limited=false,completed=0;
 queue.targets.sort(raceQueueOrder);
 const {cycleId}=await api({action:'cycle-begin'});
 try{
-for(const target of queue.targets){
- if(target.state?.migrationStartVersion===MIGRATION_START_VERSION&&target.state?.version===RACE_VERSION&&target.state?.slot===syncPolicy().slot&&target.state?.boundaryVersion===BOUNDARY_VERSION&&!force){completed++;continue;}
- if(!budget.canStart()){limited=true;break;}
+for(const [index,target] of queue.targets.entries()){
+ if(!target.state?.checkGap&&target.state?.migrationStartVersion===MIGRATION_START_VERSION&&target.state?.version===RACE_VERSION&&target.state?.slot===syncPolicy().slot&&target.state?.boundaryVersion===BOUNDARY_VERSION&&!force){completed++;continue;}
+ const defer=()=>{
+  limited=true;
+  for(const t of queue.targets.slice(index))if(force||t.state?.slot!==syncPolicy().slot)gaps.push([t.year,t.birdId,'deferred']);
+ };
+ if(!budget.canStart()){defer();break;}
  let lease;
  try{
   const study=target.study;
@@ -43,8 +48,8 @@ for(const target of queue.targets){
   await readMovebankEvents(token,study.studyId,{sensor_type:'gps',individual_id:animal.id,timestamp_start:stamp(window.start-31*86400000),timestamp_end:stamp(Math.min(now,window.end+31*86400000)),attributes:'event_id,individual_local_identifier,tag_local_identifier,timestamp,location_long,location_lat,visible,individual_taxon_canonical_name'},(e:any)=>collector.add(e),budget);
   const result=await api({action:'commit',birdId:target.birdId,year:target.year,lease,result:{...collector.result(),individualId:String(animal.id),startedAt:new Date(now).toISOString(),boundaryVersion:BOUNDARY_VERSION}});lease=null;completed++;
   console.log(JSON.stringify({birdId:target.birdId,year:target.year,status:result.status,revision:result.revision,arrival:result.arrival?.observedAt||null}));
- }catch(error){if(budget.exhausted(error)){limited=true;break;}failed=true;console.error(JSON.stringify({birdId:target.birdId,year:target.year,status:'race-failed',message:'Previous committed result retained; inspect source access and deployment metadata'}));}
+ }catch(error){if(budget.exhausted(error)){defer();break;}failed=true;gaps.push([target.year,target.birdId,'failed']);console.error(JSON.stringify({birdId:target.birdId,year:target.year,status:'race-failed',message:'Previous committed result retained; inspect source access and deployment metadata'}));}
  finally{if(lease)await api({action:'release',birdId:target.birdId,year:target.year,lease}).catch(()=>{});}
 }
-}finally{await api({action:'cycle-end',cycleId,remaining:queue.targets.length-completed});}
+}finally{await api({action:'cycle-end',cycleId,remaining:queue.targets.length-completed,gaps});}
 budget.report(queue.targets.length,completed,limited?'budget':failed?'failure':'complete');if(failed)process.exitCode=1;

@@ -60,6 +60,31 @@ claim=await (await post({action:'claim',birdId,year})).json();sql.prepare("UPDAT
 assert.equal((await post({action:'commit',birdId,year,lease:claim.lease,result:makeResult()})).status,409);
 // Full private-league API includes standings only for members.
 let response=await (await GET(new Request('https://app.test/api/leagues'))).json();assert.equal(response.leagues.length,1);assert.ok(response.leagues[0].standings);assert.equal(response.leagues[0].standings.birds.length,2);
+// Simulate an active season with no remote clock or network dependency.
+{
+ const clock=Date.now;
+ const t=Date.parse('2026-03-03T13:00:00Z');
+ Date.now=()=>t;sql.function('unixepoch',()=>Math.floor(Date.now()/1000));
+ try{
+  const cycleId=(await (await post({action:'cycle-begin'})).json()).cycleId;
+  const before=payload();
+  assert.equal((await post({action:'cycle-end',cycleId,remaining:1,gaps:[[year,birdId,'failed']]})).status,200);
+  assert.deepEqual(payload(),before);
+  const read=async()=> (await (await GET(new Request('https://app.test/api/leagues'))).json()).leagues[0].standings;
+  const queued=await (await post({action:'queue'})).json();
+  assert.equal(queued.targets.find(t=>t.birdId===birdId).state.checkGap,'failed');
+  assert.equal((await read()).checkFailed,true);
+  const next=(await (await post({action:'cycle-begin'})).json()).cycleId;
+  const {lease}=await (await post({action:'claim',cycleId:next,birdId,year})).json();
+  assert.ok(lease);
+  const result={...makeResult(),startedAt:new Date(t).toISOString(),arrival:null};
+  assert.equal((await post({action:'commit',birdId,year,lease:'bad',result})).status,409);
+  assert.equal((await read()).checkFailed,true);
+  assert.equal((await post({action:'commit',birdId,year,lease,result})).status,200);
+  await post({action:'cycle-end',cycleId:next,remaining:0});
+  assert.equal((await read()).checkFailed,false);
+ }finally{Date.now=clock}
+}
 globalThis.raceTestUser={userId:'outsider'};response=await (await GET(new Request('https://app.test/api/leagues'))).json();assert.deepEqual(response.leagues,[]);
 globalThis.raceTestUser=null;response=await (await GET(new Request('https://app.test/api/leagues'))).json();assert.deepEqual(response.leagues,[]);
 // A supported single-fix brief crossing passes the same server validation as the collector.

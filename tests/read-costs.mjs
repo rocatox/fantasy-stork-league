@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 import {standings} from '../lib/race.mjs';
 const sql=new DatabaseSync(':memory:');sql.exec(readFileSync('drizzle/0004_race.sql','utf8'));
+sql.exec(readFileSync('drizzle/0001_sharp_medusa.sql','utf8'));
 const calls=[];let returned=0,authCalls=0;
 globalThis.readCostsEnv={CLERK_SECRET_KEY:'fixture',CLERK_PUBLISHABLE_KEY:'fixture',APP_ORIGIN:'https://app.test',DB:{
  prepare(q){const st=sql.prepare(q);return {
