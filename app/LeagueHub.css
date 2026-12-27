@@ -201,8 +201,8 @@ html[data-theme=dark] .league-hub .bird-select-menu [aria-selected=true]{backgro
 .lobby-summary,.deal-summary{margin:12px 0}
 .trade-profiles,.swap-stats{display:grid;grid-column:1/-1;gap:12px;font-size:13px;overflow-wrap:anywhere}
 .trade-profiles{margin-top:12px}
-.trade-profiles>div>div,.pending-trade .exchange-birds>div{padding-block:4px}
-.trade-profiles>div>div+div,.pending-trade .exchange-birds>div+div{border-top:1px solid var(--line)}
+.trade-profiles>div>div{padding-block:4px}
+.trade-profiles>div>div+div{border-top:1px solid var(--line)}
 .trade-stats{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:0 8px;font-size:13px;line-height:1.45;overflow-wrap:anywhere;margin-top:4px}
 .trade-stats>span{display:grid;grid-template-rows:subgrid;grid-row:1/3}
 .trade-stats>.scout-note{display:block;grid-column:1/-1;grid-row:auto}
