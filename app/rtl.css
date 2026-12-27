@@ -22,7 +22,7 @@ html[dir=rtl] .league-steps li{clip-path:polygon(14px 0,100% 0,calc(100% - 14px)
 html[dir=rtl] .league-steps li:first-child{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%)}
 html[dir=rtl] .race-standings :is(th,td){text-align:start}
 html[dir=rtl] .race-standings td:last-child{text-align:end}
-html[dir=rtl] :is(.profile-close,.settings-close){right:auto;left:14px}
+html[dir=rtl] .profile-close{right:auto;left:14px}
 html[dir=rtl] .notification-item :is(.notification-title-row,.notification-body){line-height:1.7}
 html[dir=rtl] :is(.rules-content,.rules-section,.privacy-content){text-align:start}
 @media(max-width:650px){html[dir=rtl] .league-steps li{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 50%,100% 100%,8px 100%,0 50%)}html[dir=rtl] .league-steps li:first-child{clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}}

@@ -1,3 +1,4 @@
+import {checkInstallation} from './installation-ui.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import http from 'node:http';
 import{build}from'esbuild';import {launchBrowser} from './launch-browser.mjs';
 import{notificationDefaults}from'../lib/notifications.mjs';
@@ -10,7 +11,9 @@ await new Promise(r=>server.listen(4199,'127.0.0.1',r));
 const browser=await launchBrowser();
 const translations=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
 const results=[];const now=Date.parse('2026-11-28T12:00:00Z');
-try{for(const width of[1440,390,320])for(const theme of['light','dark']){
+try{
+ await checkInstallation(browser,'http://127.0.0.1:4199',translations);
+ for(const width of[1440,390,320])for(const theme of['light','dark']){
  const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});const page=await context.newPage(),errors=[],external=[];
  await context.addInitScript(({now})=>{const RealDate=Date;window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};},{now});
  page.on('pageerror',e=>errors.push(e.message));
