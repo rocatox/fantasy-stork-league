@@ -1,4 +1,76 @@
 {
+  "In Safari, tap Share. You may need to open the page menu first.": {
+    "es": "En Safari, toca Compartir. Quizá tengas que abrir primero el menú de la página.",
+    "de": "Tippe in Safari auf „Teilen“. Öffne dazu bei Bedarf zuerst das Seitenmenü.",
+    "fr": "Dans Safari, touchez Partager. Vous devrez peut-être d’abord ouvrir le menu de la page.",
+    "ar": "في سفاري، اضغط على «مشاركة». قد تحتاج إلى فتح قائمة الصفحة أولًا."
+  },
+  "Scroll down and tap Add to Home Screen.": {
+    "es": "Desplázate hacia abajo y toca Añadir a pantalla de inicio.",
+    "de": "Scrolle nach unten und tippe auf „Zum Home-Bildschirm“.",
+    "fr": "Faites défiler la liste et touchez Sur l’écran d’accueil.",
+    "ar": "مرّر لأسفل واضغط على «إضافة إلى الشاشة الرئيسية»."
+  },
+  "Turn on Open as Web App if shown, then tap Add.": {
+    "es": "Activa Abrir como app web si aparece y toca Añadir.",
+    "de": "Aktiviere „Als Web-App öffnen“, falls verfügbar, und tippe auf „Hinzufügen“.",
+    "fr": "Activez Ouvrir comme app web si l’option apparaît, puis touchez Ajouter.",
+    "ar": "فعّل «فتح كتطبيق ويب» إن ظهر، ثم اضغط على «إضافة»."
+  },
+  "Open this site in Chrome and tap the menu (⋮).": {
+    "es": "Abre este sitio en Chrome y toca el menú (⋮).",
+    "de": "Öffne diese Seite in Chrome und tippe auf das Menü (⋮).",
+    "fr": "Ouvrez ce site dans Chrome et touchez le menu (⋮).",
+    "ar": "افتح هذا الموقع في Chrome واضغط على القائمة (⋮)."
+  },
+  "Choose Install and create shortcut or Add to Home screen.": {
+    "es": "Elige Instalar y crear acceso directo o Añadir a pantalla de inicio.",
+    "de": "Wähle „Installieren und Verknüpfung erstellen“ oder „Zum Startbildschirm hinzufügen“.",
+    "fr": "Choisissez Installer et créer un raccourci ou Ajouter à l’écran d’accueil.",
+    "ar": "اختر «تثبيت وإنشاء اختصار» أو «إضافة إلى الشاشة الرئيسية»."
+  },
+  "Tap Install and confirm.": {
+    "es": "Toca Instalar y confirma.",
+    "de": "Tippe auf „Installieren“ und bestätige.",
+    "fr": "Touchez Installer et confirmez.",
+    "ar": "اضغط على «تثبيت» ثم أكّد."
+  },
+  "In Safari, click Share in the toolbar.": {
+    "es": "En Safari, haz clic en Compartir en la barra de herramientas.",
+    "de": "Klicke in Safari in der Symbolleiste auf „Teilen“.",
+    "fr": "Dans Safari, cliquez sur Partager dans la barre d’outils.",
+    "ar": "في سفاري، انقر على «مشاركة» في شريط الأدوات."
+  },
+  "Choose Add to Dock, then click Add.": {
+    "es": "Selecciona Añadir al Dock y haz clic en Añadir.",
+    "de": "Wähle „Zum Dock hinzufügen“ und klicke auf „Hinzufügen“.",
+    "fr": "Choisissez Ajouter au Dock, puis cliquez sur Ajouter.",
+    "ar": "اختر «إضافة إلى شريط Dock» ثم انقر على «إضافة»."
+  },
+  "In Chrome, open the menu (⋮) and choose Cast, save, and share.": {
+    "es": "En Chrome, abre el menú (⋮) y elige Enviar, guardar y compartir.",
+    "de": "Öffne in Chrome das Menü (⋮) und wähle „Streamen, speichern und teilen“.",
+    "fr": "Dans Chrome, ouvrez le menu (⋮) et choisissez Caster, enregistrer et partager.",
+    "ar": "في Chrome، افتح القائمة (⋮) واختر «بث وحفظ ومشاركة»."
+  },
+  "Select Install page as app, then confirm.": {
+    "es": "Selecciona Instalar página como aplicación y confirma.",
+    "de": "Wähle „Seite als App installieren“ und bestätige.",
+    "fr": "Sélectionnez Installer la page en tant qu’application, puis confirmez.",
+    "ar": "اختر «تثبيت الصفحة كتطبيق» ثم أكّد."
+  },
+  "Install app": {
+    "es": "Instalar aplicación",
+    "de": "App installieren",
+    "fr": "Installer l’application",
+    "ar": "تثبيت التطبيق"
+  },
+  "Install now": {
+    "es": "Instalar ahora",
+    "de": "Jetzt installieren",
+    "fr": "Installer maintenant",
+    "ar": "تثبيت الآن"
+  },
   "An update is available. Reload when you’re ready. Unsaved changes will be lost.": {
     "es": "Hay una actualización disponible. Recarga cuando quieras. Los cambios sin guardar se perderán.",
     "de": "Ein Update ist verfügbar. Lade die App neu, wenn du bereit bist. Ungespeicherte Änderungen gehen verloren.",
