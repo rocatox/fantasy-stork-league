@@ -1,3 +1,4 @@
+import {useBackDismiss} from './navigation';
 import {spreadLabel,t as tr,arrivalRatio,useLocale,storedMessage,countryName,localizedDate,currentLocale} from './locale';
 import {useEffect,useRef,useState} from 'react';
 import BirdProfile from './BirdProfile';
@@ -31,6 +32,7 @@ export function ScoutCard({bird,now,revision,starred,onStar,onMap}:any){useLocal
 function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
  const prefs=usePreferences();
  const [open,setOpen]=useState(false);
+ useBackDismiss(open,()=>setOpen(false));
  const name=birdName(bird);
  const location=countryName(bird.countryCode,bird.country)||tr("Country not resolved");
  const distance=prefs.distance(bird.distanceToGermanyMiles)+' '+prefs.units;

@@ -1,3 +1,4 @@
+import {useBackDismiss} from './navigation';
 import {BirdLists} from './ScoutLists';
 import {useRef,useLayoutEffect,useState} from 'react';
 import {turn,teamSize,cutoff} from '../lib/rules.mjs';
@@ -71,6 +72,8 @@ export function DraftGuide({league:l,userId}:any){
 export function DraftPreview({bird,rank,now,onClose,children}:any){
  const prefs=usePreferences();
  const [expanded,setExpanded]=useState(false);
+ useBackDismiss(!!bird,onClose);
+ useBackDismiss(expanded,()=>setExpanded(false));
  return <div className={expanded?"pick-review expanded":"pick-review"}>
   <button className="close-pick" type="button" aria-label={tr("Close")} onClick={onClose}>×</button>
   <div className="pick-name"><Portrait bird={bird} className="league-portrait"/><div><b>{birdName(bird)}</b><BirdLists bird={bird} icons/>
