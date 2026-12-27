@@ -1,3 +1,4 @@
+import {TradeStats} from './TradeStats';
 import ConnectionNotice from './ConnectionNotice';
 import {useId,useLayoutEffect,useRef} from 'react';
 import {t as tr,useLocale} from './locale';
@@ -28,7 +29,7 @@ export default function ExchangeReview({league,userId,birds,trade,give,receive,b
  const conflicts=conflictingTrades(league,userId,[...give,...receive],trade?.id);
  const side=(label:string,ids:string[])=><section>
   <h3>{label}</h3>
-  {ids.map(id=>{const b=bird(id);return <div key={id} className="review-bird"><Portrait bird={b} className="league-portrait"/><bdi>{birdName(b)}</bdi></div>;})}
+  {ids.map(id=>{const b=bird(id);return <div key={id}><div className="review-bird"><Portrait bird={b} className="league-portrait"/><bdi>{birdName(b)}</bdi></div><TradeStats id={id}/></div>;})}
  </section>;
  async function submit(){
   if(submitted.current||busy)return;

@@ -89,11 +89,13 @@ html[data-reduced-motion=true] .birdcard:hover{transform:none}
 .toolbar .ranking-status{font-size:11px;color:var(--muted)}
 
 .birdrow .avatar{flex-shrink:0}
-.birdrow-content{flex:1;min-width:0}
-.birdrow-content>.scouting-stat{display:block;width:fit-content;white-space:normal;margin-top:4px}
+.birdrow-content{flex:1;min-width:0;container-type:inline-size}
+.birdrow-heading .scouting-stat{max-width:60%;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+@container (max-width:340px){.birdrow-heading .stat-success{display:none}}
+@container (max-width:260px){.birdrow-heading .stat-label{display:none}}
 .crossing-history .history-spread{margin-inline-start:auto;font-weight:500;text-align:end}
 .profile .migration-highlights strong{white-space:normal}
-.birdrow-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.birdrow-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .birdrow-heading b{flex:1 1 75px;min-width:0;max-width:100%}
 .scouting-stat{display:inline-block;flex:0 0 auto;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.5;white-space:nowrap;padding:2px 6px;border-radius:4px;background:#f2e6bd;color:#202b4d}
 
@@ -398,13 +400,18 @@ html[data-theme] .league-hub .bird-select-menu [data-active=true]{
  html[data-theme] .starred-filter:has(input:checked) svg{fill:ButtonText}
 }
 
-/* Leave the name the full space beside the portrait on narrow maps. */
+/* Keep map profile actions beside the name when space allows. */
+@media(max-width:650px){
+ .interactive-explorer .profile .profile-name-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-start;gap:0 4px}
+ .interactive-explorer .profile-name-row :is(.profile-name-and-star,.profile-symbols,.bird-list-badges){display:contents}
+ .interactive-explorer .profile-name-row .profile-portrait{flex:none;margin-inline-end:4px}
+ .interactive-explorer .profile-name-row .profile-name-and-star h2{flex:1 1 min-content;min-width:0;max-width:max-content;overflow-wrap:break-word}
+ .interactive-explorer .profile-name-row .profile-status-actions{margin-inline-start:auto}
+}
 @media(max-width:420px){
- .interactive-explorer .profile-name-row .profile-name-and-star{display:contents}
- .interactive-explorer .profile-name-row h2{grid-row:1;grid-column:2/-1;font-size:19px;line-height:1.25}
- .interactive-explorer .profile-name-row .profile-symbols{grid-row:2;grid-column:2}
- .interactive-explorer .profile-name-row .profile-status-actions{grid-row:2;grid-column:3}
- .interactive-explorer .profile-name-row .profile-portrait{grid-row:1/3;align-self:start}
+ .interactive-explorer .profile-name-row h2{font-size:19px;line-height:1.25}
+ .interactive-explorer .profile-name-row .profile-portrait{width:40px;height:40px}
+ .interactive-explorer .profile-name-row .star-button{width:36px;min-width:36px;padding:5px}
  .profile.scout-profile .migration-highlights strong{font-size:20px}
  .profile.profile-expanded .profilemetrics strong{font-size:18px}
 }
