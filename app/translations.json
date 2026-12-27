@@ -53,6 +53,12 @@
     "fr": "Impossible de confirmer la modification. Vérifiez la ligue avant de réessayer.",
     "ar": "تعذر تأكيد التغيير. تحقق من الدوري قبل المحاولة مرة أخرى."
   },
+  "We couldn’t verify your session. Reloading will discard unsaved changes.": {
+    "es": "No pudimos verificar tu sesión. Si recargas, se perderán los cambios sin guardar.",
+    "de": "Wir konnten deine Sitzung nicht überprüfen. Beim Neuladen gehen ungespeicherte Änderungen verloren.",
+    "fr": "Nous n’avons pas pu vérifier votre session. Si vous rechargez la page, les modifications non enregistrées seront perdues.",
+    "ar": "تعذّر التحقق من جلستك. ستفقد التغييرات غير المحفوظة عند إعادة التحميل."
+  },
   "Retry sign-in": {
     "es": "Reintentar el inicio de sesión",
     "de": "Anmeldung erneut versuchen",

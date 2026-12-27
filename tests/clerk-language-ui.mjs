@@ -1,4 +1,5 @@
 // Exercise the real language handoff without contacting Clerk or signing in.
+import {checkSession} from './session-continuity-ui.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {build} from 'esbuild';
@@ -14,8 +15,28 @@ const output=await build({
     b.onResolve({filter:/^@clerk\/react$/},()=>({path:'provider',namespace:'fixture'}));
     b.onLoad({filter:/.*/,namespace:'fixture'},()=>({loader:'jsx',resolveDir:process.cwd(),contents:`
       import React from 'react';
-      export const SignInButton=()=>{}, UserButton=()=>{}, useAuth=()=>{}, useUser=()=>{}, useClerk=()=>{}, useReverification=()=>{};
-      export function ClerkProvider({localization:labels}){
+      export const UserButton=()=>null,useReverification=fn=>fn;
+      const clerk={openSignIn:props=>{window.destination=props;}};
+      export const useClerk=()=>clerk;
+      export const useAuth=()=>({
+        isLoaded:!window.pendingSession,isSignedIn:!!clerk.user,userId:clerk.user?.id,sessionId:clerk.session?.id,
+        getToken:async options=>{
+          if(options?.skipCache){window.verifications++;if(window.failVerification)return null;}
+          return clerk.user?.id;
+        }
+      });
+      export const useUser=()=>({user:clerk.user,isLoaded:true});
+      export function ClerkProvider({localization:labels,children}){
+        const [,render]=React.useReducer(n=>n+1,0);
+        if(window.sessionFixture){
+          window.switchUser=id=>{
+            window.pendingSession=false;
+            clerk.session=id?{id:'session-'+id}:null;
+            clerk.user=id?{id,username:id,reload:async()=>{window.refreshes++;}}:null;
+            render();
+          };
+          return React.cloneElement(children);
+        }
         return <main lang={labels.locale} data-full={!!labels.signIn.password}>
           <label>{labels.signIn.start.title}<input /></label>
           <span>{labels.userProfile.emailAddressPage.verifyTitle}</span>
@@ -74,4 +95,5 @@ try{
   assert.equal(await page.locator('input').inputValue(),'player@example.test');
   assert.deepEqual(unexpected,[]);
   console.log('PASS language switches, offline fallback, recovery and preserved form');
+  await checkSession(browser,origin,assets);
 }finally{await browser.close();}
