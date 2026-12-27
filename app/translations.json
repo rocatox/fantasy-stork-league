@@ -1,4 +1,34 @@
 {
+  "Last arrival": {
+    "es": "Última llegada",
+    "de": "Letzte Ankunft",
+    "fr": "Dernière arrivée",
+    "ar": "آخر وصول"
+  },
+  "Last arrival ↑": {
+    "es": "Última llegada ↑",
+    "de": "Letzte Ankunft ↑",
+    "fr": "Dernière arrivée ↑",
+    "ar": "آخر وصول ↑"
+  },
+  "Successful arrivals ↓": {
+    "es": "Llegadas exitosas ↓",
+    "de": "Erfolgreiche Ankünfte ↓",
+    "fr": "Arrivées réussies ↓",
+    "ar": "مرات الوصول الناجحة ↓"
+  },
+  "No successful arrival": {
+    "es": "Sin llegadas exitosas",
+    "de": "Keine erfolgreiche Ankunft",
+    "fr": "Aucune arrivée réussie",
+    "ar": "لا يوجد وصول ناجح"
+  },
+  "The most recent successful spring arrival in a completed season. Late arrivals are excluded. Sorting compares month and day, earliest first.": {
+    "es": "La última llegada de primavera exitosa de una temporada terminada. Se excluyen las llegadas tardías. Se ordena por mes y día, desde la fecha más temprana.",
+    "de": "Die letzte erfolgreiche Frühjahrsankunft einer abgeschlossenen Saison. Verspätete Ankünfte zählen nicht. Sortiert wird nach Monat und Tag, früheste zuerst.",
+    "fr": "La dernière arrivée printanière réussie d’une saison terminée. Les arrivées tardives sont exclues. Le tri se fait par mois et jour, de la date la plus précoce à la plus tardive.",
+    "ar": "آخر وصول ربيعي ناجح في موسم مكتمل. لا تُحتسب حالات الوصول المتأخرة. يجري الترتيب حسب الشهر واليوم، بدءًا من التاريخ الأبكر."
+  },
   "In Safari, tap Share. You may need to open the page menu first.": {
     "es": "En Safari, toca Compartir. Quizá tengas que abrir primero el menú de la página.",
     "de": "Tippe in Safari auf „Teilen“. Öffne dazu bei Bedarf zuerst das Seitenmenü.",

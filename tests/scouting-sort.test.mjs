@@ -11,3 +11,9 @@ test('default order is alphabetical rather than distance, with explicit locale c
  const mixed=['ليلى','آدم','Éloïse-Anne','Zelda'].map((name,i)=>({name,id:String(i)}));
  assert.deepEqual([...mixed].sort((a,b)=>compareBirds(a,b,'name',{},'ar')).map(b=>b.name),mixed.map(b=>b.name).sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})));
 });
+
+test('last arrival compares month and day, prefers recent ties, and places incomplete results last',()=>{
+ const dates=['2025-03-06','2024-02-29','2026-03-06',null,'2026-01-02'];
+ const stats=Object.fromEntries(birds.map(({id},i)=>[id,{...ranks[id],lastArrival:dates[i]}]));
+ assert.deepEqual([...birds].reverse().sort((a,b)=>compareBirds(a,b,'last',stats)).map(b=>b.id),['b','c','a','d','e']);
+});

@@ -20,7 +20,7 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
      assert.equal(await page.locator('.scout-card-slot').count(),1);
      assert.equal(await page.locator('.scout-arrivals li').count(),1);
      assert.equal(await page.locator('.scout-entry details.crossing-history').count(),0);
-     assert.equal(await page.locator('.migration-highlights>div:first-child>span').innerText(),'Successful arrivals');
+     assert.equal(await page.locator('.migration-highlights>div:first-child>span').innerText(),'Last arrival');
      await inspect('expanded scout');
      await first.tap();
      assert.equal(await page.locator('.scout-card-slot').count(),0);
