@@ -58,6 +58,40 @@ const sent=[];globalThis.fetch=async(url,opts)=>{url=String(url);if(url.startsWi
 for(let i=0;i<150;i++){const r=await deliverEmail(now);if(r.status==='empty')break;assert.ok(['accepted','skipped'].includes(r.status),JSON.stringify(r));}
 assert.equal(new Set(sent.map(b=>b.headers.idempotencyKey)).size,sent.length);const before=sent.length;await deliverEmail(now);assert.equal(sent.length,before);
 assert.equal(sql.prepare("SELECT COUNT(*) n FROM notification_email_queue WHERE status='pending'").get().n,0);
+// An interrupted pass can leave a previous-slot result less than two hours old.
+// A subsequent evidence-identical refresh must still release the held points.
+now=Date.parse('2027-03-01T13:10:00Z');
+id=await begin();
+write(2,arrival('new',10));
+sql.prepare("UPDATE race_results SET payload=json_set(payload,'$.slot',CASE WHEN bird_id='bird2' THEN '2027-03-01:08' ELSE '2027-03-01:06' END)").run();
+const closeRequest={action:'cycle-end',cycleId:id,remaining:3,gaps:[[2027,'bird0','failed'],[2027,'bird1','deferred']]};
+assert.equal((await request(closeRequest)).status,'closed');
+await drain();
+const held=account('u3').events.filter(e=>e.body.includes('Points will update'));
+assert.ok(held.length>0);
+assert.ok(sql.prepare("SELECT 1 FROM sync_state WHERE id='race-recheck:l'").get());
+const marker=()=>sql.prepare("SELECT json_extract(payload,'$.reason') reason FROM sync_state WHERE id='race-gap:2027:bird0'").get()?.reason;
+assert.equal(marker(),'failed');
+now+=60000;id=await begin();
+await request({action:'cycle-end',cycleId:id,remaining:1,gaps:[[2027,'bird0','deferred']]});
+await drain();
+assert.equal(marker(),'failed','another budget stop cannot erase a failed check');
+assert.equal(account('u3').events.filter(e=>e.body.includes('Points will update')).length,held.length);
+const priorCount=account('u3').events.length;
+now+=60000;id=await begin();
+const stamp=new Date(now).toISOString();
+sql.prepare("UPDATE race_results SET payload=json_set(payload,'$.startedAt',?,'$.checkedAt',?,'$.slot','2027-03-01:08')").run(stamp,stamp);
+sql.exec("DELETE FROM sync_state WHERE id GLOB 'race-gap:*'");
+assert.equal(sql.prepare('SELECT count(*) n FROM notification_outbox').get().n,0,'unchanged evidence produced no trigger');
+await request({action:'cycle-end',cycleId:id,remaining:0});await drain();
+assert.equal(sql.prepare("SELECT 1 FROM sync_state WHERE id='race-recheck:l'").get(),undefined);
+const recovered=account('u3').events;
+assert.ok(recovered.length>priorCount);
+assert.ok(recovered.some(e=>e.title==='Race score updated'&&e.body.includes('Bird 2')&&e.body.includes('point')));
+await request(closeRequest);await drain();
+assert.equal(sql.prepare("SELECT 1 FROM sync_state WHERE id='race-work-pending'").get(),undefined);
+assert.equal(marker(),undefined,'closed cycle replay cannot reintroduce a failure');
+assert.deepEqual(account('u3').events,recovered);
 // End-of-season terminal snapshot retains final-results routing to My race updates.
 now=Date.parse('2027-07-05T12:00:00Z');id=await begin();
 for(const row of sql.prepare('SELECT bird_id,payload FROM race_results').all()){

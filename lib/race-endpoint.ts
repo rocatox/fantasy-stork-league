@@ -22,8 +22,9 @@ async function targets(db:any,now:number,states:Map<string,any>,force:boolean){
 }
 export async function POST(req:Request){
  const secret=(env as any).SYNC_SECRET;if(!secret||req.headers.get('authorization')!==`Bearer ${secret}`)return json({error:'Unauthorized'},401);
- const raw=await req.text();if(raw.length>20000)return json({error:'Payload too large'},413);
+ const raw=await req.text();if(raw.length>131072)return json({error:'Payload too large'},413);
  let input:any;try{input=JSON.parse(raw);}catch{return json({error:'Invalid JSON'},400);}
+ if(raw.length>20000&&input.action!=='cycle-end')return json({error:'Payload too large'},413);
  const db=database(),now=Date.now();
  if(input.action==='cycle-begin'){
   await expireRaceNotificationCycle(db,now);await pruneRaceNotificationCycles(db);
@@ -33,15 +34,17 @@ export async function POST(req:Request){
  }
  if(input.action==='cycle-end'){
   if(typeof input.cycleId!=='string')return json({error:'Invalid cycle'},400);
-  await closeRaceNotificationCycle(db,input.cycleId,now);
-  if(input.remaining>0)await db.prepare("INSERT OR REPLACE INTO sync_state(id,payload) VALUES('race-work-pending',?)").bind(JSON.stringify({remaining:input.remaining})).run();
-  else if(input.remaining===0)await db.prepare("DELETE FROM sync_state WHERE id='race-work-pending'").run();
+  const gaps=input.gaps??[];
+  if(!Array.isArray(gaps)||gaps.length>1000||gaps.some(f=>!Array.isArray(f)||f.length!==3||!['failed','deferred'].includes(f[2])||
+    !Number.isInteger(f[0])||f[0]<2026||f[0]>2100||typeof f[1]!=='string'||!f[1]))return json({error:'Invalid unfinished targets'},400);
+  if(input.remaining!==undefined&&(!Number.isSafeInteger(input.remaining)||input.remaining<gaps.length))return json({error:'Invalid remaining count'},400);
+  await closeRaceNotificationCycle(db,input.cycleId,now,gaps,input.remaining);
   return json({status:'closed'});
  }
 
  if(input.action==='queue'){
-  const rows=await db.prepare('SELECT bird_id,year,payload FROM race_results').all();
-  const states=new Map<string,any>(rows.results.map((r:any)=>[r.year+':'+r.bird_id,JSON.parse(r.payload)]));
+  const rows=await db.prepare(`SELECT bird_id,year,payload,(SELECT json_extract(payload,'$.reason') FROM sync_state WHERE id='race-gap:'||year||':'||bird_id) AS gap FROM race_results`).all();
+  const states=new Map<string,any>(rows.results.map((r:any)=>[r.year+':'+r.bird_id,r.gap?{...JSON.parse(r.payload),checkGap:r.gap}:JSON.parse(r.payload)]));
   return json({targets:await targets(db,now,states,input.force===true),boundaryVersion:source.version,version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION});
  }
  if(typeof input.birdId!=='string'||!Number.isInteger(input.year)||input.year<2026||input.year>2100)return json({error:'Invalid race target'},400);
@@ -89,6 +92,7 @@ export async function POST(req:Request){
  const guard="EXISTS (SELECT 1 FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=? AND json_extract(payload,'$.expiresAt')>=? AND (json_extract(payload,'$.cycleId') IS NULL AND NOT EXISTS(SELECT 1 FROM race_notification_cycles WHERE closed_at IS NULL) OR EXISTS(SELECT 1 FROM race_notification_cycles c WHERE c.id=json_extract(sync_state.payload,'$.cycleId') AND c.closed_at IS NULL AND c.expires_at>unixepoch()*1000)))";
  const statements=[db.prepare(`INSERT INTO race_results(bird_id,year,payload) SELECT ?,?,? WHERE ${guard} ON CONFLICT(bird_id,year) DO UPDATE SET payload=excluded.payload`).bind(input.birdId,input.year,JSON.stringify(result),lockId,input.lease,now)];
  if(result.revision!==(prior?.revision||0))statements.push(db.prepare(`INSERT INTO race_audit(id,bird_id,year,previous_arrival,arrival,changed_at,boundary_version) SELECT ?,?,?,?,?,?,? WHERE ${guard}`).bind(crypto.randomUUID(),input.birdId,input.year,JSON.stringify(prior?.arrival||null),JSON.stringify(result.arrival),result.changedAt,source.version,lockId,input.lease,now));
+ statements.push(db.prepare(`DELETE FROM sync_state WHERE id=? AND ${guard}`).bind('race-gap:'+input.year+':'+input.birdId,lockId,input.lease,now));
  statements.push(db.prepare("DELETE FROM sync_state WHERE id=? AND json_extract(payload,'$.lease')=?").bind(lockId,input.lease));
  const committed=await db.batch(statements);if(!committed[0].meta.changes)return json({error:'Race result not committed'},409);
  return json({status:'succeeded',birdId:input.birdId,year:input.year,revision:result.revision,arrival:result.arrival,checkedAt:result.checkedAt});

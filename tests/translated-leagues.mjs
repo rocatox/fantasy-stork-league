@@ -151,6 +151,25 @@ try{
     await scan(`${lang} ${width} ${theme} draft card`);
    }
    if(stage==='race')await page.screenshot({path:`${out}/${lang}-${width}-${theme}-race.png`,fullPage:true});
+   if(stage==='race'&&width===390&&theme==='light'){
+    const original=league.standings;
+    for(const [flags,message] of [
+     [{dataStale:true,warningOverdue:false},null],
+     [{dataStale:true,warningOverdue:true},'Some season checks are overdue.'],
+     [{dataStale:true},'Some season checks are overdue.'],
+     [{dataStale:true,warningOverdue:false,checkFailed:true},'Some season checks failed.'],
+     [{dataPending:true,warningOverdue:false},'Some season checks are pending.'],
+     [{warningOverdue:false},null]
+    ]){
+     league.standings={...original,status:'racing',...flags};
+     await page.goto(origin+'/?view=leagues&league=audit-league');
+     await page.locator('.race-standings table').first().waitFor();
+     const notice=page.locator('.race-standings > p[role="status"]');
+     if(message)assert.ok((await notice.innerText()).includes(tr(message)),lang+' '+message);
+     else assert.equal(await notice.count(),0);
+    }
+    league.standings=original;
+   }
   }
   await page.getByRole('button',{name:new RegExp('^'+tr('Notifications'))}).click();
   const dialog=page.locator('.notifications-dialog');await dialog.locator('.notification-item').first().waitFor();

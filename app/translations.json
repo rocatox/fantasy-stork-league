@@ -2297,6 +2297,12 @@
     "fr": "Certaines vérifications de saison sont en attente.",
     "ar": "بعض فحوص الموسم لا تزال معلّقة."
   },
+  "Some season checks failed.": {
+    "es": "Algunas comprobaciones de la temporada fallaron.",
+    "de": "Einige Saisonprüfungen sind fehlgeschlagen.",
+    "fr": "Certaines vérifications de la saison ont échoué.",
+    "ar": "تعذّر إكمال بعض عمليات التحقق لهذا الموسم."
+  },
   "Some season checks are overdue.": {
     "es": "Algunas revisiones de temporada están atrasadas.",
     "de": "Einige Saisonprüfungen sind überfällig.",
