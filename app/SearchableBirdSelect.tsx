@@ -1,3 +1,4 @@
+import {useBackDismiss} from './navigation';
 import {birdSearchKey} from '../lib/bird-search.mjs';
 import {t as tr,useLocale} from './locale';
 import {useEffect,useImperativeHandle,useId,useRef,useState} from 'react';
@@ -9,6 +10,7 @@ export default function SearchableBirdSelect({openRef,label,fieldLabel,value,opt
  const filtered=options.filter(o=>!term||birdSearchKey(o.label+' '+(o.search||'')).includes(term));
  const current=options.find(o=>o.value===value),index=Math.min(active,Math.max(0,filtered.length-1));
  function close(focus=true){setOpen(false);if(focus)trigger.current?.focus();}
+ useBackDismiss(open,close);
  function show(){if(disabled)return;setQuery('');setActive(-1);setOpen(true);}
  useImperativeHandle(openRef,()=>()=>{show();root.current?.scrollIntoView({block:'center'});});
  function pick(value:string){onChange(value);close();}

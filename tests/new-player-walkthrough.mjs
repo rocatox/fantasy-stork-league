@@ -85,6 +85,62 @@ try{for(const width of[1440,390,320])for(const theme of['light','dark']){
  await page.locator('select').filter({has:page.locator('option[value="auto"]')}).selectOption('auto');await page.waitForFunction(()=>document.documentElement.lang==='fr');
  await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['ar-EG','en-US'],configurable:true});window.dispatchEvent(new Event('languagechange'));});await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
  await page.evaluate(()=>{Object.defineProperty(navigator,'languages',{value:['ja-JP'],configurable:true});window.dispatchEvent(new Event('languagechange'));});await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
+ if(width===390&&theme==='light'){
+  const joins=joinAttempts,picks=pickAttempts;
+  const tab=name=>page.getByRole('button',{name,exact:true});
+  const profile=page.locator('.profile-close');
+  const overview=page.locator('.league-chip').first();
+  const leaguePage=page.locator('.league-back');
+  const scout=page.locator('.scout-summary').first();
+  const rows=page.locator('.birdrow');
+  await tab('My leagues').click();
+  await leaguePage.click();await overview.waitFor();
+  await overview.click();await leaguePage.waitFor();
+  await page.goBack();await overview.waitFor();
+  assert.equal(new URL(page.url()).searchParams.has('league'),false);
+  await page.goForward();await leaguePage.waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('league'),league.id);
+  await leaguePage.click();await overview.waitFor();
+  await tab('Scout storks').click();await scout.waitFor();
+  if(await page.evaluate(()=>typeof window.CloseWatcher==='function')){
+   // Escape delivers the browser's close request in desktop Chromium.
+   await scout.click();await page.locator('.scout-card-slot').first().waitFor();
+   await page.keyboard.press('Escape');
+   await page.locator('.scout-card-slot').first().waitFor({state:'detached'});
+   assert.equal(await scout.getAttribute('aria-expanded'),'false');
+  }
+  await page.locator('.notification-bell').click();
+  await page.locator('dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({state:'detached'});
+  await scout.waitFor();
+  await tab('Migration map').click();await rows.first().waitFor();
+  const depth=await page.evaluate(()=>history.length);
+  await tab('Migration map').click();
+  assert.equal(await page.evaluate(()=>history.length),depth);
+  await rows.first().click();await profile.waitFor();
+  await rows.nth(1).click();
+  const second=page.url();
+  assert.ok(new URL(second).searchParams.has('bird'));
+  await page.goBack();await profile.waitFor({state:'detached'});
+  assert.equal(new URL(page.url()).searchParams.has('bird'),false);
+  await page.goForward();await profile.waitFor();assert.equal(page.url(),second);
+  await profile.click();await profile.waitFor({state:'detached'});
+  await page.goBack();await scout.waitFor();
+  await page.locator('.settings-toggle').click();
+  await tab('How to play').click();await page.locator('.rules-back').waitFor();
+  await page.goBack();await tab('How to play').waitFor();
+  await page.goBack();await scout.waitFor();
+  await page.goBack();await overview.waitFor();
+  // A fresh deep link should not trap the user inside a synthetic root.
+  await page.goto('about:blank');
+  await page.goto('http://127.0.0.1:4199/?view=map&bird=new-bird-0');
+  await profile.waitFor();
+  await page.goBack();
+  assert.equal(page.url(),'about:blank');
+  assert.equal(joinAttempts,joins);assert.equal(pickAttempts,picks);
+  console.log('PASS Back/Forward, league overview, profile switching, explicit close, settings and no replay');
+ }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);results.push({width,theme,joinAttempts,pickAttempts,passed:true});await context.close();
  }
  console.log(JSON.stringify({scenarios:results.length,results,externalRequests:0,realEmails:0}));
