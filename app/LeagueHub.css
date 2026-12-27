@@ -140,7 +140,7 @@ html[data-theme=dark] .swap-affected-birds button{background:transparent;color:#
 .undrafted-bank{border-top:0}.undrafted-bank[open]{padding-bottom:14px}.undrafted-bank .draft-filters{margin-top:0}
 @media(max-width:650px){.league-hub :is(.undrafted-bank,.draft-turn) .draft-filters.draft-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin:0 0 6px}.league-hub :is(.undrafted-bank,.draft-turn) .draft-filters>input{grid-column:1/-1;width:100%;min-width:0}.league-hub :is(.undrafted-bank,.draft-turn) .draft-filters>.list-filter-trigger{width:100%;min-width:0;margin:0}.league-hub :is(.undrafted-bank,.draft-turn) .draft-filters>.draft-starred-filter{width:44px;margin:0;align-self:center}.league-hub :is(.undrafted-bank,.draft-turn) .draft-selection{margin-top:0}}
 
-.draft-selection .draft-bird{align-items:flex-start}.draft-bird>span:not(.scouting-stat){flex:1;min-width:0}.draft-bird>.scouting-stat{align-self:flex-start;margin:0 0 0 auto;flex:0 0 auto}
+.draft-selection .draft-bird{align-items:flex-start}.draft-bird>span:not(.scouting-stat){flex:1;min-width:0}.draft-bird>.scouting-stat{align-self:flex-start;margin:0;margin-inline-start:auto;flex:0 0 auto;max-width:45%;white-space:normal}
 
 /* Size bank columns by their actual available space, leaving room for badges. */
 .draft-selection .draft-board{grid-template-columns:minmax(0,1fr)}
@@ -199,10 +199,9 @@ html[data-theme=dark] .league-hub .bird-select-menu [aria-selected=true]{backgro
 .league-prompt{display:block;font-size:13px;line-height:1.45;border-inline-start:3px solid var(--gold);padding-inline-start:8px;margin-top:5px;overflow-wrap:anywhere}
 .lobby-summary,.deal-summary,.pick-review{background:var(--paper,#fff);border:1px solid var(--line);border-radius:8px;padding:12px;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
 .lobby-summary,.deal-summary{margin:12px 0}
-.trade-profiles,.pick-stats{display:flex;flex-wrap:wrap;gap:6px 18px}
+.trade-profiles{display:flex;flex-wrap:wrap;gap:6px 18px}
 .trade-profiles{margin-block:10px}
 .draft-guide{font-size:13px;line-height:1.5;overflow-wrap:anywhere;margin-top:8px}
-.pick-stats b{margin-inline-start:4px}
 .pick-progress{display:flex;gap:4px;margin-block:12px 4px}
 .pick-progress span{flex:1;height:5px;background:var(--line);border-radius:1px}
 .pick-progress.continuous{background:var(--line)}
@@ -220,7 +219,12 @@ html[data-theme=dark] .league-hub .bird-select-menu [aria-selected=true]{backgro
 .pick-review{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;border-top:3px solid var(--gold);box-shadow:0 4px 14px #16264b12}
 .pick-name{display:flex;align-items:center;gap:10px;min-width:0}
 .pick-name small{display:block;font-size:12px}
-.pick-stats{font-size:13px;flex:1 1 210px}
+.pick-stats{font-size:13px;flex:1 1 310px;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px}
+.pick-stats>span{display:grid;grid-row:1/3;grid-template-rows:subgrid;row-gap:0}
+.pick-stats small{align-self:end;font-size:12px;font-weight:400}
+.pick-stats>.scout-note{grid-column:1/-1;display:block}
+.pick-stats>span[aria-hidden=true]{display:none}
+.pick-name .pick-age{font-weight:700}
 .draft-selection .pick-review button{min-height:42px;overflow-wrap:anywhere;max-width:100%}
 .draft-selection .profile-toggle{font-size:13px}
 .draft-selection .scout-board{min-width:0}

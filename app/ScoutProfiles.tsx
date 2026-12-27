@@ -36,9 +36,6 @@ function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
  const name=birdName(bird);
  const location=countryName(bird.countryCode,bird.country)||tr("Country not resolved");
  const distance=prefs.distance(bird.distanceToGermanyMiles)+' '+prefs.units;
- const note=!rank?(failed?tr("Unavailable"):tr("Loading…")):rank.pendingYears?tr("Pending"):!rank.attempts?tr("No attempts"):'';
- const date=rank?.typicalArrival?localizedDate(new Date('2000-'+rank.typicalArrival+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'}):'—';
- const last=rank?.lastArrival?new Date(rank.lastArrival+'T12:00:00Z'):null;
  return <div className={'scout-entry'+(open?' expanded':'')}>
   <div className="scout-row">
    <button className="scout-summary" aria-expanded={open} onClick={()=>setOpen(!open)}>
@@ -47,12 +44,7 @@ function ScoutRow({bird,now,rank,failed,starred,onStar,children}:any){
      <span className="scout-where">{location} · {distance} <span className="scout-destination">{tr("to Germany")}</span></span>
      {!eligible(bird,now)&&<small>{tr("Currently ineligible")}</small>}
     </span></span>
-    {note&&<span className="scout-note">{note}</span>}
-     <span className="scout-last" aria-hidden={!!note}><small>{tr("Last arrival")}</small>{last?<time dateTime={rank.lastArrival} title={localizedDate(last,{dateStyle:'medium',timeZone:'UTC'})}>{localizedDate(last,{month:'short',day:'numeric',timeZone:'UTC'})}<span className="sr-only"> {localizedDate(last,{year:'numeric',timeZone:'UTC'})}</span></time>:'—'}</span>
-     <span className="scout-date" aria-hidden={!!note}><small>{tr("Typical arrival")}</small>{date}</span>
-     <span className="scout-record" aria-hidden={!!note}><small>{tr("Successful arrivals")}</small><span>{note?'—':<><span className="sr-only">{arrivalRatio(rank.successes,rank.attempts,true)}</span><bdi aria-hidden="true" dir="ltr">{rank.successes}/{rank.attempts}</bdi>
-      <em className="scout-percent" aria-hidden="true">{Math.round(rank.successes*100/rank.attempts)}%</em></>}</span>
-     </span>
+    <ScoutStats rank={rank} failed={failed}/>
     <span className="scout-country" aria-hidden="true">{location}</span>
     <span className="scout-distance" aria-hidden="true">{distance}</span>
     <svg className="scout-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
@@ -85,4 +77,18 @@ export default function ScoutProfiles({birds,now,revision,starred,onStar,onMap,o
    {!birds.length&&<p className="empty">{loaded?tr("No storks match these filters."):tr("Loading storks…")}</p>}
   </div>
  </div>;
+}
+
+export function ScoutStats({rank,failed}:any){
+ const note=!rank?(failed?tr("Unavailable"):tr("Loading…")):rank.pendingYears?tr("Pending"):!rank.attempts?tr("No attempts"):'';
+ const date=rank?.typicalArrival?localizedDate(new Date('2000-'+rank.typicalArrival+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'}):'—';
+ const last=rank?.lastArrival?new Date(rank.lastArrival+'T12:00:00Z'):null;
+ return <>
+    {note&&<span className="scout-note">{note}</span>}
+     <span className="scout-last" aria-hidden={!!note}><small>{tr("Last arrival")}</small>{last?<time dateTime={rank.lastArrival} title={localizedDate(last,{dateStyle:'medium',timeZone:'UTC'})}>{localizedDate(last,{month:'short',day:'numeric',timeZone:'UTC'})}<span className="sr-only"> {localizedDate(last,{year:'numeric',timeZone:'UTC'})}</span></time>:'—'}</span>
+     <span className="scout-date" aria-hidden={!!note}><small>{tr("Typical arrival")}</small>{date}</span>
+     <span className="scout-record" aria-hidden={!!note}><small>{tr("Successful arrivals")}</small><span>{note?'—':<><span className="sr-only">{arrivalRatio(rank.successes,rank.attempts,true)}</span><bdi aria-hidden="true" dir="ltr">{rank.successes}/{rank.attempts}</bdi>
+      <em className="scout-percent" aria-hidden="true">{Math.round(rank.successes*100/rank.attempts)}%</em></>}</span>
+     </span>
+ </>;
 }
