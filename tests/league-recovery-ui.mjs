@@ -133,7 +133,7 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   await submit.click();
   await page.locator('.message').filter({hasText:'Trade proposal sent.'}).waitFor();
   await form.getByRole('button',{name:'Trade with: Choose a player'}).waitFor();
-  assert.equal(await form.locator('.trade-rosters,.deal-summary,.trade-profiles').count(),0);
+  assert.equal(await form.locator('.trade-rosters,.trade-profiles').count(),0);
   assert.ok(await submit.isDisabled());
   assert.equal(writes.pop(),'proposeTrade');
   assert.equal(writes.length,baseline[2]);
@@ -154,7 +154,7 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   await submit.click();await changed.waitFor();
   await form.getByText('Choose a player',{exact:true}).waitFor();
   assert.ok(await submit.isDisabled());
-  assert.equal(await form.locator('.trade-profiles,.deal-summary').count(),0);
+  assert.equal(await form.locator('.trade-profiles').count(),0);
   await picker.click();
   assert.deepEqual(await form.getByRole('option').allTextContents(),['Carol']);
   await form.getByRole('option',{name:'Carol'}).click();

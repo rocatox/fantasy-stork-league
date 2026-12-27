@@ -78,6 +78,14 @@ try{
    league.standings={year:2026,status:'complete',provisional:true,teams:league.members.map(m=>({userId:m.id,name:m.name,rank:1,arrivals:2,points:8.5})),birds:league.picks.map((p,i)=>({birdId:p.birdId,userId:p.userId,rank:i<2?1:i+1,points:i<2?4.5:0,status:i===5?'nonfinisher':'racing',arrival:i<2?{observedAt:'2026-03-21T12:00:00Z'}:null}))};
    await page.goto(origin+'/?view=leagues&league=audit-league');await page.getByRole('heading',{name:league.name,exact:true}).waitFor();
    await page.getByRole('button',{name:tr('← Back to leagues'),exact:true}).waitFor();
+   if(stage==='draft'||stage==='trade'){
+    assert.equal(await page.locator('.flock-toggle button').first().getAttribute('aria-pressed'),'true');
+    assert.ok(await page.locator('.league-teams').isVisible());
+    assert.equal(await page.locator('.team-explorer').count(),0);
+    await page.locator('.flock-toggle button').last().click();
+    await page.locator('.team-map-heading select').waitFor();
+    await page.locator('.flock-toggle button').first().click();
+   }
    if(stage==='trade'){
     const panel=page.locator('.trade-panel');
     await panel.locator('.trade-history summary').click();
@@ -99,15 +107,25 @@ try{
     for(const member of league.members)assert.ok((await page.locator('.team-standings-table').innerText()).includes(member.name));
     await page.getByText(tr('Bird arrivals'),{exact:true}).click();
     await page.locator('.race-standings').getByText(tr('No qualifying arrival'),{exact:true}).waitFor();
-    await page.locator('details.league-section > summary').click();
+    assert.equal(await page.locator('.flock-toggle button').last().getAttribute('aria-pressed'),'true');
+    await page.locator('.mercator-map .flock-legend').waitFor();
+    assert.equal(await page.locator('.flock-legend img').count(),0);
+    assert.equal(await page.locator('.flock-legend i').count(),league.members.length);
+    const toggleBox=await page.locator('.flock-toggle').boundingBox(),filterBox=await page.locator('.team-map-heading select').boundingBox();
+    assert.ok(Math.abs(toggleBox.y+toggleBox.height/2-filterBox.y-filterBox.height/2)<2);
+    assert.deepEqual(await page.locator('.flock-legend bdi').allTextContents(),league.members.map(m=>m.name));
+    assert.ok(!await page.locator('.league-teams').isVisible());
+    await page.locator('.flock-toggle button').first().click();
+    await page.locator('.league-teams').waitFor();
     await page.locator('.race-bird').first().click();await page.locator('.selected-portrait-marker').first().waitFor();
     await page.locator('.profile-league-team .race-result time[datetime="2026-03-21T12:00:00Z"]').waitFor();
     assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
-    assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
+    assert.ok(await page.locator('.team-explorer').isVisible());
+    assert.ok(await page.locator('.team-explorer .profile').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.equal(await page.locator('.profile h2').innerText(),name);
     await page.locator('.race-bird').nth(1).click();await page.getByRole('heading',{name:birds[1].displayName,exact:true}).waitFor();
     assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
-    assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
+    assert.ok(await page.locator('.team-explorer').isVisible());
     await checkTimestampLayout(page,lang);
     if(lang==='ar'){
      const ratios=page.locator('.flock-stats strong bdi');

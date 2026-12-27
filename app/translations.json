@@ -1937,6 +1937,18 @@
     "fr": "Suivez vos volées",
     "ar": "تابع أسرابك"
   },
+  "All flocks": {
+    "es": "Todas las bandadas",
+    "de": "Alle Schwärme",
+    "fr": "Toutes les volées",
+    "ar": "كل الأسراب"
+  },
+  "Undrafted": {
+    "es": "Sin seleccionar",
+    "de": "Nicht ausgewählt",
+    "fr": "Non sélectionnées",
+    "ar": "غير المختارة"
+  },
   "All drafted storks": {
     "es": "Todas las cigüeñas seleccionadas",
     "de": "Alle ausgewählten Störche",

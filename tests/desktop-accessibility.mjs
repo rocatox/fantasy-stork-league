@@ -266,7 +266,9 @@ try{
  await composer.locator('.trade-profiles .trade-stats time').first().waitFor();
  assert.equal(await composer.locator('.trade-profiles .trade-stats').count(),2);
  assert.deepEqual(await composer.locator('.trade-stats').first().locator('small').allTextContents(),['Last arrival','Typical arrival','Successful arrivals']);
- assert.equal(await page.locator('.pending-trade .trade-stats').count(),0);
+ assert.equal(await page.locator('.pending-trade .trade-stats').count(),7);
+ assert.equal(await page.locator('.trade-panel').getByText(/Roster sizes after trade/).count(),0);
+ assert.equal(await page.locator('.trade-history .trade-stats').count(),0);
  await duplicateNotice.waitFor();
  assert.ok(await proposeButton.isDisabled());
  await composer.evaluate(form=>form.requestSubmit());
