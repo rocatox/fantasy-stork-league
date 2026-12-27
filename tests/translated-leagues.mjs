@@ -93,11 +93,15 @@ try{
    if(stage==='race'){
     await page.locator('.team-standings-table').waitFor();assert.equal(await page.locator('.team-standings-table tbody tr').count(),2);
     assert.equal(await page.locator('.team-standings-table tbody tr').first().locator('td').last().innerText(),expected.score);
+    assert.equal(await page.locator('.team-standings-table tbody bdi[dir=ltr]').count(),2);
+    assert.equal(await page.locator('.league-team .flock-arrival').count(),0);
+    assert.equal(await page.locator('.league-team .race-result time').count(),2);
     for(const member of league.members)assert.ok((await page.locator('.team-standings-table').innerText()).includes(member.name));
     await page.getByText(tr('Bird arrivals'),{exact:true}).click();
-    await page.getByText(tr('No qualifying arrival'),{exact:true}).waitFor();
+    await page.locator('.race-standings').getByText(tr('No qualifying arrival'),{exact:true}).waitFor();
     await page.locator('details.league-section > summary').click();
     await page.locator('.race-bird').first().click();await page.locator('.selected-portrait-marker').first().waitFor();
+    await page.locator('.profile-league-team .race-result time[datetime="2026-03-21T12:00:00Z"]').waitFor();
     assert.ok(await page.locator('.race-standings .race-disclosure').evaluate(e=>e.open));
     assert.ok(await page.locator('details.league-section').evaluate(e=>e.open));
     assert.equal(await page.locator('.profile h2').innerText(),name);
