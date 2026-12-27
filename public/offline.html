@@ -56,8 +56,23 @@
       location.reload();
     }
     retry.addEventListener('click', reload);
-    window.addEventListener('online', reload);
-    window.addEventListener('pageshow', () => { retry.disabled = false; updateLanguage(); });
+    // A suspended phone can miss "online". Only retry on a real return,
+    // never on initial pageshow (a persistent 503 would cause a reload loop).
+    let hidden = document.hidden;
+    function resume() {
+      if (!document.hidden && navigator.onLine !== false) reload();
+    }
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', () => {
+      const returning = hidden && !document.hidden;
+      hidden = document.hidden;
+      if (returning) resume();
+    });
+    window.addEventListener('pagehide', () => { retry.disabled = false; });
+    window.addEventListener('pageshow', event => {
+      updateLanguage();
+      if (event.persisted) resume();
+    });
   </script>
 </body>
 </html>
