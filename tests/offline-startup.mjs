@@ -13,6 +13,7 @@ const {version}=JSON.parse(fs.readFileSync(path.join(root,'app-version.json'),'u
 assert.match(version,/^[a-f0-9]{20}$/);
 assert.ok(html.includes(`name="app-version" content="${version}"`),'Release marker must match built HTML');
 let unavailableShells=0,shellAttempts=0;
+let stalledShells=[];
 let release=version,checks=0,navigations=0;
 let workerRevision=0;
 const server=http.createServer((req,res)=>{
@@ -32,6 +33,13 @@ const server=http.createServer((req,res)=>{
   }
   if(pathname==='/'){
     shellAttempts++;
+    if(stalledShells.length){
+      if(stalledShells.shift()==='body'){
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+        res.write('<!doctype html><title>Incomplete</title>');
+      }
+      return;
+    }
     if(maintenance||unavailableShells>0){
       if(unavailableShells>0)unavailableShells--;
       res.writeHead(503);
@@ -200,6 +208,51 @@ try{
   await checkLanguage('de');
   assert.equal(writes,0);
   console.log('PASS bounded shell retry, delayed connectivity and preserved invitation');
+  // Hang before headers, then after partial HTML. Neither request may
+  // strand the user or replace the fallback with an incomplete document.
+  const stalledAt=shellAttempts,initialCalls=calls;
+  stalledShells=['headers','body'];
+  await page.goto(base+routes[2],{timeout:20000});
+  await retry.waitFor();
+  assert.equal(shellAttempts,stalledAt+2);
+  assert.equal(calls,initialCalls);
+  assert.equal(page.url(),base+routes[2]);
+  await checkLanguage('de');
+  // Simulate a phone returning from suspension while the server is still down.
+  maintenance=true;
+  const visibility=hidden=>page.evaluate(value=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value});
+    document.dispatchEvent(new Event('visibilitychange'));
+  },hidden);
+  await visibility(true);
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  assert.equal(await retry.isEnabled(),true,'Do not reload a background page');
+  await Promise.all([page.waitForEvent('domcontentloaded'),visibility(false)]);
+  await retry.waitFor();
+  await visibility(false);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:false})));
+  assert.equal(await retry.isEnabled(),true);
+  assert.equal(shellAttempts,stalledAt+4,'No automatic loop during maintenance');
+  assert.equal(calls,initialCalls);
+  maintenance=false;
+  await visibility(true);
+  await recover(()=>visibility(false));
+  assert.equal(new URL(page.url()).hash,'#proposal=sample:trade:1');
+  assert.equal(calls,initialCalls+1);
+  await checkLanguage('de');
+  // A back/forward cache restore can arrive without a visibility transition.
+  maintenance=true;
+  await page.goto(base+routes[1]);
+  await retry.waitFor();
+  maintenance=false;
+  await recover(()=>page.evaluate(()=>{
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    window.dispatchEvent(new Event('online'));
+  }));
+  assert.equal(shellAttempts,stalledAt+8,'Coalesce overlapping resume signals');
+  assert.equal(new URL(page.url()).searchParams.get('invite'),'001234');
+  assert.equal(writes,0);
+  console.log('PASS stalled headers/body, background suppression, foreground and restored-page recovery');
   // "Automatic" must follow browser changes, including when the fallback is already open.
   await choose('auto');
   maintenance=true;await page.reload();await retry.waitFor();

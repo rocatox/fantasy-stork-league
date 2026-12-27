@@ -25,6 +25,30 @@ self.addEventListener('activate', event => {
   })());
 });
 
+// Bound both the connection wait and a stalled body. The root HTML is a
+// small bootstrap document, so finish reading it before committing navigation.
+async function fetchShell(request) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  request.signal.addEventListener('abort', abort, {once: true});
+  const timer = setTimeout(abort, 6000);
+  try {
+    const response = await fetch(request, {cache: 'no-cache', signal: controller.signal});
+    if (response.status !== 200 || !response.headers.get('content-type')?.startsWith('text/html')) {
+      return response;
+    }
+    const body = await response.arrayBuffer();
+    const headers = new Headers(response.headers);
+    // Fetch has already decoded compressed HTML.
+    headers.delete('content-encoding');
+    headers.delete('content-length');
+    return new Response(body, {headers});
+  } finally {
+    clearTimeout(timer);
+    request.signal.removeEventListener('abort', abort);
+  }
+}
+
 async function navigate(request) {
   let response;
   // The page can receive "online" before the worker's network is usable.
@@ -34,7 +58,7 @@ async function navigate(request) {
     if (attempt) await new Promise(resolve => setTimeout(resolve, 350));
     if (request.signal.aborted) break;
     try {
-      response = await fetch(request, {cache: 'no-cache'});
+      response = await fetchShell(request);
       if (![502, 503, 504].includes(response.status)) return response;
     } catch {
       // A disconnected client has no server response.
