@@ -63,7 +63,37 @@ function flockSize(league:any,id:string){
  const count=league.picks.filter((p:any)=>p.userId===id).length;
  return league.status==='draft'?count+'/'+league.size:quantity('stork',count);
 }
-export default function LeagueHub({requestTradeStats,rosterReady,leagueNotice,clearLeagueNotice,auth,signedIn,busy,submitting=busy,name,setName,invite,setInvite,leagues,leagueId,userId,leagueError,onRetry,onSelectLeague,action,birds,now,onBird,team,setTeam,map,teamColors,starred=[],sort,setSort,rankings,rankingsLoading,rankingsError,onRetryRankings,scoutingStat,selectedBirdId}:any){useLocale();
+function ManagerAvatar({member,color}:{member:{imageUrl?:string,name:string},color:string}){
+ const [failed,setFailed]=useState<string>();
+ return <span className="team-manager-avatar" style={{borderColor:color}}>
+  {member.imageUrl&&failed!==member.imageUrl
+   ?<img src={member.imageUrl} alt="" width={28} height={28} referrerPolicy="no-referrer" onError={()=>setFailed(member.imageUrl)}/>
+   :<span className="member-avatar-fallback" aria-hidden="true">{(member.name||'?').slice(0,1).toUpperCase()}</span>}
+ </span>;
+}
+
+function FlockViews({league,team,setTeam,closed,racePhase,selectedBirdId,closeProfile,map,profile,children}:any){
+ const [mapChosen,setMapChosen]=useState(racePhase);
+ const showMap=mapChosen||!!selectedBirdId;
+ if(league.status==='disbanded')return <section className="league-panel"><h4>{tr("Flocks")}</h4>{children}</section>;
+ return <section className="league-panel flock-views">
+  <div className="entry-switch flock-toggle" role="group" aria-label={tr("Follow your flocks")}>
+   <button type="button" aria-pressed={!showMap} onClick={()=>{if(selectedBirdId)closeProfile();setMapChosen(false);}}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>{tr("Flocks")}
+   </button>
+   <button type="button" aria-pressed={showMap} onClick={()=>setMapChosen(true)}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg><span className="long-label">{tr("League map")}</span><span className="short-label">{tr("Map")}</span>
+   </button>
+  </div>
+  {showMap&&<div className="team-map-heading"><select aria-label={tr("Select flock")} value={team} onChange={e=>setTeam(e.target.value)}><option value="all">{tr("All flocks")}</option>{league.status==='ready'&&!closed&&<option value="undrafted">{tr("Undrafted")}</option>}{league.members.map((m:any)=><option value={m.id} key={m.id}>{m.name}</option>)}</select></div>}
+  <div className="flock-list" hidden={showMap}>{children}</div>
+  {showMap&&<div className="teammapping">
+   {league.picks.length?<div className="team-explorer">{map}{profile}</div>:<p>{tr("No picks yet.")}</p>}
+  </div>}
+ </section>;
+}
+
+export default function LeagueHub({requestTradeStats,rosterReady,leagueNotice,clearLeagueNotice,auth,signedIn,busy,submitting=busy,name,setName,invite,setInvite,leagues,leagueId,userId,leagueError,onRetry,onSelectLeague,action,birds,now,onBird,team,setTeam,map,profile,closeProfile,teamColors,starred=[],sort,setSort,rankings,rankingsLoading,rankingsError,onRetryRankings,scoutingStat,selectedBirdId}:any){useLocale();
  const [swapIncoming,setSwapIncoming]=useState('');
  useEffect(()=>{setSwapIncoming('');},[leagueId,userId]);
  const scoutLists=useScoutLists();
@@ -123,7 +153,6 @@ export default function LeagueHub({requestTradeStats,rosterReady,leagueNotice,cl
  const activeLeagues=leagues.filter((l:any)=>activeMembership(l,now)),pastLeagues=leagues.filter((l:any)=>l.status==='ready'&&!activeMembership(l,now));
  const entry=<div className="league-entry-body"><div className="entry-switch" role="group" aria-label={tr("Create or join")}><button type="button" aria-pressed={mode==='create'} onClick={()=>setMode('create')}>{tr("Create league")}</button><button type="button" aria-pressed={mode==='join'} onClick={()=>setMode('join')}>{tr("Join league")}</button></div>{mode==='create'?<form onSubmit={e=>{e.preventDefault();if(name.trim())action('create');}}><label>{tr("League name")}<input dir="auto" required maxLength={60} value={name} onChange={e=>setName(e.target.value)} placeholder="The Early Birds"/></label><button className="primary" disabled={atLimit||busy||!name.trim()||!auth?.displayName}>{submitting?tr("Working…"):tr("Create league")}</button></form>:<form onSubmit={join}><label>{tr("Invite code")}<input dir="auto" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={invite} onChange={e=>{setInvite(e.target.value);setJoinError('');}} placeholder="000000" autoCapitalize="none" autoCorrect="off" spellCheck={false}/></label>{joinError&&<p role="alert" className="field-error">{storedMessage(joinError)}</p>}<button className="primary" disabled={atLimit||busy||!invite.trim()||!auth?.displayName}>{submitting?tr("Working…"):tr("Join league")}</button></form>}{!auth?.displayName&&<p className="league-help">{tr("Set your username using the account button before creating or joining.")}</p>}</div>;
  const racePhase=league?.status==='ready'&&closed;
- const TeamsContainer=racePhase?'details':'section',TeamsHeading=racePhase?'summary':'h4';
  return <section className="league-hub" aria-label={tr("My leagues")}>
  {!auth?.ready?<div className="league-panel">{tr("Loading your account…")}</div>:!signedIn?<div className="league-panel league-welcome"><h3 aria-level={2}>{tr("Your flock starts here.")}</h3><p>{tr("Sign in to create a league or join friends with an invite.")}</p>{auth?.control}</div>:<div className={"league-workspace"+(!entryAllowed?" season-in-progress":"")}>
 
@@ -134,14 +163,17 @@ export default function LeagueHub({requestTradeStats,rosterReady,leagueNotice,cl
  {league.status==='ready'&&!closed&&<TradeRankings.Provider value={{leagueId:league.id,request:requestTradeStats,rankings,failed:rankingsError}}><TradePanel noticeId={leagueNotice?.id} proposalRef={proposalRef} key={league.id+':'+userId} league={league} userId={userId} birds={birds} busy={busy} action={action} onBird={onBird} swapPicker={<PoolSwap replaceRef={replaceRef} birds={birds} incoming={swapIncoming} setIncoming={setSwapIncoming} league={league} userId={userId} pool={pool} busy={busy} action={action}/>}/></TradeRankings.Provider>}
 
  {league.status==='ready'&&closed&&<RaceStandings key={'standings:'+league.id} leagueId={league.id} userId={userId} race={league.standings} birds={birds} onBird={onBird} members={league.members} teamColors={teamColors}/>}
- {league.status!=='lobby'&&<TeamsContainer key={'teams:'+league.id} className={racePhase?"league-section race-disclosure":"league-section"}><TeamsHeading>{tr("Flocks")}</TeamsHeading><div className="league-teams">{league.members.map((m:any,i:number)=><div className="league-team" key={m.id} style={{borderTopColor:teamColors[i]}}><div><b className="team-name"><span className="team-manager-avatar" style={{borderColor:teamColors[i]}}>{m.imageUrl?<img src={m.imageUrl} alt="" width={28} height={28} referrerPolicy="no-referrer"/>:<span className="member-avatar-fallback" aria-hidden="true">{(m.name||'?').slice(0,1).toUpperCase()}</span>}</span><span>{m.name}{m.id===userId?tr(" (you)"):''}</span></b><span>{flockSize(league,m.id)}</span></div><ul>{league.picks.filter((p:any)=>p.userId===m.id).map((p:any)=>{const bird=birds.find((b:any)=>b.id===p.birdId);
+
+ </> }</div>
+ {league&&league.status!=='lobby'&&<FlockViews key={league.id+":"+(racePhase?"race":league.status)} league={league} team={team} setTeam={setTeam} closed={closed} racePhase={racePhase} selectedBirdId={selectedBirdId} closeProfile={closeProfile} map={map} profile={profile}>
+ <div className="league-teams">{league.members.map((m:any,i:number)=><div className="league-team" key={m.id} style={{borderTopColor:teamColors[i]}}><div><b className="team-name"><ManagerAvatar member={m} color={teamColors[i]}/><span>{m.name}{m.id===userId?tr(" (you)"):''}</span></b><span>{flockSize(league,m.id)}</span></div><ul>{league.picks.filter((p:any)=>p.userId===m.id).map((p:any)=>{const bird=birds.find((b:any)=>b.id===p.birdId);
  const result=racePhase&&league.standings?.birds?.find((r:any)=>r.birdId===p.birdId&&r.userId===m.id);
  return <li key={p.birdId}>{bird?<button className="roster-bird" onClick={()=>onBird(bird)}><Portrait bird={bird} className="league-portrait"/><span>{short(bird)} ↗{result&&<RaceResult result={result}/>}</span>{!racePhase&&<FlockArrival rank={rankings?.[bird.id]}/>}</button>:<span>{short(p.bird||p.birdId)}{result&&<RaceResult result={result}/>}</span>}
  {rosterReady&&!bird&&!p.replacementRequired&&!closed&&['draft','ready'].includes(league.status)&&
   <small>{tr("Tracking status under review")}</small>}
  {p.replacementRequired&&(league.status==='ready'&&!closed&&m.id===userId?
  <button type="button" className="replace-pick" disabled={busy} aria-label={tr("Select ")+short(p.bird||p.birdId)+tr(" for replacement")} onClick={()=>replaceRef.current?.(p.birdId)}>{tr("Replacement available")}</button>
- :<small>{closed?tr("Tracking unavailable"):league.status==='draft'?tr("Replacement opens after drafting"):tr("Replacement available")}</small>)}</li>;})}</ul>{!league.picks.some((p:any)=>p.userId===m.id)&&<p>{tr("No picks yet.")}</p>}</div>)}</div>{league.status==='ready'&&!closed&&undraftedBank}</TeamsContainer>}
- </> }</div>
- {league&&['draft','ready'].includes(league.status)&&league.picks.length>0&&<div className="teammapping"><div className="team-map-heading"><h3>{tr("Follow your flocks")}</h3><label>{tr("Flock")}<select aria-label={tr("Select flock")} value={team} onChange={e=>setTeam(e.target.value)}><option value="all">{tr("All drafted storks")}</option>{league.status==='ready'&&!closed&&<option value="undrafted">{tr("All undrafted storks")}</option>}{league.members.map((m:any)=><option value={m.id} key={m.id}>{m.name}</option>)}</select></label></div><div className="team-explorer">{map}</div></div>}</div>}</section>;
+ :<small>{closed?tr("Tracking unavailable"):league.status==='draft'?tr("Replacement opens after drafting"):tr("Replacement available")}</small>)}</li>;})}</ul>{!league.picks.some((p:any)=>p.userId===m.id)&&<p>{tr("No picks yet.")}</p>}</div>)}</div>{league.status==='ready'&&!closed&&undraftedBank}
+ </FlockViews>}
+</div>}</section>;
 }

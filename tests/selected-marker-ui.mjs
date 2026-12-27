@@ -39,6 +39,7 @@ export async function checkSelectedMarker({page,out}){
  console.log('Selected portraits retain image detail through maximum map zoom.');
  for(const view of ['map','leagues']){
   await page.goto('http://127.0.0.1:4197/?view='+view+(view==='leagues'?'&league=audit-league':''));
+  if(view==='leagues')await page.getByRole('button',{name:/^(League map|Map)$/}).click();
   const map=page.locator('.map-interaction-layer');await map.waitFor();
   if(view==='map')await page.locator('.birdrow').first().click();
   else await map.locator('[data-bird]').first().dispatchEvent('click');

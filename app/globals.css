@@ -23,8 +23,8 @@ html[data-reduced-motion=true] .birdcard:hover{transform:none}
 .profile-inline p,.profile-inline .source{font-size:12px;overflow-wrap:anywhere}
 .profile-inline .primary{width:100%;font-size:12px;white-space:normal}
 .team-explorer{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
-.team-explorer:has(.profile-inline){grid-template-columns:minmax(0,1fr) 330px}
-@media(max-width:650px){.profile.profile-inline{padding:20px 16px}.team-explorer:has(.profile-inline){grid-template-columns:1fr}.profile-inline h2{font-size:28px}}
+
+@media(max-width:650px){.profile.profile-inline{padding:20px 16px}.profile-inline h2{font-size:28px}}
 
 @media(min-width:651px){.profile.profile-inline{max-height:610px;overflow:auto;overscroll-behavior:contain}}
 
