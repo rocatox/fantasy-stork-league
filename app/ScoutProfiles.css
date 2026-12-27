@@ -7,7 +7,7 @@
 
 .stable-scout-history .history-status-notes{font-size:10px;line-height:1.4}.history-status-notes:empty{display:none}.stable-scout-history .history-status-notes p{margin:0}.no-previous-arrivals{min-height:44px;padding:12px;font-size:12px;color:var(--muted)}
 
-.scout-board{--card:#fff;--wash:#fcf7e9;--secondary:#52617b;--edge:#d5dbe6;--text:#202b4d;--hint:#855d08;--actions:132px;--cols:minmax(0,2fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr);color:var(--text)}
+.scout-board{--card:#fff;--wash:#fcf7e9;--secondary:#52617b;--edge:#d5dbe6;--text:#202b4d;--hint:#855d08;--actions:132px;--cols:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr);color:var(--text)}
 html[data-theme=dark] .scout-board{--card:#19243b;--wash:#29344b;--secondary:#bdc8da;--edge:#3f4e68;--text:#f7f8fd;--hint:#f1cc6e}
 .scout-actions button,.scout-summary{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 12px;background:transparent;border:0;color:var(--text);box-shadow:none;line-height:1.35;font-size:14px}
 .scout-chevron,.scout-favorite svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -24,7 +24,7 @@ html[data-theme=dark] .scout-board{--card:#19243b;--wash:#29344b;--secondary:#bd
 .scout-who strong{font-size:16px;line-height:1.25;display:block}
 .scout-who .avatar{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:9px}
 .scout-who small,.scout-record em{display:block;color:var(--secondary);font-size:12px;font-weight:500;font-style:normal}
-.scout-record,.scout-date,.scout-spread{font-weight:700}
+.scout-record,.scout-date,.scout-last{font-weight:700}
 .scout-record em{display:inline;margin-inline-start:7px}
 .scout-summary>span>small,.scout-where{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .scout-note{grid-column:2/5;font-size:13px;color:var(--secondary)}
@@ -50,10 +50,10 @@ html[data-theme=dark] .scout-board{--card:#19243b;--wash:#29344b;--secondary:#bd
  .scout-who{grid-column:1/4}
  .scout-summary>span>small,.scout-where{position:static;clip-path:none;width:auto;height:auto;display:block;font-size:12px;font-weight:500;color:var(--secondary);line-height:1.4}
  .scout-note{grid-column:1/-1}
- .scout-spread{grid-column:3}
+ .scout-last{grid-column:1}
 }
 @media(max-width:650px){
- .scout-board .scout-summary{width:100%;grid-template-columns:.95fr 1.1fr .85fr 14px;gap:7px 4px;padding:10px 12px}
+ .scout-board .scout-summary{width:100%;grid-template-columns:1fr 1fr 1.2fr 14px;gap:7px 4px;padding:10px 12px}
  .scout-actions{position:absolute;inset-inline-end:6px;top:8px}
  .scout-who{grid-column:1/-1;padding-inline-end:84px;gap:8px;min-height:44px}
  .scout-chevron{grid-column:4;grid-row:2;align-self:center}
@@ -73,16 +73,20 @@ html[data-theme=dark] .scout-board{--card:#19243b;--wash:#29344b;--secondary:#bd
 @media(forced-colors:active){.scout-actions .scout-favorite[aria-pressed=true] svg{fill:ButtonText}}
 .scout-destination{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 
-.scout-arrivals h4{margin:14px 0 4px;font-size:14px}
-.scout-arrivals .migration-arrivals{padding-inline:0}
+.scout-arrivals{--arrival-inset:10px}
+.scout-arrivals h4{margin:14px 0 4px;padding-inline-end:var(--arrival-inset);font-size:14px;display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.scout-arrivals .history-spread{margin-inline-start:auto;text-align:end;font-size:13px;font-weight:500;color:var(--secondary)}
+.scout-entry .migration-highlights strong{white-space:normal;overflow-wrap:normal}
+.scout-entry .migration-highlights .arrival-ratio{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.scout-entry .migration-highlights>div{min-width:0}
+.scout-entry .scout-arrivals .migration-arrivals{padding-inline:var(--arrival-inset)}
 @media(max-width:880px){
- .scout-summary :is(.scout-record,.scout-date,.scout-spread){display:grid;grid-template-rows:subgrid;grid-row:2/4;row-gap:0}
- .scout-summary .scout-date{grid-column:1}
- .scout-summary .scout-record{grid-column:2}
- .scout-summary :is(.scout-record,.scout-date,.scout-spread) small{align-self:end}
+ .scout-summary :is(.scout-record,.scout-date,.scout-last){display:grid;grid-template-rows:subgrid;grid-row:2/4;row-gap:0}
+ .scout-summary .scout-date{grid-column:2}
+ .scout-summary .scout-record{grid-column:3}
+ .scout-summary :is(.scout-record,.scout-date,.scout-last) small{align-self:end}
 }
 @media(max-width:650px){
- .scout-board .scout-summary{grid-template-columns:1fr 1.15fr .75fr 14px}
  .scout-summary:has(.scout-record) .scout-chevron{grid-row:2/4}
 }
 
@@ -92,10 +96,10 @@ html[data-theme=dark] .scout-board{--card:#19243b;--wash:#29344b;--secondary:#bd
 .scout-loading-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* On narrow screens the localized labels determine the height of the stats.
    Keep their grid tracks in place behind loading and unavailable notes. */
-.scout-summary :is(.scout-date,.scout-record,.scout-spread)[aria-hidden=true]{visibility:hidden}
+.scout-summary :is(.scout-date,.scout-record,.scout-last)[aria-hidden=true]{visibility:hidden}
 @media(max-width:880px){
  .scout-note{grid-row:2/4;align-self:center}
 }
 @media(min-width:881px){
- .scout-summary :is(.scout-date,.scout-record,.scout-spread)[aria-hidden=true]{display:none}
+ .scout-summary :is(.scout-date,.scout-record,.scout-last)[aria-hidden=true]{display:none}
 }

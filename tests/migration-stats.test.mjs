@@ -98,3 +98,16 @@ test('incremental summaries match full screening with changed surrounding fixes'
   assert.deepEqual(migrationMonths(month,classify,'test',adjacent,interior,prior),migrationMonths(month,classify,'test',adjacent,interior));
  }
 });
+test('last arrival waits for spring close, skips late and missing returns and keeps its year',()=>{
+ const months=[
+  month('2020-02',[row('2020-02-10',2),row('2020-02-29',10),row('2020-02-29T01:00:00Z',10)]),
+  month('2021-01',[row('2021-01-01',2)]),
+  month('2021-08',[row('2021-08-01',10),row('2021-08-02',10)]),
+  month('2022-01',[row('2022-01-01',2)]),
+  month('2023-03',[row('2023-03-01',2),row('2023-03-12',10),row('2023-03-13',10)])
+ ];
+ const end=Date.parse('2023-07-01T04:00:00Z');
+ assert.equal(migrationSeasons(months,end-1).lastArrival,'2020-02-29');
+ assert.equal(migrationSeasons(months.slice(1,-1),end).lastArrival,null);
+ assert.equal(migrationSeasons(months.reverse(),end).lastArrival,'2023-03-12');
+});

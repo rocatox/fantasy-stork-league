@@ -22,7 +22,8 @@ export async function checkScreenReader(page){
  await row.locator('.scout-percent').waitFor({state:'attached'});
  const snapshot=await row.ariaSnapshot();
  assert.match(snapshot,/Successful arrivals 2 out of 3, 67%/);
- assert.match(snapshot,/Spread 4 days/);
+ assert.match(snapshot,/Last arrival Mar 20 2025/);
+ assert.doesNotMatch(snapshot,/Spread/);
  assert.doesNotMatch(snapshot,/2\/367%/);
  await search.fill('No matching name');
  await result('No storks match these filters.');
@@ -34,6 +35,11 @@ export async function checkScreenReader(page){
  const record=page.locator('.scout-card-slot[aria-busy=false] .migration-highlights').first();
  await record.waitFor();
  assert.match(await record.ariaSnapshot(),/2 out of 3/);
+ const history=page.locator('.scout-arrivals').first();
+ const spread=await history.locator('.history-spread').boundingBox();
+ const date=await history.locator('li span').first().boundingBox();
+ assert.ok(Math.abs(spread.x+spread.width-date.x-date.width)<1,'Spread aligns with previous arrival dates');
+ assert.match(await page.locator('.scout-arrivals h4').first().ariaSnapshot(),/Spread 4 days/);
  await page.getByRole('button',{name:/^See on map · Research Stork/}).waitFor();
  await page.getByRole('button',{name:'Migration map',exact:true}).click();
  await heading('Migration map');
