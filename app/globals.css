@@ -90,6 +90,9 @@ html[data-reduced-motion=true] .birdcard:hover{transform:none}
 
 .birdrow .avatar{flex-shrink:0}
 .birdrow-content{flex:1;min-width:0}
+.birdrow-content>.scouting-stat{display:block;width:fit-content;white-space:normal;margin-top:4px}
+.crossing-history .history-spread{margin-inline-start:auto;font-weight:500;text-align:end}
+.profile .migration-highlights strong{white-space:normal}
 .birdrow-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
 .birdrow-heading b{flex:1 1 75px;min-width:0;max-width:100%}
 .scouting-stat{display:inline-block;flex:0 0 auto;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.5;white-space:nowrap;padding:2px 6px;border-radius:4px;background:#f2e6bd;color:#202b4d}

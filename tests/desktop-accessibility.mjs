@@ -357,6 +357,10 @@ try{
  
  await page.getByRole('button',{name:/List:/}).count();
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('End');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard End and Enter',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Latest observation')});
+ assert.equal(await page.locator('.birdrow .scouting-stat').count(),0);
+ await page.getByRole('button',{name:/Sort storks:/}).click();
+ await page.getByRole('menuitemradio',{name:/Last arrival/}).click();
+ await page.locator('.birdrow .scouting-stat').first().filter({hasText:/Last arrival · Mar 20/}).waitFor();
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('Home');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard Home returns to alphabetical order',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Name A')});
  
  await page.goto('http://127.0.0.1:4197/?view=settings');await page.waitForTimeout(600);await page.evaluate(()=>window.failPreference=true);await page.getByRole('button',{name:'Light',exact:true}).click();await page.waitForTimeout(200);results.push({label:'failed preference offers retry',passed:await page.getByRole('button',{name:'Retry save'}).count()===1});const preferenceLabels=JSON.parse(fs.readFileSync('app/translations.json','utf8'));

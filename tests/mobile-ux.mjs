@@ -79,6 +79,8 @@ export async function auditMobile({page,context,league,birds,now,scan,results}){
    if(stage==='draft'){
     await page.locator('.draft-selection .draft-bird').first().click();
     assert.match(await page.locator('.pick-review .primary').innerText(),/^Draft Research Stork/);
+    assert.deepEqual(await page.locator('.pick-stats small').allTextContents(),['Last arrival','Typical arrival','Successful arrivals']);
+    assert.match(await page.locator('.pick-name small').first().innerText(),/to Germany/);
     assert.equal(await page.locator('.pick-progress span').count(),league.members.length*league.size);
     await page.locator('.close-pick').click();
     assert.equal(await page.locator('.pick-review, .draft-bird[aria-pressed="true"]').count(),0);

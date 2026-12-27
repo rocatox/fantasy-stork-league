@@ -113,8 +113,8 @@ try{
       assert.match(await page.locator(selector).textContent(),/\u2066\+[\p{N}.,٫]+\u2069/u,'Keep the plus sign with the score in Arabic');
      }
      assert.equal(await page.locator('.race-standings table').first().evaluate(e=>getComputedStyle(e).direction),'rtl');
-     assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
-     assert.equal(await page.locator('.migration-highlights>div:first-child strong').first().evaluate(e=>getComputedStyle(e).textAlign),'right');
+     assert.equal(await page.locator('.migration-highlights .arrival-ratio').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
+     assert.equal(await page.locator('.migration-highlights .arrival-ratio').first().evaluate(e=>getComputedStyle(e).textAlign),'right');
      await page.locator('.timeline-dial').first().waitFor();
      assert.equal(await page.locator('.timeline-dial input').first().evaluate(e=>getComputedStyle(e).direction),'ltr');
      const columns=await page.locator('.team-standings-table thead th').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().x));assert.ok(columns[0]>columns.at(-1));

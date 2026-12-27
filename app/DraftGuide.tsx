@@ -4,11 +4,11 @@ import {useRef,useLayoutEffect,useState} from 'react';
 import {turn,teamSize,cutoff} from '../lib/rules.mjs';
 import {tradePartners} from '../lib/trades.mjs';
 import {birdName} from '../lib/bird-name.mjs';
-import {quantity,t as tr,arrivalRatio,localizedDate,useLocale} from './locale';
+import {quantity,t as tr,countryName,useLocale} from './locale';
 import {usePreferences} from './Preferences';
 import {ageLabel} from './BirdProfile';
 import Portrait from './Portrait';
-import {ScoutCard} from './ScoutProfiles';
+import {ScoutCard,ScoutStats} from './ScoutProfiles';
 
 export function lobbySummary(players:number,available:number){
  const size=teamSize(available,players);
@@ -69,7 +69,7 @@ export function DraftGuide({league:l,userId}:any){
  </div>;
 }
 
-export function DraftPreview({bird,rank,now,onClose,children}:any){
+export function DraftPreview({bird,rank,failed,now,onClose,children}:any){
  const prefs=usePreferences();
  const [expanded,setExpanded]=useState(false);
  useBackDismiss(!!bird,onClose);
@@ -77,9 +77,9 @@ export function DraftPreview({bird,rank,now,onClose,children}:any){
  return <div className={expanded?"pick-review expanded":"pick-review"}>
   <button className="close-pick" type="button" aria-label={tr("Close")} onClick={onClose}>×</button>
   <div className="pick-name"><Portrait bird={bird} className="league-portrait"/><div><b>{birdName(bird)}</b><BirdLists bird={bird} icons/>
-   <small>{prefs.distance(bird.distanceToGermanyMiles)} {prefs.units} {tr("to Germany · Seen")} {ageLabel(bird.latestValidFixUtc,now)}</small></div></div>
-  <div className="pick-stats"><span>{tr("Typical arrival")} <b>{rank?.typicalArrival?localizedDate(new Date('2000-'+rank.typicalArrival+'T12:00:00Z'),{month:'short',day:'numeric',timeZone:'UTC'}):'—'}</b></span>
-   <span>{tr("Successful arrivals")} <b>{rank?.attempts?<><span className="sr-only">{arrivalRatio(rank.successes,rank.attempts)}</span><bdi aria-hidden="true" dir="ltr">{rank.successes}/{rank.attempts}</bdi></>:'—'}</b></span></div>
+   <small>{countryName(bird.countryCode,bird.country)||tr("Country not resolved")} · {prefs.distance(bird.distanceToGermanyMiles)} {prefs.units} {tr("to Germany")}</small>
+   {now-Date.parse(bird.latestValidFixUtc)>=7*86400000&&<small className="pick-age">{tr("last valid observation")} · {ageLabel(bird.latestValidFixUtc,now)}</small>}</div></div>
+  <div className="pick-stats"><ScoutStats rank={rank} failed={failed}/></div>
   <button className="profile-toggle" type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?tr("Hide profile"):tr("View profile")}</button>
   {children}
   {expanded&&<div className="scout-board scout-entry"><ScoutCard bird={bird} now={now} revision={bird.latestValidFixUtc}/></div>}
