@@ -263,6 +263,10 @@ try{
  const proposeButton=composer.getByRole('button',{name:'Propose trade'});
  const duplicateNotice=composer.getByText(/already pending/);
  await chooseTradeBird(3).check();await chooseTradeBird(6).check();
+ await composer.locator('.trade-profiles .trade-stats time').first().waitFor();
+ assert.equal(await composer.locator('.trade-profiles .trade-stats').count(),2);
+ assert.deepEqual(await composer.locator('.trade-stats').first().locator('small').allTextContents(),['Last arrival','Typical arrival','Successful arrivals']);
+ assert.equal(await page.locator('.pending-trade').first().locator('.trade-stats').count(),3);
  await duplicateNotice.waitFor();
  assert.ok(await proposeButton.isDisabled());
  await composer.evaluate(form=>form.requestSubmit());
@@ -287,6 +291,7 @@ try{
  const accept=page.locator('.trade-actions .primary').first();
  await accept.click();
  await modal.waitFor();
+ assert.equal(await modal.locator('.trade-stats').count(),3);
  await scan('Trade review');
  assert.equal(await modal.locator('li').count(),1);
  assert.match(await modal.locator('li').innerText(),/Your proposal to Bob/);
@@ -297,6 +302,8 @@ try{
  // intentionally does not focus a button on a pointer click.
  await swapButton.press('Enter');
  await modal.waitFor();
+ assert.equal(await page.locator('.swap-stats .trade-stats').count(),2);
+ assert.equal(await modal.locator('.trade-stats').count(),2);
  await scan('Swap review');
  assert.match(await modal.innerText(),/Research Stork 3[\s\S]*Research Stork 12/);
  assert.equal(await modal.locator('li').count(),2);
@@ -357,10 +364,17 @@ try{
  
  await page.getByRole('button',{name:/List:/}).count();
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('End');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard End and Enter',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Latest observation')});
+ const reportPreview=await page.locator('.birdrow small').first().innerText();
+ assert.match(reportPreview,/· Seen /);
+ assert.doesNotMatch(reportPreview,/to Germany/);
  assert.equal(await page.locator('.birdrow .scouting-stat').count(),0);
  await page.getByRole('button',{name:/Sort storks:/}).click();
  await page.getByRole('menuitemradio',{name:/Last arrival/}).click();
- await page.locator('.birdrow .scouting-stat').first().filter({hasText:/Last arrival · Mar 20/}).waitFor();
+ await page.locator('.birdrow-heading .scouting-stat').first().filter({hasText:/Last arrival · Mar 20/}).waitFor();
+ assert.ok(await page.locator('.birdrow-heading').evaluateAll(rows=>rows.every(row=>{
+  const name=row.querySelector('b').getBoundingClientRect(),stat=row.querySelector('.scouting-stat').getBoundingClientRect();
+  return name.right<=stat.left&&stat.top<name.bottom&&stat.bottom>name.top;
+ })));
  await page.getByRole('button',{name:/Sort storks:/}).click();await page.keyboard.press('Home');await page.keyboard.press('Enter');results.push({label:'sort menu keyboard Home returns to alphabetical order',passed:(await page.getByRole('button',{name:/Sort storks:/}).innerText()).includes('Name A')});
  
  await page.goto('http://127.0.0.1:4197/?view=settings');await page.waitForTimeout(600);await page.evaluate(()=>window.failPreference=true);await page.getByRole('button',{name:'Light',exact:true}).click();await page.waitForTimeout(200);results.push({label:'failed preference offers retry',passed:await page.getByRole('button',{name:'Retry save'}).count()===1});const preferenceLabels=JSON.parse(fs.readFileSync('app/translations.json','utf8'));
