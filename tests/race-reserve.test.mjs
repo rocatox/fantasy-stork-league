@@ -66,7 +66,8 @@ test('delayed startup keeps the shared origin and original race and maintenance 
 const file='.runner/reserve-study.mjs';
 await build({entryPoints:['scripts/sync-runner.ts'],outfile:file,bundle:true,platform:'node',format:'esm',target:'node22'});
 // Exercise both leases with real runner, CSV parser and checkpoint compression.
-async function rehearse(t,{outages=false,expired=false,saveFails=false,stopAt=32,between=false}={}){
+async function rehearse(t,{outages=false,expired=false,saveFails=false,stopAt=32,between=false,
+ continuation=false,runAttempt='1',timer='true',elapsed=35,extraCheckpoint=false}={}){
  const env=process.env,exit=process.exitCode;
  t.after(()=>{process.env=env;process.exitCode=exit;});
  const ids=studyOrder(1),dense=ids[2];
@@ -81,7 +82,9 @@ async function rehearse(t,{outages=false,expired=false,saveFails=false,stopAt=32
   if(u.pathname==='/api/birds')return Response.json({});
   if(u.pathname==='/api/sync'){
    const body=JSON.parse(options.body);
-   if(body.action==='pendingDiscoveries')return Response.json(second?{studyIds:[dense]}:{studyIds:[],reservedSlot:body.reserveSlot});
+   if(body.action==='pendingDiscoveries')return Response.json(second?{
+    studyIds:extraCheckpoint?[dense,ids[3]]:[dense],continuationSlot:continuation?body.reserveSlot:undefined
+   }:{studyIds:[],reservedSlot:body.reserveSlot});
    if(body.action==='context'){
     assert.equal(lease,null);
     lease=body.studyId;
@@ -121,7 +124,7 @@ async function rehearse(t,{outages=false,expired=false,saveFails=false,stopAt=32
  });
  async function pass(origin,elapsed){
   process.env={APP_ORIGIN:'https://app.test',SYNC_SECRET:'fixture',MOVEBANK_API_TOKEN:'fixture',
-   SYNC_STARTED_MS:String(origin),GITHUB_RUN_NUMBER:'1'};
+   SYNC_STARTED_MS:String(origin),GITHUB_RUN_NUMBER:'1',TIMER_TRIGGERED:timer,GITHUB_RUN_ATTEMPT:runAttempt};
   now=origin+elapsed*minute;process.exitCode=0;
   await import('../'+file+'?case='+encodeURIComponent(t.name)+'-'+second);
   assert.equal(lease,null);
@@ -137,9 +140,11 @@ async function rehearse(t,{outages=false,expired=false,saveFails=false,stopAt=32
  assert.equal(commits.length,0);
  assert.ok(saved);
  reads.length=0;second=true;
- const next=await pass(start+(expired?120:60)*minute,35);
- assert.equal(next.raceReserved,false);
- assert.equal(next.completed,17);
+ const next=await pass(start+(expired?120:60)*minute,elapsed);
+ const protectedPass=continuation&&!expired&&runAttempt==='1'&&timer==='true'&&!extraCheckpoint&&elapsed<=37;
+ assert.equal(next.continuationReserved,protectedPass);
+ assert.equal(next.raceReserved,protectedPass);
+ assert.equal(next.completed,protectedPass&&elapsed>=33?1:17);
  assert.equal(process.exitCode,0);
  const resumed=expired?0:saveFails?24:stopAt-1;
  assert.deepEqual(reads,Array.from({length:48-resumed},(_,i)=>resumed+i+1));
@@ -152,3 +157,26 @@ test('the final partition can be resumed independently',t=>rehearse(t,{stopAt:48
 test('two unrelated source outages stay visible through handoff',t=>rehearse(t,{outages:true}));
 test('expired checkpoint restarts verification at the first partition',t=>rehearse(t,{expired:true}));
 test('failed final save retains the earlier 24-partition checkpoint',t=>rehearse(t,{saveFails:true}));
+test('second timer pass commits recovery even past the proposed cutoff',t=>rehearse(t,{continuation:true}));
+test('quick recovery leaves time for ordinary studies',t=>rehearse(t,{continuation:true,elapsed:5}));
+for(const options of [{timer:'false'},{runAttempt:'2'},{expired:true},{elapsed:38},{extraCheckpoint:true}]){
+ test('ordinary budget for '+JSON.stringify(options),t=>rehearse(t,{continuation:true,...options}));
+}
+
+test('selective reserve limits stage reduction and respects Eastern rollover',()=>{
+ for(const [iso,expected] of [
+  ['2027-06-24T05:11:00Z',33],['2027-06-24T05:13:00Z',31],
+  ['2027-06-24T05:19:00Z',30],['2027-06-24T05:19:01Z',42],
+  ['2027-03-14T07:11:00Z',33],['2027-03-14T07:26:00Z',42],
+  ['2027-01-15T05:11:00Z',42]
+ ]){
+  const origin=Date.parse(iso),key=syncPolicy(origin).slot;
+  let now=origin+5*minute;
+  const stage=syncBudget('studies',{start:origin,clock:()=>now});
+  assert.equal(stage.protectContinuation('stale'),false);
+  assert.equal(stage.protectContinuation(key),expected<42);
+  assert.equal(stage.deadline,origin+expected*minute);
+  now=stage.deadline;
+  assert.equal(stage.canStart(),false);
+ }
+});

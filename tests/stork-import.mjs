@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {build} from 'esbuild';
 import {readFileSync} from 'node:fs';
+import {RACE_VERSION} from '../lib/race.mjs';
+import {MIGRATION_START_VERSION} from '../lib/migration-start.mjs';
 const sql=new DatabaseSync(':memory:');
 sql.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE sync_runs(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT);');
 sql.exec(readFileSync('drizzle/0020_stork_notifications.sql','utf8'));
@@ -44,6 +46,29 @@ sql.prepare('INSERT INTO leagues VALUES (?,?)').run('race',JSON.stringify({year:
 assert.deepEqual(await sync({action:'pendingDiscoveries'}),{studyIds:[]});
 assert.deepEqual(await reserve(),{studyIds:[],reservedSlot:liveSlot});
 assert.deepEqual(await reserve(),{studyIds:[]});
+// A timer continuation needs both fresh proof of progress and deferred live work.
+const hintState=(id,payload)=>sql.prepare('INSERT OR REPLACE INTO sync_state VALUES (?,?)').run(id,JSON.stringify(payload));
+const timed=()=>sync({action:'pendingDiscoveries',reserveSlot:liveSlot,timerContinuation:true});
+hintState('discovery:isolated',{started:Date.now(),data:'YWJj'});
+hintState('cloudflare-sync-timer',{slot:liveSlot,attempts:2});
+hintState('race-work-pending',{remaining:1});
+const gap='race-gap:2027:isolated:B';
+hintState(gap,{reason:'deferred'});
+assert.deepEqual(await timed(),{studyIds:['isolated']});
+const boundaryVersion=JSON.parse(readFileSync('data/boundary-source.json','utf8')).version;
+sql.prepare('INSERT INTO race_results VALUES (2027,?,?)').run('isolated:A',JSON.stringify({
+ version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION,slot:liveSlot,boundaryVersion
+}));
+assert.deepEqual(await reserve(),{studyIds:['isolated']});
+assert.deepEqual(await timed(),{studyIds:['isolated'],continuationSlot:liveSlot});
+hintState(gap,{reason:'failed'});
+assert.deepEqual(await timed(),{studyIds:['isolated']});
+hintState(gap,{reason:'deferred'});
+for(const attempts of [1,3]){
+ hintState('cloudflare-sync-timer',{slot:liveSlot,attempts});
+ assert.deepEqual(await timed(),{studyIds:['isolated']});
+}
+sql.exec("DELETE FROM race_results; DELETE FROM sync_state WHERE id IN ('discovery:isolated','cloudflare-sync-timer','race-work-pending','race-gap:2027:isolated:B')");
 sql.exec("DELETE FROM leagues WHERE id='race'; DELETE FROM sync_state WHERE id='race-study-reserve'");
 Date.now=()=>Date.parse('2026-12-23T10:12:54Z');
 const context=await sync({action:'context',resumeDiscovery:true});

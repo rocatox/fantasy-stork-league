@@ -78,3 +78,48 @@ Run `node tests/race-resilience.mjs --reserve` to compare 15 matched pairs of vi
 Ordinary discovery takes 1,787 seconds, prolonged takes 2,500 seconds and extended takes 4,200 seconds. Delayed cases add 15 minutes per dispatch to prolonged discovery. Mixed cases also include two metadata outages and one GPS outage from 04:00 to 10:00. All 30 days finished their four maintenance batches. For prolonged discovery the last study finished around 01:21 instead of 00:53, or 01:51 instead of 01:08 with delayed startup. The 144-bird delayed cases illustrate the cost of shifting more study work to continuations. A larger first pass cannot guarantee better daily coverage.
 
 The virtual days assume a resumable backlog and fixed costs. They do not simulate lost partitions, cold metadata reloads or every timing overrun. Run `node --test tests/race-reserve.test.mjs tests/discovery-checkpoint.test.mjs` for the bundled study runner, real checkpoint encoding, simulated source failures, failed saves, expiration and resumption. The 15-minute target covers workflow time, not time remaining until a slot boundary after a late start. No live imports or scoring changes are required for these checks.
+
+## G9.4.4b–c continuation timing and recovery
+
+Run `node tests/race-resilience.mjs --continuation` with Node 22. Run `node --test tests/race-reserve.test.mjs tests/discovery-checkpoint.test.mjs tests/sync-timer.test.mjs tests/sync-budget.test.mjs tests/allocation-observation.test.mjs` for companion coverage, including broken CSV, lease release, expiry and metadata changes. No production policy changes.
+
+The June fixture uses the real timer decision and race runner with synthetic costs. It dispatches at 11, 26, 41 and 56 minutes past each hour plus 34 seconds. Attempts remain capped at three with a 30-minute cooldown. The first study pass reserves race time as in #136. After 23 minutes including setup, the real importer reads 215 synthetic individuals, three metadata requests at two seconds each and four seconds per GPS partition. The 33-minute cutoff interrupts partition 149. The simulated API retains compressed checkpoints in memory.
+
+| Recovery | Partitions restored | GPS requests on successful retry | Virtual recovery time |
+|---|---:|---:|---:|
+| Same window | 148 | 67 | 4m 34s |
+| Last save rejected | 144 | 71 | 4m 50s |
+| New window | 0 | 215 | 14m 26s |
+
+Each retry includes six seconds for metadata. All three produced the same 215 birds and valid row counts as a cold import, ignoring sync timestamps. A checkpoint-unavailable warning is intentional in the lost-save cases. Costs exclude real storage latency, CPU and changing GPS data.
+
+The remaining studies are a divisible 34-minute backlog (four minutes in the short control). A partial stage costs 30 seconds to hand off. This approximates progress across other studies, not the recovery of another partitioned export. The fixture does not model competing manual runs, timer jitter, additional source retries or repeated metadata for that backlog.
+
+Compare three policies only in this harness. The baseline retains 42 minutes on continuations. With pending race work on a same-window continuation, early stops study work 16 minutes before the earlier of workflow minute 49 and the Eastern boundary, allowing a minute for handoff. Finish lets the checkpointed study use its ordinary deadline first, then applies that cutoff to remaining discovery. A separate assertion checks the shortened March 14 window. Adaptive maintenance stays off.
+
+Each policy runs 27 virtual days with 44, 96 and 144 birds. Cases include short and long backlogs, a repeating 6/423/6-second startup pattern inspired by the observed outlier, fixed 5/15/30-minute delays, varying 0/15/5/0/30/0-minute delays, and two additional 15-minute cases with a failed final save or later metadata and GPS outages. Output columns give birds verified by 02:00, complete windows, healthy bird-window misses, longest healthy gap in minutes, discovery completion minute after midnight, partitions restored at final success, early stops, jobs and completed maintenance batches.
+
+| Across matched scenarios | Baseline | Early | Finish |
+|---|---:|---:|---:|
+| First window checks | 1,369 | 1,929 | 1,869 |
+| Complete windows / 324 | 235 | 235 | 235 |
+| Healthy bird-window misses | 3,229 | 2,997 | 2,857 |
+| Maintenance batches / 108 | 108 | 108 | 108 |
+| Dispatches | 608 | 608 | 610 |
+
+These equally weighted stress cases are not a forecast. Each miss counts one unaffected bird without a verification both started and completed in the window. The finish policy reduced misses in 13 cases and increased them in one. For 96 birds with 15-minute delays, first-window checks rose from 45 to 79 and the longest gap fell from 192 to 150 minutes, but discovery finished at 03:31 instead of 02:21. Early reached 89 but lost its checkpoint and finished discovery at 04:19. At 30-minute delays all policies lost the first checkpoint before resumption.
+
+Both alternatives gained one complete window each at 144 birds with fixed 15-minute delays and with a lost save, but lost one each with varying delays and with later outages. Finish increased healthy misses from 231 to 241 in the latter. Keep the baseline pending tests of more realistic remaining study costs and limits on discovery delay.
+
+## G9.4.4d selective continuation
+
+The fourth column of policies in `--continuation` exercises the runner budget after the first interrupted study commits. The virtual timer supplies the second attempt, pending work and recent progress. The isolated snapshot and runner tests cover the actual database hints, failed gaps, multiple checkpoints, stale hints, manual runs and reruns. The simulator uses a single dense checkpoint and one aggregate backlog. It checks the shortened spring window separately.
+
+| Birds and long backlog | Verified by 02:00, baseline → selective | Healthy misses, baseline → selective | Discovery finish, Eastern |
+|---|---:|---:|---:|
+| 96, no delay | 69 → 89 | 27 → 7 | 01:51 → 02:19 |
+| 96, outlier pattern | 49 → 72 | 47 → 24 | 01:58 → 02:36 |
+| 144, no delay | 69 → 89 | 176 → 139 | 01:51 → 02:19 |
+| 144, outlier pattern | 49 → 72 | 197 → 168 | 01:58 → 02:36 |
+
+The other 23 matched days were unchanged, including all 44-bird cases. Across 27 days per strategy, first-window checks increased from 1,369 to 1,455 and healthy misses fell from 3,229 to 3,120. Both recorded 235 complete windows out of 324, 608 dispatches and all 108 maintenance batches. The 30-minute study floor and 10-minute minimum useful race time are design choices. The 45-minute regression threshold applies to the measured scenarios only. Late starts can still expire checkpoints or defer verification beyond a slot. Adaptive maintenance stays observation-only.

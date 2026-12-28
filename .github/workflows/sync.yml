@@ -46,6 +46,7 @@ jobs:
           APP_ORIGIN: https://storkleague.fans
           MOVEBANK_API_TOKEN: ${{ secrets.MOVEBANK_API_TOKEN }}
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          TIMER_TRIGGERED: ${{ inputs.timer_triggered }}
           FORCE_RECONCILE: ${{ inputs.reconcile && 'true' || 'false' }}
       - name: Reconcile arrivals and league standings
         if: ${{ !cancelled() }}
