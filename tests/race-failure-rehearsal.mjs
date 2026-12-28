@@ -55,6 +55,8 @@ const {deliverOperationalEmail}=await import('../'+out+'/lib/operational-email.m
 const messages=[];
 const config={BUG_REPORT_EMAIL:'owner@example.test',BREVO_API_KEY:'fixture',EMAIL_FROM:'test@example.test',DB:db,HISTORY_ARCHIVE:db,OPERATIONS_ENABLED:'true',GITHUB_SYNC_TOKEN:'fixture'};
 const down=new Set(),arrivals=new Map(),downloads=[];
+const slowBirds=new Set(),timeouts=[];
+let slowMetadata=false,metadataCalls=0;
 let cost=0,stopClose=false,attempt=0;
 const iso=ms=>new Date(ms).toISOString();
 function stream(id){
@@ -91,6 +93,10 @@ globalThis.fetch=async(url,options)=>{
  assert.equal(u.origin+u.pathname,'https://www.movebank.org/movebank/service/direct-read');
  const own=birds.filter(b=>b.studyId===param('study_id'));
  function csv(header,row){return new Response(header+'\n'+own.map(b=>row(b.individualId)).join('\n')+'\n');}
+ if(param('study_id')==='1000'&&param('entity_type')==='deployment'){
+  metadataCalls++;
+  if(slowMetadata){now+=3*minute;throw new DOMException('timeout','TimeoutError');}
+ }
  switch(param('entity_type')){
   case 'study':if(down.has(param('study_id')))return new Response('i_have_download_access,license_type\nfalse,CC_BY\n');return new Response('i_have_download_access,license_type\ntrue,CC_BY\n');
   case 'individual':return csv('id,local_identifier,taxon_canonical_name',i=>i+',Bird'+i+',Ciconia ciconia');
@@ -100,6 +106,10 @@ globalThis.fetch=async(url,options)=>{
    const id=Number(param('individual_id'));
    assert.ok(own.some(b=>Number(b.individualId)===id));
    assert.equal(param('timestamp_start'),new Date(from).toISOString().replace(/[-:TZ.]/g,''));
+   if(slowBirds.has(id)){
+    timeouts.push(id);now+=3*minute;
+    throw new DOMException('timeout','TimeoutError');
+   }
    downloads.push(id);return stream(id);
   }
   default:throw Error('Unexpected source request');
@@ -154,7 +164,7 @@ async function tick(m,timer='current'){
  return level;
 }
 async function sync(m,expected=0){
- at(m);workflowStart=now;process.env.SYNC_STARTED_MS=String(now);downloads.length=0;
+ at(m);workflowStart=now;process.env.SYNC_STARTED_MS=String(now);downloads.length=0;timeouts.length=0;metadataCalls=0;
  const {log,error}=console;
  let summary;
  console.log=line=>{if(line.startsWith('{"status":"race-queue-summary"'))summary=JSON.parse(line);};
@@ -349,6 +359,53 @@ for(const row of read('SELECT payload FROM notification_accounts')){
   for(const b of snapshot.birds)assert.equal(b.points,s.birds.find(r=>r.birdId===b.id).points);
  }
 }
+
+// A late metadata timeout affects all four birds, with no duplicate lookups.
+slowMetadata=true;
+for(const m of [2760,2790]){
+ const result=await sync(m,1);
+ assert.equal(metadataCalls,1);
+ assert.equal(result.remaining,4);
+ assert.equal(downloads.length,m===2760?56:0);
+ assert.equal((await health()).failed,4);
+}
+slowMetadata=false;
+assert.equal((await sync(2820)).remaining,0);
+assert.equal(downloads.length,4);
+
+// One slow GPS failure must leave every sibling eligible.
+slowBirds.add(1);
+assert.equal((await sync(2880,1)).remaining,1);
+assert.equal(downloads.length,59);
+assert.deepEqual(timeouts,[1]);
+slowBirds.clear();
+assert.equal((await sync(2910)).remaining,0);
+assert.deepEqual(downloads,[1]);
+
+// Repeated timeouts yield to other studies. Deferred siblings get a
+// chance even if the same exports still fail on the next attempt.
+for(const id of [1,18,35,52])slowBirds.add(id);
+const priorEvidence=read("SELECT payload FROM race_results WHERE bird_id LIKE '1000:%' ORDER BY bird_id");
+const blocked=await sync(3000,1);
+assert.equal(blocked.remaining,4);
+assert.equal(blocked.elapsedSeconds,360);
+assert.equal(downloads.length,56);
+assert.equal(timeouts.length,2);
+assert.equal((await health()).failed,2);
+assert.equal((await health()).deferred,2);
+assert.deepEqual(read("SELECT payload FROM race_results WHERE bird_id LIKE '1000:%' ORDER BY bird_id"),priorEvidence);
+slowBirds.clear();
+for(const id of timeouts)slowBirds.add(id);
+assert.equal((await sync(3030,1)).remaining,2);
+assert.equal(downloads.length,2);
+assert.ok(downloads.every(id=>!slowBirds.has(id)));
+assert.equal((await health()).failed,2);
+slowBirds.clear();
+assert.equal((await sync(3060)).remaining,0);
+assert.equal(downloads.length,2);
+await drain();
+assert.equal((await health()).blocked,false);
+assert.equal(events().length,stable);
 
 console.table(ownerTimeline);
 console.log('PASS: race recovery, point totals, owner notices and remaining counts.',events().length,'race events');
