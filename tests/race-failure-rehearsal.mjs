@@ -107,7 +107,8 @@ globalThis.fetch=async(url,options)=>{
    assert.ok(own.some(b=>Number(b.individualId)===id));
    assert.equal(param('timestamp_start'),new Date(from).toISOString().replace(/[-:TZ.]/g,''));
    if(slowBirds.has(id)){
-    timeouts.push(id);now+=3*minute;
+    timeouts.push(id);
+    now=Math.min(now+3*minute,workflowStart+20*minute);
     throw new DOMException('timeout','TimeoutError');
    }
    downloads.push(id);return stream(id);
@@ -403,6 +404,33 @@ assert.equal((await health()).failed,2);
 slowBirds.clear();
 assert.equal((await sync(3060)).remaining,0);
 assert.equal(downloads.length,2);
+await drain();
+assert.equal((await health()).blocked,false);
+assert.equal(events().length,stable);
+
+// Seven different studies time out. Six full failures consume 18 minutes,
+// then the budget interrupts the seventh and leaves it eligible to go first.
+for(let id=2;id<=8;id++)slowBirds.add(id);
+const evidence=read('SELECT payload FROM race_results ORDER BY bird_id');
+assert.equal((await sync(3120,1)).remaining,60);
+assert.equal(timeouts.length,7);
+const interrupted=timeouts.at(-1);
+assert.equal((await health()).failed,6);
+assert.equal((await health()).deferred,54);
+assert.deepEqual(read('SELECT payload FROM race_results ORDER BY bird_id'),evidence);
+assert.equal((await sync(3150,1)).remaining,7);
+assert.equal(timeouts[0],interrupted);
+assert.equal(downloads.length,53);
+assert.equal((await health()).failed,7);
+assert.equal((await health()).deferred,0);
+assert.equal((await sync(3180,1)).remaining,7);
+assert.equal(downloads.length,0);
+assert.equal((await health()).failed,7);
+assert.equal((await sync(3240,1)).remaining,7);
+assert.equal(downloads.length,53);
+slowBirds.clear();
+assert.equal((await sync(3270)).remaining,0);
+assert.equal(downloads.length,7);
 await drain();
 assert.equal((await health()).blocked,false);
 assert.equal(events().length,stable);

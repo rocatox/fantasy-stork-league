@@ -29,7 +29,7 @@ The fixture uses three overlapping leagues with 2, 8 and 8 managers, six picks p
 
 The retry allowance resets each slot. The monitor continues to record the current race severity and retains the highest severity already sent until recovery. A lower-severity daily reminder does not reset that history. Two healthy observations clear the race alert, allowing a new incident to warn again.
 
-The runner checks older birds first. On a budget stop, it now applies the same eligibility test to the remaining targets as it uses during normal processing. Valid checks from this slot count as complete. Failed, deferred, forced and outdated checks remain pending.
+On a budget stop, it now applies the same eligibility test to the remaining targets as it uses during normal processing. Valid checks from this slot count as complete. Failed, deferred, forced and outdated checks remain pending.
 
 The rehearsal verified unique event IDs per account, unchanged replay and final notification points against standings. All evidence came from synthetic inputs.
 
@@ -46,3 +46,9 @@ A failed GPS export that took at least 60 seconds moves the study behind other w
 Live failure markers carry the cycle close time so the next probe after a slow failure can favor untried siblings and then the least recently failed. Older markers without a timestamp still work. A deferral never erases an earlier failure. Post-season checks yield to peers but do not use the two-failure cutoff because they do not retain live failure markers.
 
 Multiple studies timing out together or a provider-wide rate limit can still exhaust the shared budget.
+
+## G9.3.3 continuation order
+
+The runner orders each season priority by the later of the last successful check and the last recorded failure. Birds with neither timestamp go first. A budget interruption leaves the previous timestamps intact. Within the current pass, a slow export yields to other studies at the same priority. Birds without a recorded failure get a turn before known retries, including siblings of the slow bird. The runner keeps the same study limit and full-season verification.
+
+In the 60-bird rehearsal, seven exports from different studies time out. Six failures use 18 minutes and the seventh export stops at the 20-minute deadline. No committed evidence changes. The interrupted export goes first on the continuation, which refreshes all 53 healthy birds. The third pass skips them. The next two-hour window refreshes the 53 again, and recovery downloads just the seven outstanding birds. Failed checks remain visible until successful verification.

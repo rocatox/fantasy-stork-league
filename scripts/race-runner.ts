@@ -21,16 +21,17 @@ const slowFailureMs=60000;
 queue.targets.sort(raceQueueOrder);
 function yieldStudy(index:number){
  const {priority,study}=queue.targets[index];
- const peers=[],later=[];
- // Preserve active race priority. Give the next probe to an untried
- // sibling, then the least recently failed, even on a first-ever sync.
+ const peers=[],siblings=[],retries=[],siblingRetries=[];
+ // Yield to other studies at this priority, but let untried siblings
+ // run before known failures. Preserve attempt order within each group.
  let end=index+1;
  while(end<queue.targets.length&&queue.targets[end].priority===priority){
   const t=queue.targets[end++];
-  (t.study.studyId===study.studyId?later:peers).push(t);
+  const same=t.study.studyId===study.studyId;
+  if(t.failedAt)(same?siblingRetries:retries).push(t);
+  else (same?siblings:peers).push(t);
  }
- later.sort((a,b)=>(a.failedAt??0)-(b.failedAt??0));
- queue.targets.splice(index+1,end-index-1,...peers,...later);
+ queue.targets.splice(index+1,end-index-1,...peers,...siblings,...retries,...siblingRetries);
 }
 const {cycleId}=await api({action:'cycle-begin'});
 try{
