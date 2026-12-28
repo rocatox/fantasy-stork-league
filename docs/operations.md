@@ -37,7 +37,7 @@ Worker secrets: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `SYNC_SECRET`, `GIT
 
 ### Previous-season race checks
 
-The race runner checks active seasons first, then unresolved seasons, then finalized seasons. It checks the oldest results first within each group. Each bird gets at most one download per season per pass, using the fastest schedule required by its leagues.
+The race runner checks active seasons first, then unresolved seasons, then finalized seasons. Within each group, it checks birds with no recorded attempt first, then the least recently attempted birds. A live failure counts as an attempt for ordering only. A budget deferral keeps the prior position. Only a successful check refreshes the evidence. Each bird gets at most one download per season per pass, using the fastest schedule required by its leagues.
 
 Final standings require a successful full-season export for every pick, started at or after the later of 72 hours past season end and 72 hours past the league’s latest result change. A roster import cannot substitute for a race export. During an outage, confirmed arrivals retain their points in the provisional standings. Birds without arrivals show “Awaiting data” when checks are missing or overdue. Check the race queue for unresolved birds before investigating missing final notifications. Once verified, results stay final through later maintenance outages unless a correction reopens review.
 

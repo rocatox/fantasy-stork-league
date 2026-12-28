@@ -75,3 +75,31 @@ test('missing coverage or outdated rules cannot hide behind a recent monthly che
   assert.ok(due(t+hour,states).includes('2026:a'));
  }
 });
+
+test('continuations rotate first-time failures across studies without treating them as successes',()=>{
+ const birds=Array.from({length:18},(_,id)=>({id,priority:0,state:null,study:{studyId:id%9}}));
+ for(let attempt=0;attempt<6;attempt++){
+  const next=[...birds].sort(raceQueueOrder).slice(0,6);
+  const offset=attempt%3*6;
+  assert.deepEqual(next.map(t=>t.id),birds.slice(offset,offset+6).map(t=>t.id));
+  for(const t of next){
+   t.failedAt=start+attempt*1800000;
+   assert.equal(raceTargetCurrent(t.state,'2026:00','v'),false);
+  }
+ }
+});
+
+test('failure order respects season priority, successful checks, deferrals and legacy gaps',()=>{
+ const checkedAt=iso(start+1000);
+ const targets=[
+  {id:'older season',priority:1},
+  {id:'recent failure',state:{checkedAt:iso(start),checkGap:'failed'},failedAt:start+2000},
+  {id:'first failure',failedAt:start+500},
+  {id:'deferred',state:{checkedAt,checkGap:'deferred'}},
+  {id:'missing'},
+  {id:'legacy',state:{checkedAt:iso(start),checkGap:'failed'},failedAt:null},
+  {id:'newer success',state:{checkedAt:iso(start+3000)},failedAt:start}
+ ];
+ assert.deepEqual(targets.sort(raceQueueOrder).map(t=>t.id),
+  ['missing','legacy','first failure','deferred','recent failure','newer success','older season']);
+});
