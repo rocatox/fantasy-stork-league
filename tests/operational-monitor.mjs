@@ -6,8 +6,8 @@ import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 import {operationalChecks,alertTransition,STUDY_IDS,HOUR} from '../lib/operational-policy.mjs';
 import {scheduledJobs,SYNC_CRON,EMAIL_CRON} from '../lib/scheduled-jobs.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE leagues(id TEXT PRIMARY KEY,state TEXT);CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT);');
-for(const f of ['0004_race','0007_notifications','0010_notification_email','0011_bug_reports','0012_bug_report_email','0013_email_digest','0018_operations','0022_email_failures'])sql.exec(readFileSync(`drizzle/${f}.sql`,'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE leagues(id TEXT PRIMARY KEY,state TEXT,revision INTEGER DEFAULT 1);CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT);');
+for(const f of ['0004_race','0007_notifications','0008_notification_outbox','0016_race_notification_cycles','0010_notification_email','0011_bug_reports','0012_bug_report_email','0013_email_digest','0018_operations','0022_email_failures'])sql.exec(readFileSync(`drizzle/${f}.sql`,'utf8'));
 const db={prepare(q){const s=sql.prepare(q);const bound=(a=[])=>({run:async()=>({meta:{changes:Number(s.run(...a).changes),size_after:10000000}}),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)})});return {...bound(),bind:(...a)=>bound(a)};},async batch(stmts){sql.exec('BEGIN');try{const r=[];for(const s of stmts)r.push(await s.run());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const config={DB:db,HISTORY_ARCHIVE:db,HISTORY_ARCHIVE_2:db,HISTORY_SHARD_COUNT:'2',OPERATIONS_ENABLED:'true',GITHUB_SYNC_TOKEN:'fixture',EMAIL_ENABLED:'true',BREVO_API_KEY:'fixture',CLERK_SECRET_KEY:'fixture',EMAIL_FROM:'updates@notify.storkleague.fans',BUG_REPORT_EMAIL:'owner@example.test',APP_ORIGIN:'https://storkleague.fans'};
 globalThis.opsEnv=config;
@@ -183,5 +183,97 @@ assert.equal(calls.length,5);
  await send({kind:'audit',generation:2,scan});
  await poll();assert.deepEqual(notices(),['critical']);
  await poll();assert.deepEqual(notices(),['critical','recovered']);
+}
+// Successful workflows can defer a live target. Exercise the real collector,
+// incident aggregation and owner outbox without sending any mail.
+{
+ const {collectRaceHealth,raceHealthCheck}=await import('../lib/race-health.mjs');
+ const {RACE_VERSION,seasonWindow}=await import('../lib/race.mjs');
+ const minute=60000,year=2027;
+ now=Date.parse('2027-03-05T14:01:00Z');
+ sql.exec("DELETE FROM operational_alert_state; DELETE FROM operational_email; DELETE FROM sync_state WHERE id='operational-monitor'");
+ const picks=Array.from({length:6},(_,i)=>({birdId:'private-'+i,userId:i%2?'a':'b'}));
+ const league={year,status:'ready',members:[{id:'a'},{id:'b'}],size:3,picks};
+ for(const [id,l] of Object.entries({one:league,two:league,old:{...league,year:2026},draft:{...league,status:'draft'}}))
+  sql.prepare('INSERT INTO leagues(id,state) VALUES(?,?)').run(id,JSON.stringify(l));
+ const write=(i,time)=>{
+  const birdId=picks[i].birdId;
+  sql.prepare('INSERT OR REPLACE INTO race_results VALUES(?,?,?)').run(birdId,year,JSON.stringify({
+   year,birdId,version:RACE_VERSION,startedAt:iso(time),checkedAt:iso(time),changedAt:iso(time),arrival:null,slot:syncPolicy(time).slot
+  }));
+ };
+ const health=at=>collectRaceHealth(db,at);
+ const level=async at=>raceHealthCheck(await health(at),at).level;
+ const {start,end}=seasonWindow(year);
+ assert.equal((await health(start-1)).total,0);
+ assert.equal((await health(end)).total,0);
+ assert.equal((await health(start)).missing,6);
+ assert.equal(await level(start+150*minute),'ok');
+ assert.equal(await level(start+150*minute+1),'warning');
+ for(let i=0;i<6;i++)write(i,now);
+ write(0,now-150*minute);
+ const grace=await health(now);
+ assert.equal(grace.total,6);
+ assert.equal(grace.mixed,2);
+ assert.equal(grace.oldest,now-150*minute);
+ assert.equal(grace.outstanding,1);
+ assert.equal(grace.blocked,true);
+ assert.equal(await level(now),'ok');
+ assert.equal(await level(now+1),'warning');
+ write(0,now);
+ put('race-gap:2027:private-0',{reason:'failed'});
+ assert.equal(await level(now),'critical');
+ put('race-gap:2027:private-0',{reason:'deferred'});
+ put('race-work-pending',{remaining:1});
+ const pollRace=async()=>{
+  now+=15*minute;
+  const {slot,maintenanceSlot}=syncPolicy(now);
+  for(const id of STUDY_IDS)put('study:'+id,{lastSuccessAt:iso(now),lastSuccessSlot:slot});
+  sql.prepare("UPDATE history_state SET payload=? WHERE bird_id='fixture'").run(JSON.stringify({cursor:iso(now),slot:maintenanceSlot,complete:true}));
+  put('cloudflare-sync-timer',{slot,status:'retry-limit',lastCheckedAt:iso(now)});
+  return (await runOperations(config,{now,fetcher:actions})).checks.find(c=>c.id==='race');
+ };
+ const mail=()=>sql.prepare('SELECT payload FROM operational_email ORDER BY created_at').all().flatMap(r=>JSON.parse(r.payload)).filter(n=>n.id==='sync');
+ assert.equal((await pollRace()).level,'ok');
+ write(0,now-145*minute);
+ assert.equal((await pollRace()).level,'critical'); // 160 minutes, no failed run
+ assert.equal(mail().length,0);
+ await pollRace();await pollRace();
+ assert.equal(mail().length,1);
+ assert.match(mail()[0].message,/1\/6 live race checks outstanding/);
+ assert.match(mail()[0].message,/exhausted/);
+ assert.doesNotMatch(mail()[0].message,/private-/);
+ sql.exec("DELETE FROM sync_state WHERE id GLOB 'race-gap:*' OR id='race-work-pending'");
+ for(let i=0;i<6;i++)write(i,now);
+ put('race-recheck:one',{leagueId:'one'});
+ await pollRace();await pollRace();
+ assert.equal(mail().length,1);
+ sql.exec("DELETE FROM sync_state WHERE id='race-recheck:one'");
+ sql.prepare("INSERT INTO notification_outbox(event_key,created_at,payload) VALUES('cycle-final:c:one',?,'{}')").run(now);
+ await pollRace();await pollRace();
+ assert.equal(mail().length,1);
+ assert.equal(await level(now+1),'warning');
+ sql.exec("DELETE FROM notification_outbox");
+ await pollRace();
+ sql.prepare("INSERT INTO race_notification_cycles VALUES('c',?,NULL)").run(now+20*minute);
+ await pollRace();
+ assert.equal(mail().length,1);
+ assert.equal(await level(now+5*minute),'critical');
+ sql.exec('DELETE FROM race_notification_cycles');
+ for(let i=0;i<6;i++)write(i,now);
+ await pollRace();assert.equal(mail().length,1);
+ await pollRace();await pollRace();
+ assert.deepEqual(mail().map(n=>n.level),['critical','recovered']);
+ assert.equal((await health(now)).blocked,false);
+ put('race-recheck:one',{leagueId:'one'});
+ put('operational-monitor',{sample:{race:{since:now-151*minute}}});
+ assert.equal(await level(now),'critical');
+ put('cloudflare-sync-timer',{status:'retry-limit',slot:'stale',lastCheckedAt:iso(now)});
+ assert.equal(await level(now),'warning');
+ put('race-work-pending',{remaining:-1});
+ const unavailable=await collectOperations(config,now,actions);
+ assert.equal(unavailable.race.error,true);
+ assert.equal(operationalChecks(unavailable).find(c=>c.id==='race').level,'unknown');
+ assert.equal(unavailable.sources.values.length,STUDY_IDS.length);
 }
 console.log('PASS isolated operations: thresholds, cadence, atomic deduplication, recovery, cooldown, sender retry/idempotency, shared free budget, skipped backups rejected, all stores sampled, failures isolated. No real network/email.');
