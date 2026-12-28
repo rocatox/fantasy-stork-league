@@ -4,7 +4,7 @@ import {readMovebank,readMovebankEvents} from '../lib/feed.mjs';
 import {arrivalCollector} from '../lib/race-observations.mjs';
 import {germanyPosition,germanyInteriorMargin,BOUNDARY_VERSION} from '../lib/geo';
 import {seasonWindow,RACE_VERSION} from '../lib/race.mjs';
-import {raceQueueOrder,raceTargetCurrent} from '../lib/race-queue.mjs';
+import {racePass,raceTargetCurrent} from '../lib/race-queue.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {syncBudget} from './sync-budget.mjs';
 const budget=syncBudget('race');
@@ -18,12 +18,12 @@ const metadata=new Map();let failed=false,limited=false,completed=0;
 // Pass-local only. Retry shared metadata and individual exports on the next run.
 const unavailable=new Set<string>(),slowExports=new Map<string,number>();
 const slowFailureMs=60000;
-queue.targets.sort(raceQueueOrder);
+const pass=racePass(queue.targets,budget.remaining(),t=>raceTargetCurrent(t.state,syncPolicy().slot,BOUNDARY_VERSION,force));
+queue.targets=pass.queue;
 function yieldStudy(index:number){
  const {priority,study}=queue.targets[index];
  const peers=[],siblings=[],retries=[],siblingRetries=[];
- // Yield to other studies at this priority, but let untried siblings
- // run before known failures. Preserve attempt order within each group.
+ // Yield within priority, keeping untried siblings ahead of known retries.
  let end=index+1;
  while(end<queue.targets.length&&queue.targets[end].priority===priority){
   const t=queue.targets[end++];
@@ -52,10 +52,11 @@ for(const [index,target] of queue.targets.entries()){
   continue;
  }
  // Only live races persist per-bird failure order for the next pass.
- if(target.priority===0&&(slowExports.get(id)??0)>=2){
+ if(pass.defer(target)||(target.priority===0&&(slowExports.get(id)??0)>=2)){
   gaps.push([target.year,target.birdId,'deferred']);
   continue;
  }
+ const metadataStart=Date.now();
  let lease,exportStart:number|undefined;
  try{
   if(!metadata.has(study.studyId)){
@@ -78,12 +79,17 @@ for(const [index,target] of queue.targets.entries()){
   exportStart=now;
   await readMovebankEvents(token,study.studyId,{sensor_type:'gps',individual_id:animal.id,timestamp_start:stamp(window.start-31*86400000),timestamp_end:stamp(Math.min(now,window.end+31*86400000)),attributes:'event_id,individual_local_identifier,tag_local_identifier,timestamp,location_long,location_lat,visible,individual_taxon_canonical_name'},(e:any)=>collector.add(e),budget);
   exportStart=undefined;
-  const result=await api({action:'commit',birdId:target.birdId,year:target.year,lease,result:{...collector.result(),individualId:String(animal.id),startedAt:new Date(now).toISOString(),boundaryVersion:BOUNDARY_VERSION}});lease=null;completed++;
+  const result=await api({action:'commit',birdId:target.birdId,year:target.year,lease,result:{...collector.result(),individualId:String(animal.id),startedAt:new Date(now).toISOString(),boundaryVersion:BOUNDARY_VERSION}});lease=null;completed++;pass.verified(id,index);
   console.log(JSON.stringify({birdId:target.birdId,year:target.year,status:result.status,revision:result.revision,arrival:result.arrival?.observedAt||null}));
  }catch(error){
   if(budget.exhausted(error)){defer();break;}
-  if(!metadata.has(id))unavailable.add(id);
+  if(!metadata.has(id)){
+   unavailable.add(id);
+   const elapsed=Date.now()-metadataStart;
+   if(elapsed>=slowFailureMs)pass.failed(elapsed);
+  }
   if(exportStart!==undefined&&Date.now()-exportStart>=slowFailureMs){
+   pass.failed(Date.now()-exportStart);
    const count=(slowExports.get(id)??0)+1;
    slowExports.set(id,count);
    if(count===1)yieldStudy(index);

@@ -409,7 +409,7 @@ assert.equal((await health()).blocked,false);
 assert.equal(events().length,stable);
 
 // Seven different studies time out. Six full failures consume 18 minutes,
-// then the budget interrupts the seventh and leaves it eligible to go first.
+// then the budget interrupts the seventh. It stays ahead of ordinary retries.
 for(let id=2;id<=8;id++)slowBirds.add(id);
 const evidence=read('SELECT payload FROM race_results ORDER BY bird_id');
 assert.equal((await sync(3120,1)).remaining,60);
@@ -419,14 +419,23 @@ assert.equal((await health()).failed,6);
 assert.equal((await health()).deferred,54);
 assert.deepEqual(read('SELECT payload FROM race_results ORDER BY bird_id'),evidence);
 assert.equal((await sync(3150,1)).remaining,7);
-assert.equal(timeouts[0],interrupted);
+// The first request is a reserved recovery check. The interrupted bird
+// goes next, and healthy siblings still finish before ordinary retries.
+assert.equal(timeouts[1],interrupted);
+assert.equal(timeouts.length,3);
+const retried=new Set(timeouts);
 assert.equal(downloads.length,53);
 assert.equal((await health()).failed,7);
 assert.equal((await health()).deferred,0);
 assert.equal((await sync(3180,1)).remaining,7);
+assert.equal(timeouts.length,3);
+for(const id of timeouts){assert.ok(!retried.has(id));retried.add(id);}
 assert.equal(downloads.length,0);
 assert.equal((await health()).failed,7);
 assert.equal((await sync(3240,1)).remaining,7);
+assert.equal(timeouts.length,3);
+assert.ok(!retried.has(timeouts[0]));
+assert.equal(new Set([...retried,...timeouts]).size,7);
 assert.equal(downloads.length,53);
 slowBirds.clear();
 assert.equal((await sync(3270)).remaining,0);
