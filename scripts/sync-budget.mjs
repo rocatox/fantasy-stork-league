@@ -1,5 +1,6 @@
 // The first workflow step records one UTC clock for every Node process.
 // Keep the last four minutes for cleanup, capacity reporting and job teardown.
+import {syncPolicy} from '../lib/sync-policy.mjs';
 const minute=60000;
 const limits={
  studies:{until:42,stage:42},
@@ -41,5 +42,22 @@ export function syncBudget(stage,{start=process.env.SYNC_STARTED_MS,clock=Date.n
   if(stage!=='studies')throw Error('Only studies can reserve race time');
   deadline=Math.min(deadline,origin+33*minute);
  }
- return {get deadline(){return deadline;},protectRace,remaining,canStart,signal,exhausted,report};
+ // Only after successful checkpoint recovery. Never shorten the study stage
+ // below 30 minutes or spend the last 10 minutes on a speculative handoff.
+ function protectContinuation(slot){
+  if(stage!=='studies')throw Error('Only studies can reserve race time');
+  const now=clock(),policy=syncPolicy(now);
+  if(!policy.racing||policy.slot!==slot||syncPolicy(origin).slot!==slot)return false;
+  const raceEnd=origin+limits.race.until*minute;
+  const floor=origin+30*minute;
+  const latest=Math.max(now,floor);
+  // Test the Eastern slot at the required instant, including spring forward.
+  const fits=t=>t<=raceEnd&&syncPolicy(t-1).slot===slot;
+  if(!fits(latest+11*minute))return false;
+  let stop=raceEnd-16*minute;
+  while(stop>latest&&!fits(stop+16*minute))stop-=minute;
+  deadline=Math.min(deadline,Math.max(stop,latest));
+  return true;
+ }
+ return {get deadline(){return deadline;},protectRace,protectContinuation,remaining,canStart,signal,exhausted,report};
 }

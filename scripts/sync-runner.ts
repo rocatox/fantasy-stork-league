@@ -12,6 +12,8 @@ if(!secret||!token)throw Error('Required sync credentials are missing');
 if(new URL(origin).origin!==origin||!origin.startsWith('https://'))throw Error('Invalid app origin');
 const force=process.env.FORCE_RECONCILE==='true';
 let ids=studyOrder(),raceReserved=false;
+const timerContinuation=process.env.TIMER_TRIGGERED==='true'&&process.env.GITHUB_RUN_ATTEMPT==='1';
+let recovery:{studyId:string,slot:string}|undefined,continuationReserved=false;
 function requestSignal(action:string){
  if(action==='release')return AbortSignal.timeout(15000);
  // A final save may need the handoff allowance after a timed-out export.
@@ -29,9 +31,11 @@ if(!force&&budget.canStart()){
  try{
   const policy=syncPolicy();
   const reserveSlot=policy.racing?policy.slot:undefined;
-  const hints=await api({action:'pendingDiscoveries',reserveSlot});
+  const hints=await api({action:'pendingDiscoveries',reserveSlot,timerContinuation});
   const pending=ids.filter(id=>Array.isArray(hints?.studyIds)&&hints.studyIds.includes(id));
   ids=prioritizeDiscoveries(ids,pending);
+  if(timerContinuation&&reserveSlot&&hints.continuationSlot===reserveSlot&&
+     pending.length===1&&hints.studyIds.length===1)recovery={studyId:pending[0],slot:reserveSlot};
   if(reserveSlot&&hints.reservedSlot===reserveSlot&&syncPolicy().slot===reserveSlot&&
      Array.isArray(hints.studyIds)&&!hints.studyIds.length){
    budget.protectRace();
@@ -70,6 +74,10 @@ for(const {studyId,attempt,readyAt} of queue){
    progress.operation='commit';
    await api({...snapshot,action:'commit',lease});
    lease=null;
+   if(recovery&&studyId===recovery.studyId&&attempt===1&&snapshot.report.resumedPartitions>0){
+    continuationReserved=budget.protectContinuation(recovery.slot);
+    if(continuationReserved)raceReserved=true;
+   }
    console.log(JSON.stringify({...progress.fields(),status:'succeeded',resumedPartitions:snapshot.report.resumedPartitions,updated:snapshot.report.updated,lastSuccessAt:snapshot.report.lastSuccessAt,discovered:snapshot.report.discovered}));
   }
   failures.delete(studyId);
@@ -94,7 +102,7 @@ for(const {studyId,attempt,readyAt} of queue){
 }
 let failed=failures.size>0;
 budget.report(ids.length,completed,limited?'budget':failed?'failure':'complete',{
- raceReserved,firstStudy:ids[0],unstarted:ids.length-started,retriesStarted,
+ raceReserved,continuationReserved,firstStudy:ids[0],unstarted:ids.length-started,retriesStarted,
  retriesPending:queue.length-ids.length-retriesStarted,unresolvedFailures:failures.size
 });
 if(failed)reportDiagnostic(failures.values().next().value);
