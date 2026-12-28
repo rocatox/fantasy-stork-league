@@ -15,7 +15,23 @@ const force=process.env.FORCE_RECONCILE==='true';
 const queue=await api({action:'queue',force});if(queue.boundaryVersion!==BOUNDARY_VERSION||queue.version!==RACE_VERSION||queue.migrationStartVersion!==MIGRATION_START_VERSION)throw Error('Race rules mismatch');
 const gaps:[number,string,'failed'|'deferred'][]=[];
 const metadata=new Map();let failed=false,limited=false,completed=0;
+// Pass-local only. Retry shared metadata and individual exports on the next run.
+const unavailable=new Set<string>(),slowExports=new Map<string,number>();
+const slowFailureMs=60000;
 queue.targets.sort(raceQueueOrder);
+function yieldStudy(index:number){
+ const {priority,study}=queue.targets[index];
+ const peers=[],later=[];
+ // Preserve active race priority. Give the next probe to an untried
+ // sibling, then the least recently failed, even on a first-ever sync.
+ let end=index+1;
+ while(end<queue.targets.length&&queue.targets[end].priority===priority){
+  const t=queue.targets[end++];
+  (t.study.studyId===study.studyId?later:peers).push(t);
+ }
+ later.sort((a,b)=>(a.failedAt??0)-(b.failedAt??0));
+ queue.targets.splice(index+1,end-index-1,...peers,...later);
+}
 const {cycleId}=await api({action:'cycle-begin'});
 try{
 for(const [index,target] of queue.targets.entries()){
@@ -29,9 +45,18 @@ for(const [index,target] of queue.targets.entries()){
   }
  };
  if(!budget.canStart()){defer();break;}
- let lease;
+ const {study}=target,id=study.studyId;
+ if(unavailable.has(id)){
+  gaps.push([target.year,target.birdId,'failed']);
+  continue;
+ }
+ // Only live races persist per-bird failure order for the next pass.
+ if(target.priority===0&&(slowExports.get(id)??0)>=2){
+  gaps.push([target.year,target.birdId,'deferred']);
+  continue;
+ }
+ let lease,exportStart:number|undefined;
  try{
-  const study=target.study;
   if(!metadata.has(study.studyId)){
    const info=await readMovebank(token,study.studyId,'study',{},budget);
    if(info.length!==1||info[0].i_have_download_access!=='true'||info[0].license_type!==(expectedStudyLicense(study)))throw Error('Study access or license changed');
@@ -49,10 +74,20 @@ for(const [index,target] of queue.targets.entries()){
   if(!deployments.length||deployments.some((d:any)=>!d.tag_local_identifier))throw Error('Race deployment identity missing');
   const now=Date.now(),window=seasonWindow(target.year),collector=arrivalCollector({year:target.year,individual:animal,deployments,classify:germanyPosition,interior:germanyInteriorMargin,now});
   const stamp=(n:number)=>new Date(n).toISOString().replace(/[-:TZ.]/g,'');
+  exportStart=now;
   await readMovebankEvents(token,study.studyId,{sensor_type:'gps',individual_id:animal.id,timestamp_start:stamp(window.start-31*86400000),timestamp_end:stamp(Math.min(now,window.end+31*86400000)),attributes:'event_id,individual_local_identifier,tag_local_identifier,timestamp,location_long,location_lat,visible,individual_taxon_canonical_name'},(e:any)=>collector.add(e),budget);
+  exportStart=undefined;
   const result=await api({action:'commit',birdId:target.birdId,year:target.year,lease,result:{...collector.result(),individualId:String(animal.id),startedAt:new Date(now).toISOString(),boundaryVersion:BOUNDARY_VERSION}});lease=null;completed++;
   console.log(JSON.stringify({birdId:target.birdId,year:target.year,status:result.status,revision:result.revision,arrival:result.arrival?.observedAt||null}));
- }catch(error){if(budget.exhausted(error)){defer();break;}failed=true;gaps.push([target.year,target.birdId,'failed']);console.error(JSON.stringify({birdId:target.birdId,year:target.year,status:'race-failed',message:'Previous committed result retained; inspect source access and deployment metadata'}));}
+ }catch(error){
+  if(budget.exhausted(error)){defer();break;}
+  if(!metadata.has(id))unavailable.add(id);
+  if(exportStart!==undefined&&Date.now()-exportStart>=slowFailureMs){
+   const count=(slowExports.get(id)??0)+1;
+   slowExports.set(id,count);
+   if(count===1)yieldStudy(index);
+  }
+  failed=true;gaps.push([target.year,target.birdId,'failed']);console.error(JSON.stringify({birdId:target.birdId,year:target.year,status:'race-failed',message:'Previous committed result retained; inspect source access and deployment metadata'}));}
  finally{if(lease)await api({action:'release',birdId:target.birdId,year:target.year,lease}).catch(()=>{});}
 }
 }finally{await api({action:'cycle-end',cycleId,remaining:queue.targets.length-completed,gaps});}

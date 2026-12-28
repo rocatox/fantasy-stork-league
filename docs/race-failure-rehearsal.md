@@ -32,3 +32,17 @@ The retry allowance resets each slot. The monitor continues to record the curren
 The runner checks older birds first. On a budget stop, it now applies the same eligibility test to the remaining targets as it uses during normal processing. Valid checks from this slot count as complete. Failed, deferred, forced and outdated checks remain pending.
 
 The rehearsal verified unique event IDs per account, unchanged replay and final notification points against standings. All evidence came from synthetic inputs.
+
+## G9.3.1 and G9.3.2 study isolation
+
+The same rehearsal also checks these cases with four of the 60 birds in one study.
+
+- A timeout on the last shared metadata request fails all four dependent checks. The runner loads that metadata once per pass. All 56 other birds advance. A continuation retries the metadata even within the same two-hour window.
+- A single three-minute GPS timeout leaves 59 successful checks. Only the failed bird needs another export.
+- Two three-minute GPS failures in the same study leave two failed and two deferred checks. All 56 other birds advance. When only the original two exports continue failing, the two deferred siblings advance on the next pass. Recovery downloads the last two birds and clears the gaps without duplicate notifications.
+
+A failed GPS export that took at least 60 seconds moves the study behind other work at the same priority. The second such failure in a pass defers further live checks from that study. Fast errors and slow successful exports do not count toward this limit. The existing request timeout and workflow retry limits still apply.
+
+Live failure markers carry the cycle close time so the next probe after a slow failure can favor untried siblings and then the least recently failed. Older markers without a timestamp still work. A deferral never erases an earlier failure. Post-season checks yield to peers but do not use the two-failure cutoff because they do not retain live failure markers.
+
+Multiple studies timing out together or a provider-wide rate limit can still exhaust the shared budget.

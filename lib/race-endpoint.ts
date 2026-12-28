@@ -45,7 +45,13 @@ export async function POST(req:Request){
  if(input.action==='queue'){
   const rows=await db.prepare(`SELECT bird_id,year,payload,(SELECT json_extract(payload,'$.reason') FROM sync_state WHERE id='race-gap:'||year||':'||bird_id) AS gap FROM race_results`).all();
   const states=new Map<string,any>(rows.results.map((r:any)=>[r.year+':'+r.bird_id,r.gap?{...JSON.parse(r.payload),checkGap:r.gap}:JSON.parse(r.payload)]));
-  return json({targets:await targets(db,now,states,input.force===true),boundaryVersion:source.version,version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION});
+  // Queue hints also cover birds whose first ever export failed. Never
+  // synthesize a race result for a bird without committed evidence.
+  const queue=await targets(db,now,states,input.force===true);
+  const failures=await db.prepare("SELECT id,json_extract(payload,'$.failedAt') AS atMs FROM sync_state WHERE id GLOB 'race-gap:*' AND json_extract(payload,'$.reason')='failed'").all();
+  const failedAt=new Map(failures.results.map(r=>[r.id,r.atMs]));
+  for(const t of queue)t.failedAt=failedAt.get('race-gap:'+t.year+':'+t.birdId);
+  return json({targets:queue,boundaryVersion:source.version,version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION});
  }
  if(typeof input.birdId!=='string'||!Number.isInteger(input.year)||input.year<2026||input.year>2100)return json({error:'Invalid race target'},400);
  const lockId='race-lock:'+input.year+':'+input.birdId;

@@ -16,9 +16,9 @@ export async function closeRaceNotificationCycle(db:any,id:string,now:number,gap
  await db.batch([
   ...work,
   db.prepare(`INSERT INTO sync_state(id,payload)
-   SELECT 'race-gap:'||json_extract(value,'$[0]')||':'||json_extract(value,'$[1]'),json_object('reason',json_extract(value,'$[2]'))
+   SELECT 'race-gap:'||json_extract(value,'$[0]')||':'||json_extract(value,'$[1]'),json_object('reason',json_extract(value,'$[2]'),'failedAt',CASE WHEN json_extract(value,'$[2]')='failed' THEN ? END)
    FROM json_each(?) WHERE ${guard}
-   ON CONFLICT(id) DO UPDATE SET payload=excluded.payload WHERE json_extract(excluded.payload,'$.reason')='failed'`).bind(JSON.stringify(active),id),
+   ON CONFLICT(id) DO UPDATE SET payload=excluded.payload WHERE json_extract(excluded.payload,'$.reason')='failed'`).bind(now,JSON.stringify(active),id),
   db.prepare(`INSERT OR IGNORE INTO race_notification_cycle_leagues(cycle_id,league_id,payload)
    SELECT ?,l.id,json_object('league',json_remove(l.state,'$.invite'),'results',json(COALESCE((
     SELECT json_group_array(json_set(r.payload,'$.checkGap',(
