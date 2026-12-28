@@ -1,8 +1,34 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {completedRuns,observeRuns,failureCause,syncNotices} from '../lib/sync-incidents.mjs';
-import {STUDY_IDS} from '../lib/operational-policy.mjs';
+import {alertTransition,HOUR,STUDY_IDS} from '../lib/operational-policy.mjs';
 import {diagnosticLabel} from '../scripts/sync-diagnostic.mjs';
+
+test('race retries preserve the highest notified severity across daily reminders until recovery',()=>{
+ let state=null;
+ const check=(level,hours)=>{
+  const result=alertTransition(state,{id:'race',level},hours*HOUR);
+  state=result.state;
+  assert.equal(state.level,level);
+  return result.notice?.level;
+ };
+ assert.equal(check('warning',0),undefined);
+ assert.equal(check('warning',0.25),'warning');
+ assert.equal(check('critical',0.5),undefined);
+ assert.equal(check('critical',0.75),'critical');
+ for(const [i,level] of ['warning','warning','critical','critical','unknown','unknown','warning','warning'].entries()){
+  assert.equal(check(level,1+i/4),undefined);
+ }
+ assert.equal(check('warning',24.5),undefined);
+ assert.equal(check('warning',24.75),'warning');
+ assert.equal(check('critical',25),undefined);
+ assert.equal(check('critical',25.25),undefined);
+ assert.equal(check('critical',48.75),'critical');
+ assert.equal(check('ok',49),undefined);
+ assert.equal(check('ok',49.25),'recovered');
+ assert.equal(check('warning',50),undefined);
+ assert.equal(check('warning',50.25),'warning');
+});
 
 const base=Date.parse('2026-12-19T18:00:00Z'),slot='2026-12-19:12';
 const run=(id,conclusion,minute)=>({id,status:'completed',conclusion,event:'schedule',

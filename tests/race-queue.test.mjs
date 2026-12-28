@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {raceQueue,raceQueueOrder} from '../lib/race-queue.mjs';
+import {raceQueue,raceQueueOrder,raceTargetCurrent} from '../lib/race-queue.mjs';
 import {RACE_VERSION,seasonWindow,PROVISIONAL_MS} from '../lib/race.mjs';
 import {MIGRATION_START_VERSION} from '../lib/migration-start.mjs';
 
 const hour=3600000,day=24*hour,{end,start}=seasonWindow(2026);
 const iso=t=>new Date(t).toISOString();
+test('only valid, gap-free checks in the current slot can be counted as complete',()=>{
+ const slot='2027-04-10:12';
+ const current={slot,version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION,boundaryVersion:'v'};
+ assert.equal(raceTargetCurrent(current,slot,'v'),true);
+ assert.equal(raceTargetCurrent(current,slot,'v',true),false);
+ assert.equal(raceTargetCurrent(null,slot,'v'),false);
+ for(const change of [{slot:'2027-04-10:10'},{checkGap:'failed'},{checkGap:'deferred'},
+  {version:0},{migrationStartVersion:0},{boundaryVersion:'old'}]){
+  assert.equal(raceTargetCurrent({...current,...change},slot,'v'),false);
+ }
+});
+
 function league(year=2026,ids=['a','b']){
  return {year,status:'ready',size:1,members:ids.map(id=>({id})),picks:ids.map(id=>({userId:id,birdId:id}))};
 }

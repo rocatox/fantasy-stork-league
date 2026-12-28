@@ -4,7 +4,7 @@ import {readMovebank,readMovebankEvents} from '../lib/feed.mjs';
 import {arrivalCollector} from '../lib/race-observations.mjs';
 import {germanyPosition,germanyInteriorMargin,BOUNDARY_VERSION} from '../lib/geo';
 import {seasonWindow,RACE_VERSION} from '../lib/race.mjs';
-import {raceQueueOrder} from '../lib/race-queue.mjs';
+import {raceQueueOrder,raceTargetCurrent} from '../lib/race-queue.mjs';
 import {syncPolicy} from '../lib/sync-policy.mjs';
 import {syncBudget} from './sync-budget.mjs';
 const budget=syncBudget('race');
@@ -19,10 +19,14 @@ queue.targets.sort(raceQueueOrder);
 const {cycleId}=await api({action:'cycle-begin'});
 try{
 for(const [index,target] of queue.targets.entries()){
- if(!target.state?.checkGap&&target.state?.migrationStartVersion===MIGRATION_START_VERSION&&target.state?.version===RACE_VERSION&&target.state?.slot===syncPolicy().slot&&target.state?.boundaryVersion===BOUNDARY_VERSION&&!force){completed++;continue;}
+ if(raceTargetCurrent(target.state,syncPolicy().slot,BOUNDARY_VERSION,force)){completed++;continue;}
  const defer=()=>{
   limited=true;
-  for(const t of queue.targets.slice(index))if(force||t.state?.slot!==syncPolicy().slot)gaps.push([t.year,t.birdId,'deferred']);
+  const slot=syncPolicy().slot;
+  for(const t of queue.targets.slice(index)){
+   if(raceTargetCurrent(t.state,slot,BOUNDARY_VERSION,force))completed++;
+   else gaps.push([t.year,t.birdId,'deferred']);
+  }
  };
  if(!budget.canStart()){defer();break;}
  let lease;
