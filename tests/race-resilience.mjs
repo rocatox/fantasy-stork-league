@@ -36,7 +36,7 @@ Date.now=()=>now;
 console.log=line=>{if(line.startsWith('{"status":"race-queue-summary"'))summary=JSON.parse(line);};
 console.error=line=>{if(!String(line).includes('race-failed'))log(line);};
 
-async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=false,offset=0}){
+async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=false,offset=0}){
  const width=n===current.length?14:sources.length;
  const birds=Array.from({length:n},(_,i)=>{
   const source=((current[i]??(i-current.length))+width-offset)%width;
@@ -48,6 +48,8 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
  let cached=0,timer={},busy=0,pending=false,deadline,attempts=0,limited=0,archives=0,stats=0,maintenance;
  const studies=sources.map(studyId=>({studyId}));
  const maintained=new Set(),leases=new Set();
+ let fresh=0,failed=false,yields=0,runtime=0;
+ const sealed=new Set(),recentDelays=[];
  let seen,unexpected,metadataRequests,blocked;
  const incident=()=>now>=start&&now<end;
  function advance(ms){
@@ -70,6 +72,7 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
     assert.ok(leases.delete(b));
     const began=Date.parse(a.result.startedAt);
     assert.ok(!b.checks.some(c=>c.slot===slot(began)),'duplicate successful download');
+    fresh++;
     b.checks.push({at:now,began,slot:slot(began)});
     b.state={version:RACE_VERSION,migrationStartVersion:MIGRATION_START_VERSION,boundaryVersion,checkedAt:iso(now),slot:slot(began)};
     delete b.failedAt;delete b.reason;return {status:'succeeded'};
@@ -80,7 +83,7 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
     assert.equal(leases.size,0);
     for(const [,id,reason] of a.gaps){
      const t=index.get(id);
-     if(reason==='failed'){t.failedAt=now;t.reason=reason;}
+     if(reason==='failed'){failed=true;t.failedAt=now;t.reason=reason;}
      else t.reason??=reason;
     }
     pending=a.remaining>0;
@@ -137,19 +140,28 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
   if(decision!=='dispatch')continue;
   timer={slot:key,attempts:timer.slot===key?timer.attempts+1:1,lastAcceptedAt:iso(tick),lastDispatchAt:iso(tick)};
   assert.ok(timer.attempts<=3);attempts++;
-  const origin=tick+delay*minute;
+  const lag=Array.isArray(delay)?delay[(attempts-1)%delay.length]:delay;
+  recentDelays.push(lag*minute);
+  if(recentDelays.length>4)recentDelays.shift();
+  const origin=tick+lag*minute;
   now=origin+20000;
   const budget=stage=>syncBudget(stage,{start:origin,clock:()=>now});
   const currentSlot=slot(now);
-  const studySeconds=currentSlot.endsWith(':00')?1787:slow?224:209;
+  const studySeconds=currentSlot.endsWith(':00')?discovery:slow?224:209;
   now+=studies[0].lastSuccessSlot===currentSlot?5100:studySeconds*1000;
   for(const s of studies)s.lastSuccessSlot=currentSlot;
+  const raceStart=now;fresh=0;failed=false;
   deadline=budget('race').deadline;
   summary=null;seen=new Set();metadataRequests=new Map();blocked=new Map();
   process.env.SYNC_STARTED_MS=String(origin);
   await run();
   if(unexpected)throw unexpected;
   assert.equal(summary.queued,n);
+  assert.equal(summary.fresh,fresh);
+  assert.equal(summary.cached,summary.completed-fresh);
+  assert.equal(summary.failedChecks>0,failed);
+  assert.equal(summary.liveOnly,true);
+  assert.equal(summary.workflowStartMs,origin);
   assert.equal(summary.remaining>0,pending);
   assert.ok(now<=deadline);
   if(summary.reason==='budget')limited++;
@@ -158,13 +170,25 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
   // Model the shared history and statistics stages at slow maintenance costs.
   const window=syncPolicy(now).maintenanceSlot;
   if(window!==maintenance){maintenance=window;archives=191;stats=0;}
+  // This June day has no daylight saving transition. Count only the four
+  // original batches completed before their own deadlines.
+  const windowEnd=day+(Math.floor((now-day)/(360*minute))+1)*360*minute;
+  const raceEnd=day+(Math.floor((tick-day)/(120*minute))+1)*120*minute;
+  const cutoff=policy?.({recentDelays,tick,origin,now,raceEnd,windowEnd,attempt:timer.attempts,
+   remaining:summary.remaining,reason:summary.reason,fresh,failed,elapsed:now-raceStart,
+   work:archives*10760+(stats+Math.max(0,archives-55))*9333})??Infinity;
+  if(cutoff<Infinity)yields++;
   const history=budget('history');
-  while(archives&&history.canStart()){
+  while(archives&&now<cutoff&&history.canStart()){
    now+=10760;archives--;if(archives>=55)stats++;
   }
   const statistics=budget('statistics');
-  while(stats&&statistics.canStart()){now+=9333;stats--;}
-  if(!archives&&!stats&&statistics.canStart())maintained.add(window);
+  while(stats&&now<cutoff&&statistics.canStart()){now+=9333;stats--;}
+  if(!archives&&!stats&&statistics.canStart()){
+   maintained.add(window);
+   if(now<windowEnd&&windowEnd<=day+1440*minute)sealed.add(window);
+  }
+  runtime+=now-origin+minute;
   assert.ok(now-origin<=56*minute);
   busy=now+minute;
  }
@@ -184,6 +208,8 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
  const missed=coverage.slice(2,5).map(c=>c.healthyMiss);
  const full=coverage.filter(c=>!c.missing).length;
  assert.ok(!birds.some(b=>b.affected&&b.source>=meta&&b.checks.some(c=>c.began>=start&&c.began<end)));
+ if(policy)return {full,gap:worst(healthy),allGap:worst(birds),attempts,yields,
+  minutes:Math.ceil(runtime/minute),maintenance:sealed.size,misses:coverage.reduce((sum,c)=>sum+c.healthyMiss,0)};
  if(name==='normal'||(name==='slow'&&n<=96))assert.equal(full,12);
  if(name==='2meta+1gps'||(gps&&n<=96))assert.deepEqual(missed,[0,0,0]);
  if((meta||gps)&&!slow)assert.ok(recovery<=35);
@@ -191,6 +217,10 @@ async function replay(n,{name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=fa
  assert.ok(Number.isFinite(recovery));
  return {name,n,attempts,limited,full,healthy:healthy.length,missed,gap:worst(healthy),allGap:worst(birds),recovery,maintenance:maintained.size,cached,missByWindow:coverage.map(c=>c.missing)};
 }
+if(process.argv.includes('--allocation')){
+ const {compare}=await import('./maintenance-allocation.mjs');
+ await compare(replay,log);
+}else{
 const sweep=process.argv.includes('--sweep');
 const scenarios=sweep?[3,4,5,6,7].flatMap(gps=>[0,4,8,12].map(offset=>({name:gps+'gps@'+offset,gps,offset}))):[
  {name:'normal'},{name:'slow',slow:true},{name:'slow+15',slow:true,delay:15},
@@ -202,4 +232,5 @@ log('scenario birds runs budgetStops fullWindows healthy missedHealthyAt06/08/10
 for(const n of (sweep?[44,96]:[44,96,144,191]))for(const scenario of scenarios){
  const row=await replay(n,scenario);
  log(Object.values(row).join(' '));
+}
 }
