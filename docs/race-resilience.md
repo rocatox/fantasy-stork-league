@@ -58,3 +58,23 @@ Both commands ran on the same 80 simulated days. Counts below are missed checks 
 Across the separate 40-day source selection sweep, missed checks for unaffected birds fell from 242 to zero. No-outage rows were identical. All modeled maintenance windows completed. The longest gap for an unaffected bird at 96 birds with seven GPS outages fell from 409 to 151 minutes at normal speed and from 425 to 187 minutes under slow conditions. A successful window can still contain a gap long enough to trigger a warning.
 
 Protecting healthy studies can increase the wait for a recovering source. The 191-bird slow seven-outage case had a worst gap of 813 minutes across all birds, up from 727. The nine-minute threshold controls new high-risk work in a normal pass. It does not shorten the existing request timeout, guarantee spare capacity on the first encounter with an outage, or resolve uniform slowdowns. The current runner includes the recovery probe in its normal queue. It makes no extra requests for it.
+
+## Race verification reserve
+
+Run `node tests/race-resilience.mjs --reserve` to compare 15 matched pairs of virtual days under slow transfers. This uses the original maintenance limits, the real race runner and a simulated discovery backlog. The first protected pass stops study work at minute 33. The model allows 30 seconds for handoff and carries all remaining discovery time into the next pass. The ordinary study cap remains 42 minutes on continuations. Adaptive maintenance stays observation-only.
+
+| Birds and scenario | First pass before → after | By 02:00 Eastern | Complete windows out of 12 |
+|---|---:|---:|---:|
+| 44, ordinary | 44 → 44 | 44 → 44 | 12 → 12 |
+| 44, prolonged | 19 → 44 | 44 → 44 | 12 → 12 |
+| 44, delayed | 19 → 44 | 44 → 44 | 12 → 12 |
+| 96, prolonged | 19 → 45 | 75 → 96 | 11 → 12 |
+| 96, delayed | 19 → 45 | 69 → 69 | 10 → 10 |
+| 96, extended | 19 → 45 | 75 → 73 | 11 → 11 |
+| 144, prolonged | 19 → 45 | 75 → 101 | 8 → 8 |
+| 144, delayed | 19 → 45 | 69 → 69 | 4 → 3 |
+| 144, delayed with later outages | 19 → 45 | 69 → 69 | 3 → 2 |
+
+Ordinary discovery takes 1,787 seconds, prolonged takes 2,500 seconds and extended takes 4,200 seconds. Delayed cases add 15 minutes per dispatch to prolonged discovery. Mixed cases also include two metadata outages and one GPS outage from 04:00 to 10:00. All 30 days finished their four maintenance batches. For prolonged discovery the last study finished around 01:21 instead of 00:53, or 01:51 instead of 01:08 with delayed startup. The 144-bird delayed cases illustrate the cost of shifting more study work to continuations. A larger first pass cannot guarantee better daily coverage.
+
+The virtual days assume a resumable backlog and fixed costs. They do not simulate lost partitions, cold metadata reloads or every timing overrun. Run `node --test tests/race-reserve.test.mjs tests/discovery-checkpoint.test.mjs` for the bundled study runner, real checkpoint encoding, simulated source failures, failed saves, expiration and resumption. The 15-minute target covers workflow time, not time remaining until a slot boundary after a late start. No live imports or scoring changes are required for these checks.

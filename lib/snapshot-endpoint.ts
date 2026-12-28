@@ -7,6 +7,8 @@ import {database,json} from './store';
 import {disbandExpired} from './disband';
 import {validateSnapshot} from './snapshot.mjs';
 import {currentDiscovery,checkpointLimit,usableCheckpoint} from './discovery-checkpoint.mjs';
+import {claimRaceReserve} from './race-reserve.mjs';
+import boundary from '../data/boundary-source.json';
 import seed from '../data/seed.json';
 import {keepBird,keepForImport,retentionDecision,rosterMetadata} from './bird-lifecycle.mjs';
 import {archiveCandidate} from './rules.mjs';
@@ -38,6 +40,12 @@ export async function POST(req:Request){
    WHERE json_valid(c.payload) AND json_extract(s.payload,'$.lastSuccessSlot') IS NOT ?
    AND length(json_extract(c.payload,'$.data')) BETWEEN 1 AND ?`).bind(JSON.stringify(approved),slot,checkpointLimit).all();
   const pending=rows.results.filter((r:any)=>currentDiscovery(r.started,now)).map((r:any)=>r.studyId);
+  if(!pending.length&&input.reserveSlot===slot){
+   try{
+    if(await claimRaceReserve(database(),now,slot,seed.studies.map(s=>s.studyId),boundary.version))
+     return json({studyIds:pending,reservedSlot:slot});
+   }catch{console.warn('Race reserve unavailable; keeping the ordinary study budget.');}
+  }
   return json({studyIds:pending});
  }
  const study=seed.studies.find(s=>s.studyId===input.studyId);if(!study)return json({error:'Study is not approved'},400);

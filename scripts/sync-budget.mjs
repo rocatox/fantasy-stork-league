@@ -14,7 +14,7 @@ export function syncBudget(stage,{start=process.env.SYNC_STARTED_MS,clock=Date.n
  const begun=clock(),origin=start===undefined?begun:Number(start);
  if(!Number.isSafeInteger(origin)||origin<=0||origin>begun)throw Error('Invalid synchronization start time');
  const {until,stage:duration}=limits[stage];
- const deadline=Math.min(origin+until*minute,begun+duration*minute);
+ let deadline=Math.min(origin+until*minute,begun+duration*minute);
  const remaining=()=>Math.max(0,deadline-clock());
  const canStart=()=>remaining()>30000;
  function signal(ms=120000){
@@ -35,5 +35,11 @@ export function syncBudget(stage,{start=process.env.SYNC_STARTED_MS,clock=Date.n
    console.log('::warning::'+stage+' '+cause+'. '+pending+' items remain for continuation.');
   }
  }
- return {deadline,remaining,canStart,signal,exhausted,report};
+ // Keep a minute between the stop and the 15-minute race reserve for
+ // checkpointing, lease release, readback and process transitions.
+ function protectRace(){
+  if(stage!=='studies')throw Error('Only studies can reserve race time');
+  deadline=Math.min(deadline,origin+33*minute);
+ }
+ return {get deadline(){return deadline;},protectRace,remaining,canStart,signal,exhausted,report};
 }

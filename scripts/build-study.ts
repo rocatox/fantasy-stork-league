@@ -1,3 +1,4 @@
+import {BudgetReached} from './sync-budget.mjs';
 import {expectedStudyLicense} from '../lib/study-access.mjs';
 import {readMovebank,readMovebankEvents,timestamp,validEvent} from '../lib/feed.mjs';
 import {distanceMiles,countryLabel,BOUNDARY_VERSION} from '../lib/geo';
@@ -9,7 +10,7 @@ import {discoveryKey,packDiscovery,unpackDiscovery} from './discovery-checkpoint
 import {usableCheckpoint} from '../lib/discovery-checkpoint.mjs';
 const DAY=86400000;
 const stamp=(v:number)=>new Date(v).toISOString().replace(/[-:TZ.]/g,'');
-export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget,discoveryCheckpoint,saveCheckpoint}:any,progress=studyProgress(study.studyId,1,budget)){
+export async function buildStudy({study,current,metadata,state,token,force=false,now=Date.now(),sleep,budget,raceReserved=false,discoveryCheckpoint,saveCheckpoint}:any,progress=studyProgress(study.studyId,1,budget)){
  const deadline=Math.min(Date.now()+18*60000,budget?.deadline??Infinity);
  progress.deadline=deadline;
  function retry(operation:string,read:any){
@@ -60,7 +61,7 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   }
   async function checkpoint(){
    const done=progress.partitionsCompleted;
-   if(!enabled||done<=saved||done>=partitions.length||budget?.remaining?.()<5000)return;
+   if(!enabled||done<=saved||done>=partitions.length||(!raceReserved&&budget?.remaining?.()<5000))return;
    try{
     const value=packDiscovery(key,restored?.started??now,done,report.eventRows,valid,hourly);
     if(!usableCheckpoint(value,Date.now()))throw Error('Checkpoint unavailable');
@@ -75,6 +76,7 @@ export async function buildStudy({study,current,metadata,state,token,force=false
   try{
   for(const part of partitions.slice(saved)){
    progress.operation='events';progress.sourceAttempt=undefined;
+   if(raceReserved&&budget.remaining()===0)throw new BudgetReached();
    if(Date.now()>=deadline)throw Error('Study download budget exhausted; previous snapshot retained');
    // Stage each attempt separately: a broken stream must not leave partial fixes
    // or inflate counts, and a retry must not re-download completed individuals.
@@ -98,7 +100,9 @@ export async function buildStudy({study,current,metadata,state,token,force=false
    }
    for(const [name,e] of staged.latest)if(!latest.has(name)||timestamp(e.timestamp)>timestamp(latest.get(name).timestamp))latest.set(name,e);
    for(const [name,slots] of staged.hourly){if(!hourly.has(name))hourly.set(name,new Map());for(const [bucket,e] of slots){const prior=hourly.get(name)!.get(bucket);if(!prior||timestamp(e.timestamp)>timestamp(prior.timestamp))hourly.get(name)!.set(bucket,e);}}
-   if(enabled&&progress.partitionsCompleted%24===0)await checkpoint();
+   // Keep the last resumable prefix if the final export or commit may time out.
+   if(enabled&&(progress.partitionsCompleted%24===0||
+      (raceReserved&&progress.partitionsCompleted===partitions.length-1&&budget.remaining()<180000)))await checkpoint();
   }
   }catch(error){await checkpoint();throw error;}
   progress.operation='validate-events';
