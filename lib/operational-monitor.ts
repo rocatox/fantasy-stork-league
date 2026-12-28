@@ -1,3 +1,4 @@
+import {collectRaceHealth} from './race-health.mjs';
 import {inventoryCheck,inventoryEnabled} from './backup-inventory.mjs';
 import {completedRuns,observeRuns,failureCause,syncCheck,syncNotices} from './sync-incidents.mjs';
 import {maintenanceCurrent} from './maintenance-window.mjs';
@@ -20,6 +21,7 @@ export async function collectOperations(config:any,now:number,fetcher=fetch){
  try{
   sample.statistics=await db.prepare(`SELECT count(*) blocked,min(json_extract(s.payload,'$.since')) oldest ${blockedHistorySQL}`).bind(...historyWindow(now)).first();
  }catch{sample.statistics={error:true};}
+ try{sample.race=await collectRaceHealth(db,now);}catch{sample.race={error:true};}
  const stores:[string,any][]=[['main',db],['history',config.HISTORY_ARCHIVE]];
  for(let n=2;n<=Number(config.HISTORY_SHARD_COUNT||1);n++)stores.push(['history'+n,config['HISTORY_ARCHIVE_'+n]]);
  for(const [key,store] of stores){try{const result=await store.prepare('SELECT 1').run();sample.databases[key]=Number(result.meta?.size_after)||null;}catch{sample.databases[key]=null;}}
@@ -77,8 +79,7 @@ async function incidentSample(config:any,sample:any,previous:any,needsCounts:boo
   const t=JSON.parse(timer?.payload||'{}');
   if(Math.abs(sample.now-Date.parse(t.lastCheckedAt))<=30*60000)sample.timer=t.status;
   if(!sample.sources?.values||!sample.history?.values||!Number.isInteger(sample.statistics?.blocked))return state;
-  const race=await db.prepare("SELECT payload FROM sync_state WHERE id='race-work-pending'").first();
-  sample.pendingRace=race?JSON.parse(race.payload).remaining:0;
+  sample.pendingRace=sample.race?.remaining;
   sample.pendingStatistics=await maintenanceCurrent(db,sample.now)?0:(await pendingStatistics(db,sample.now)).length;
   sample.queuesKnown=Number.isSafeInteger(sample.pendingRace)&&sample.pendingRace>=0;
  }catch{/* Unknown queue state must never produce a recovery. */}
@@ -97,21 +98,30 @@ export async function runOperations(config:any,{now=Date.now(),fetcher=fetch,col
    catch{sample.inventory={id:'backup-inventory',level:'unknown',message:'Backup inventory records unavailable.'};}
    if(config.BACKUP_INVENTORY_MODE==='alert'&&sample.inventory.level!=='pending')checks.push(sample.inventory);
   }
+  // Read the small fixed set of monitor states together to keep the new
+  // race check within the request's database query budget.
+  const rows=await db.prepare('SELECT id,payload FROM operational_alert_state').all();
+  const priorStates=new Map<string,any>(rows.results.map((r:any)=>[r.id,JSON.parse(r.payload)]));
   const syncAlerts:any[]=[];
   let stillAlerted=false;
   for(const check of checks){
    // Keep this check in the private snapshot. Never email about the alert sender itself.
    if(check.id==='operational-email')continue;
-   const previous=await db.prepare('SELECT payload FROM operational_alert_state WHERE id=?').bind(check.id).first();
-   const {state,notice}=alertTransition(previous?JSON.parse(previous.payload):null,check,now);
+   const prior=priorStates.get(check.id);
+   // A backlog inside grace is silent, but cannot count as a clean recovery sample.
+   if(syncCheck(check.id)&&prior?.alerted&&check.level==='ok'&&(sample.race?.blocked||sample.race?.error)){
+    stillAlerted=true;
+    updates.push(db.prepare("UPDATE operational_alert_state SET payload=json_set(payload,'$.streak',0) WHERE id=?").bind(check.id));
+    continue;
+   }
+   const {state,notice}=alertTransition(prior,check,now);
    if(syncCheck(check.id)){
     if(state.alerted)stillAlerted=true;
     if(notice)syncAlerts.push({...notice,abnormalSince:state.abnormalSince});
    }else if(notice)notices.push(notice);
    updates.push(db.prepare('INSERT INTO operational_alert_state(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').bind(check.id,JSON.stringify(state)));
   }
-  const row=await db.prepare("SELECT payload FROM operational_alert_state WHERE id='sync-incident'").first();
-  const incident=await incidentSample(config,sample,row?JSON.parse(row.payload):null,syncAlerts.length>0,fetcher);
+  const incident=await incidentSample(config,sample,priorStates.get('sync-incident'),syncAlerts.length>0,fetcher);
   sample.backupFallback=await backupFallback(config,sample,fetcher);
   notices.push(...syncNotices(incident,sample,checks.filter(c=>syncCheck(c.id)),syncAlerts,stillAlerted));
   updates.push(db.prepare("INSERT INTO operational_alert_state(id,payload) VALUES('sync-incident',?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").bind(JSON.stringify(incident)));

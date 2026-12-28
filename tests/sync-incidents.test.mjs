@@ -37,7 +37,7 @@ test('multiple failures survive polling and a later failure invalidates provisio
 test('unknown telemetry, active work, unresolved alerts and every outstanding queue prevent premature recovery',()=>{
  const state=poll(baseline,failed,success);
  for(const override of [{runsKnown:false},{queuesKnown:false},{active:true},{sources:{values:[]}},
-  {history:{values:[]}},{history:{values:[{slot:'2026-12-19:06'}]}},{pendingRace:1},{pendingStatistics:1},{statistics:{blocked:1}}]){
+  {history:{values:[]}},{history:{values:[{slot:'2026-12-19:06'}]}},{pendingRace:1},{race:{blocked:true}},{race:{error:true}},{pendingStatistics:1},{statistics:{blocked:1}}]){
   assert.deepEqual(notify(state,override),[]);
  }
  assert.deepEqual(notify(state,{},[],true),[]);
