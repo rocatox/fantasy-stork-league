@@ -36,7 +36,7 @@ Date.now=()=>now;
 console.log=line=>{if(line.startsWith('{"status":"race-queue-summary"'))summary=JSON.parse(line);};
 console.error=line=>{if(!String(line).includes('race-failed'))log(line);};
 
-async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=false,offset=0}){
+async function replay(n,{policy,reserve,discovery=1787,name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=false,offset=0}){
  const width=n===current.length?14:sources.length;
  const birds=Array.from({length:n},(_,i)=>{
   const source=((current[i]??(i-current.length))+width-offset)%width;
@@ -48,6 +48,7 @@ async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0
  let cached=0,timer={},busy=0,pending=false,deadline,attempts=0,limited=0,archives=0,stats=0,maintenance;
  const studies=sources.map(studyId=>({studyId}));
  const maintained=new Set(),leases=new Set();
+ let discoveryLeft=discovery*1000,discoveryEnd=0,firstChecks=0;
  let fresh=0,failed=false,yields=0,runtime=0;
  const sealed=new Set(),recentDelays=[];
  let seen,unexpected,metadataRequests,blocked;
@@ -148,8 +149,17 @@ async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0
   const budget=stage=>syncBudget(stage,{start:origin,clock:()=>now});
   const currentSlot=slot(now);
   const studySeconds=currentSlot.endsWith(':00')?discovery:slow?224:209;
-  now+=studies[0].lastSuccessSlot===currentSlot?5100:studySeconds*1000;
-  for(const s of studies)s.lastSuccessSlot=currentSlot;
+  if(reserve!==undefined&&discoveryLeft){
+   // Synthetic discovery workload, with the production clock and stage limits.
+   // Model a resumable tail. The separate runner test covers real checkpoints.
+   const stage=budget('studies');
+   if(reserve&&attempts===1)stage.protectRace();
+   const used=Math.min(discoveryLeft,stage.remaining());
+   discoveryLeft-=used;now+=used;
+   if(discoveryLeft)now+=30000; // checkpoint, release, handoff
+   else discoveryEnd=Math.ceil((now-day)/minute);
+  }else now+=studies[0].lastSuccessSlot===currentSlot?5100:studySeconds*1000;
+  if(!discoveryLeft||reserve===undefined)for(const s of studies)s.lastSuccessSlot=currentSlot;
   const raceStart=now;fresh=0;failed=false;
   deadline=budget('race').deadline;
   summary=null;seen=new Set();metadataRequests=new Map();blocked=new Map();
@@ -157,6 +167,7 @@ async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0
   await run();
   if(unexpected)throw unexpected;
   assert.equal(summary.queued,n);
+  if(attempts===1)firstChecks=fresh;
   assert.equal(summary.fresh,fresh);
   assert.equal(summary.cached,summary.completed-fresh);
   assert.equal(summary.failedChecks>0,failed);
@@ -208,6 +219,11 @@ async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0
  const missed=coverage.slice(2,5).map(c=>c.healthyMiss);
  const full=coverage.filter(c=>!c.missing).length;
  assert.ok(!birds.some(b=>b.affected&&b.source>=meta&&b.checks.some(c=>c.began>=start&&c.began<end)));
+ if(reserve!==undefined){
+  assert.equal(sealed.size,4);
+  assert.ok(discoveryEnd>0&&discoveryEnd<120,'discovery must finish before checkpoint expiry');
+  return {firstChecks,firstWindow:n-coverage[0].missing,discoveryEnd,full,attempts,maintenance:sealed.size};
+ }
  if(policy)return {full,gap:worst(healthy),allGap:worst(birds),attempts,yields,
   minutes:Math.ceil(runtime/minute),maintenance:sealed.size,misses:coverage.reduce((sum,c)=>sum+c.healthyMiss,0)};
  if(name==='normal'||(name==='slow'&&n<=96))assert.equal(full,12);
@@ -217,7 +233,24 @@ async function replay(n,{policy,discovery=1787,name,slow=false,delay=0,seconds=0
  assert.ok(Number.isFinite(recovery));
  return {name,n,attempts,limited,full,healthy:healthy.length,missed,gap:worst(healthy),allGap:worst(birds),recovery,maintenance:maintained.size,cached,missByWindow:coverage.map(c=>c.missing)};
 }
-if(process.argv.includes('--allocation')){
+if(process.argv.includes('--reserve')){
+ log('birds case | current / reserved: first checks, checks by 02:00, discovery end minute, full windows, jobs, maintenance');
+ for(const n of [44,96,144])for(const scenario of [
+  {name:'ordinary',discovery:1787},{name:'prolonged',discovery:2500},
+  {name:'delayed',discovery:2500,delay:15},{name:'extended',discovery:4200},
+  {name:'mixed',discovery:2500,delay:15,meta:2,gps:1}
+ ]){
+  const rows=[];
+  for(const reserve of [false,true])rows.push(await replay(n,{...scenario,reserve,slow:true}));
+  const [base,protectedRun]=rows;
+  log([n,scenario.name,...rows.map(row=>Object.values(row).join(','))].join(' '));
+  if(scenario.name==='ordinary')assert.deepEqual(protectedRun,base);
+  else assert.ok(protectedRun.firstChecks>base.firstChecks);
+  if(n===44)assert.equal(protectedRun.firstChecks,n);
+  if(n<=96)assert.ok(protectedRun.full>=base.full);
+  if(n===96&&scenario.name==='prolonged')assert.equal(protectedRun.firstWindow,n);
+ }
+}else if(process.argv.includes('--allocation')){
  const {compare}=await import('./maintenance-allocation.mjs');
  await compare(replay,log);
 }else{

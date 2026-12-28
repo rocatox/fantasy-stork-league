@@ -11,14 +11,32 @@ const secret=process.env.SYNC_SECRET,token=process.env.MOVEBANK_API_TOKEN;
 if(!secret||!token)throw Error('Required sync credentials are missing');
 if(new URL(origin).origin!==origin||!origin.startsWith('https://'))throw Error('Invalid app origin');
 const force=process.env.FORCE_RECONCILE==='true';
-let ids=studyOrder();
-async function api(body:any){const r=await fetch(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},body:JSON.stringify(body),signal:body.action==='release'?AbortSignal.timeout(15000):budget.signal((body.action==='checkpoint'||body.action==='pendingDiscoveries')?5000:undefined),redirect:'error'});if(!r.ok)throw Error(`Snapshot API returned HTTP ${r.status}`);return r.json() as Promise<any>;}
+let ids=studyOrder(),raceReserved=false;
+function requestSignal(action:string){
+ if(action==='release')return AbortSignal.timeout(15000);
+ // A final save may need the handoff allowance after a timed-out export.
+ if(action==='checkpoint'&&raceReserved)return AbortSignal.timeout(5000);
+ return budget.signal(action==='checkpoint'||action==='pendingDiscoveries'?5000:undefined);
+}
+async function api(body:any){
+ const r=await fetch(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${secret}`},
+  body:JSON.stringify(body),signal:requestSignal(body.action),redirect:'error'});
+ if(!r.ok)throw Error(`Snapshot API returned HTTP ${r.status}`);
+ return r.json() as Promise<any>;
+}
 // A slow or older Worker must not prevent the ordinary rotated pass.
 if(!force&&budget.canStart()){
  try{
-  const hints=await api({action:'pendingDiscoveries'});
+  const policy=syncPolicy();
+  const reserveSlot=policy.racing?policy.slot:undefined;
+  const hints=await api({action:'pendingDiscoveries',reserveSlot});
   const pending=ids.filter(id=>Array.isArray(hints?.studyIds)&&hints.studyIds.includes(id));
   ids=prioritizeDiscoveries(ids,pending);
+  if(reserveSlot&&hints.reservedSlot===reserveSlot&&syncPolicy().slot===reserveSlot&&
+     Array.isArray(hints.studyIds)&&!hints.studyIds.length){
+   budget.protectRace();
+   raceReserved=true;
+  }
   if(pending.length)console.log(JSON.stringify({status:'discovery-priority',count:pending.length}));
  }catch{console.warn('Discovery priorities unavailable; using normal rotation.');}
 }
@@ -48,7 +66,7 @@ for(const {studyId,attempt,readyAt} of queue){
    progress.operation='roster';
    const current=context.roster?studyRoster(studyId,context.roster,context.identities):context.current;
    const saveCheckpoint=(checkpoint:any)=>api({action:'checkpoint',studyId,lease,checkpoint});
-   const snapshot=await buildStudy({...context,current,token,budget,force,saveCheckpoint},progress);
+   const snapshot=await buildStudy({...context,current,token,budget,force,saveCheckpoint,raceReserved},progress);
    progress.operation='commit';
    await api({...snapshot,action:'commit',lease});
    lease=null;
@@ -76,7 +94,7 @@ for(const {studyId,attempt,readyAt} of queue){
 }
 let failed=failures.size>0;
 budget.report(ids.length,completed,limited?'budget':failed?'failure':'complete',{
- firstStudy:ids[0],unstarted:ids.length-started,retriesStarted,
+ raceReserved,firstStudy:ids[0],unstarted:ids.length-started,retriesStarted,
  retriesPending:queue.length-ids.length-retriesStarted,unresolvedFailures:failures.size
 });
 if(failed)reportDiagnostic(failures.values().next().value);

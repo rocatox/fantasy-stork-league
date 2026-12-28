@@ -35,6 +35,16 @@ async function sync(body,status=200){
  return response.json();
 }
 const wallClock=Date.now;
+Date.now=()=>Date.parse('2027-02-01T05:11:00Z');
+sql.exec('CREATE TABLE race_results(year INTEGER,bird_id TEXT,payload TEXT,PRIMARY KEY(year,bird_id))');
+const liveSlot=syncPolicy().slot;
+const reserve=()=>sync({action:'pendingDiscoveries',reserveSlot:liveSlot});
+assert.deepEqual(await reserve(),{studyIds:[]});
+sql.prepare('INSERT INTO leagues VALUES (?,?)').run('race',JSON.stringify({year:2027,status:'ready',size:1,members:[{},{}],picks:[{birdId:'isolated:A'},{birdId:'isolated:B'}]}));
+assert.deepEqual(await sync({action:'pendingDiscoveries'}),{studyIds:[]});
+assert.deepEqual(await reserve(),{studyIds:[],reservedSlot:liveSlot});
+assert.deepEqual(await reserve(),{studyIds:[]});
+sql.exec("DELETE FROM leagues WHERE id='race'; DELETE FROM sync_state WHERE id='race-study-reserve'");
 Date.now=()=>Date.parse('2026-12-23T10:12:54Z');
 const context=await sync({action:'context',resumeDiscovery:true});
 assert.equal(context.discoveryCheckpoint,null);
