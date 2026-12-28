@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {raceQueue,raceQueueOrder,raceTargetCurrent} from '../lib/race-queue.mjs';
+import {racePass,raceQueue,raceQueueOrder,raceTargetCurrent} from '../lib/race-queue.mjs';
 import {RACE_VERSION,seasonWindow,PROVISIONAL_MS} from '../lib/race.mjs';
 import {MIGRATION_START_VERSION} from '../lib/migration-start.mjs';
 
@@ -102,4 +102,54 @@ test('failure order respects season priority, successful checks, deferrals and l
  ];
  assert.deepEqual(targets.sort(raceQueueOrder).map(t=>t.id),
   ['missing','legacy','first failure','deferred','recent failure','newer success','older season']);
+});
+
+const target=(studyId,failedAt,priority=0)=>({study:{studyId},failedAt,priority});
+const passFor=birds=>racePass(birds,20*60000,t=>t.current);
+
+test('rotate one early probe across studies even if each pass only has time for one',()=>{
+ const birds=[target('large',100),target('large',101),target('small',103),target('third',102),target('healthy')];
+ const order=[];
+ for(let i=0;i<6;i++){
+  const {queue}=passFor(birds);
+  order.push(queue[0].study.studyId);
+  assert.equal(queue[1].study.studyId,'healthy');
+  queue[0].failedAt=200+i;
+ }
+ assert.deepEqual(order,['large','third','small','large','third','small']);
+});
+
+test('shared slow failure allowance protects new work and never spends a successful check',()=>{
+ const early=target('a',10),late=target('b',11),sibling=target('b'),fresh=target('c');
+ const older=target('old',1,1),many=[target('d',15),target('d',20),target('d')];
+ const pass=passFor([late,older,sibling,fresh,early,...many]);
+ assert.deepEqual(pass.queue.slice(0,3),[early,fresh,sibling]);
+ assert.equal(pass.queue.at(-1),older);
+ pass.failed(180000);pass.failed(180000);
+ assert.equal(pass.defer(late),false);
+ pass.failed(180000);
+ assert.equal(pass.defer(late),true);
+ assert.equal(pass.defer(older),false);
+ assert.equal(pass.defer(sibling),false);
+ assert.equal(pass.defer(target('new')),false);
+ assert.equal(pass.defer(fresh),false);
+ assert.equal(pass.defer(many[2]),true);
+ pass.verified('d',2);
+ assert.equal(pass.defer(many[2]),false);
+ assert.equal(pass.defer(many[0]),true);
+ const short=racePass([late],7*60000,()=>false);
+ short.failed(180000);
+ assert.equal(short.defer(late),false);
+ short.failed(60000);
+ assert.equal(short.defer(late),true);
+});
+
+test('a recovered probe restores attempt order exactly once and current siblings cannot take the probe',()=>{
+ const current={...target('a'),current:true},first=target('a',10),second=target('a',11);
+ const old=target('b',12),recent={...target('c'),state:{checkedAt:iso(start)}};
+ const pass=passFor([recent,current,old,second,first]);
+ assert.equal(pass.queue[0],first);
+ pass.verified('a',0);
+ assert.deepEqual(pass.queue,[first,current,second,old,recent]);
+ assert.equal(new Set(pass.queue).size,5);
 });
