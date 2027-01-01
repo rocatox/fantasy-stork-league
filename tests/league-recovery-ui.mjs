@@ -184,7 +184,17 @@ export async function checkLeagueRecovery({page,league,birds,results}){
   await page.locator('.draft-bird').first().waitFor();
   assert.equal(await page.locator('.draft-bird').filter({hasText:'Research Stork 7'}).count(),0);
   assert.ok(await button('Disband league').isVisible());
-  assert.ok(await page.locator('.league-navigation').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  for(const width of [1280,390,320]){
+   await page.setViewportSize({width,height:800});
+   const aligned=await page.locator('.league-navigation').evaluate(el=>{
+    const [back,disband,leave]=Array.from(el.querySelectorAll('button'),b=>b.getBoundingClientRect());
+    const gap=parseFloat(getComputedStyle(el).columnGap);
+    return el.scrollWidth<=el.clientWidth && Math.abs(el.getBoundingClientRect().right-leave.right)<1
+     && Math.abs(leave.left-disband.right-gap)<1 && disband.top===leave.top
+     && (back.right<=disband.left || back.bottom<=disband.top);
+   });
+   assert.ok(aligned,`Host draft actions grouped at right at ${width}px`);
+  }
   const count=writes.length;
   let warning;
   page.once('dialog',async d=>{warning=d.message();await d.dismiss();});

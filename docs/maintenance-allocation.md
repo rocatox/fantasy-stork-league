@@ -1,4 +1,29 @@
-# G9.4.2 adaptive maintenance rehearsal
+# Adaptive maintenance observations and rehearsals
+
+## G9.4.5a cutoff safety
+
+The local advisor reports hypothetical cutoffs with `applied: false`. The production timer and maintenance runners do not import this policy. No scheduler or live maintenance deadline changes.
+
+Run `node --test tests/allocation-observation.test.mjs tests/sync-timer.test.mjs tests/sync-budget.test.mjs` and `node tests/race-resilience.mjs --cutoff-safety` with Node 22. Each JSON line contains the bird count, scenario, ordinary maintenance, previous advice and revised advice in that order. The historical `--allocation` rehearsal below uses the frozen comparator in `tests/allocation-baseline.mjs`.
+
+Keep maintenance on the usual schedule when study completion is uncertain, startup samples span more than two minutes, or an existing safeguard applies. Use the slowest sampled start and one minute for setup. Find the earliest timer check after cooldown that leaves at least four minutes for cleanup and an in-flight item. Recommend a cutoff four minutes before that check only if the estimated race queue still fits after losing one 15-minute opportunity. Round the interval between projected attempts up to the next timer check, allowing for startup, setup, verification and cleanup.
+
+The comparison uses the selective checkpoint strategy from #137 and slow synthetic transfers for 44, 96 and 144 birds. Eleven cases per size cover ordinary starts, five-minute delays, three-minute cleanup, missing checks at minutes 11, 41, 56 or 71 of the later six-hour batches, gradual startup drift, sudden spikes, varying delays up to 30 minutes and simultaneous outages. Missing checks occur at fixed clock times in all policies. Only checks that would have dispatched count as missed. Different policies can therefore lose different numbers of dispatches.
+
+| Across 33 days per policy | Ordinary | Previous advice | Revised advice |
+|---|---:|---:|---:|
+| Complete windows / 396 | 314 | 327 | 338 |
+| Healthy bird-window misses | 2,527 | 2,216 | 1,939 |
+| Completed maintenance batches / 132 | 132 | 132 | 132 |
+| Missed eligible dispatches | 18 | 18 | 27 |
+| Actual simulated dispatches | 776 | 803 | 816 |
+| Runner minutes | 25,261 | 25,414 | 25,567 |
+
+At 144 birds with five-minute startups and three-minute cleanup, ordinary maintenance and revised advice completed seven windows each. Previous advice completed four. With one-minute cleanup the same comparison was seven, eight and ten respectively. The extra buffer trades some upside for protection against delays. All 44-bird cases kept ordinary timing.
+
+These equally weighted scenarios are stress tests. Cleanup durations are assumptions. A separate timer test shows how five-minute cleanup can still miss the target. The estimate cannot guarantee coverage through consecutive missed checks, unexpected source outages or long-running requests. The simulator knows the timer attempt and backlog while the local log reader infers them retrospectively. Keep live allocation disabled pending prospective estimates and race-season observations.
+
+## G9.4.2 historical rehearsal
 
 Run `node tests/race-resilience.mjs --allocation` with Node 22. This comparison uses the G9.3.6 runner from d5a8814 with local fixtures. Only the simulated maintenance loop changes. No production runner, timer, database or workflow uses this policy.
 
@@ -42,18 +67,27 @@ The totals weight extreme cases equally with ordinary days. They do not forecast
 
 ## Before implementation
 
-Validate the inputs in observation mode first. The fixture knows the dispatch attempt, prior start delays, fresh commits and exact backlog costs. The live queue summary includes cached successes, so it cannot supply the rate directly. A production implementation would need reliable per-slot timing and attempt data, conservative estimates of remaining history and statistics costs, and a default to normal maintenance when inputs are missing or stale. Rehearse a missed timer, an in-flight maintenance request running past cutoff, the GitHub fallback and consecutive days before enabling early stops. The two-minute buffer and five-minute delay tolerance are experimental.
+The historical comparison used exact backlog costs and timer ordinals. Its two-minute buffer and five-minute delay tolerance have been superseded by G9.4.5a. The current observer requires the additional inputs described below.
 
 The fixture does not model real provider bandwidth, concurrent upstream import failures, host billing, or the exact duration of cleanup. At 96 birds with one-minute exports, even three full 20-minute race passes cannot verify the entire queue. Allocation alone cannot solve sustained overload.
 
 ## G9.4.2a observation-only review
 
-The race runner adds fresh commit acknowledgements, same-slot cached completions, failed checks, live-only status and the workflow budget start timestamp to its normal summary. No extra timer inputs, requests, writes, permissions or workflow steps are needed. History and statistics retain their existing queue summaries. The policy runs only in local analysis and the simulation.
+The original race summary includes fresh commit acknowledgements, same-slot cached completions, failed checks, live-only status and the workflow budget start timestamp. See G9.4.5b for the additional pre-work sample and timer input.
 
-From the checkout, use `node scripts/observe-allocation.mjs` for the latest completed main synchronization or supply a numeric run ID from the last 30 runs. This local command requires authenticated GitHub CLI log access. It reads the selected run and at most three earlier timer logs. It prints aggregate JSON only. For offline validation use `node --test tests/allocation-observation.test.mjs` and `node tests/race-resilience.mjs --allocation`.
+From the checkout, use `node scripts/observe-allocation.mjs` for the latest completed main synchronization or supply a numeric run ID from the last 30 runs. This local command requires authenticated GitHub CLI log access. It reads the selected run and at most three earlier timer logs. It prints aggregate JSON only. For offline validation use the G9.4.5a commands above.
 
 - `applied` is always false. `would-yield` identifies a hypothetical cutoff in UTC. `observedSecondsPastCutoff` measures time from that cutoff to the statistics summary, excluding cleanup. Work would still need to resume later. This is not a savings estimate.
 - `keep` includes a reason. Check for missing or duplicate summaries, off-season runs, retries, fallback schedules, mixed queues, failed checks, inconsistent windows or unstable startup. Older logs lack the new counters. A race-current or off-season sample can still provide useful timing data.
-- The timer attempt is inferred from same-slot GitHub dispatches, distinct from GitHub reruns. GitHub creation time approximates the dispatch time and can lag the actual timer. A dispatch that never produced a workflow is invisible. Startup samples expire after 12 hours. Do not use the inferred attempt as authorization to dispatch or to change a live deadline.
-- Estimated race time uses fresh commits only. Maintenance demand uses actual time between race and statistics summaries plus 11 seconds per outstanding history, 10 seconds per outstanding statistics update and 10 seconds for each possible follow-on statistics update from outstanding histories. These rounded rehearsal costs and observed totals are retrospective. Actual remaining costs can differ, particularly for backfills. The analysis has information a live allocator would not have yet.
-- Review representative maintenance, continuation and delayed runs before considering any enforcement. A live implementation would still require reliable attempt attribution, a prospective backlog estimator and independent safeguards for overrunning requests.
+
+## G9.4.5b prospective estimates and timer attribution
+
+The Cloudflare timer sends its recorded UTC dispatch timestamp in the optional `timer_dispatch` workflow input. Only original timer jobs request the observation during normal history processing. The authenticated history queue checks the timestamp against both the recorded dispatch and acceptance, confirms the Eastern slot and returns the stored attempt number (1–3). The observer also checks ordering against GitHub creation time, runner startup and the sample time. GitHub reruns and fallback schedules cannot supply timer attempts. Missing workflows no longer renumber later attempts. The timestamp correlates records and grants no privileges.
+
+The runner records an aggregate `allocation-queue-summary` before the first history download. The estimate allows 11 seconds per queued history plus 10 seconds per distinct bird that already needs statistics or could need them after history changes. It counts overlap once. For 191 histories and 80 pending statistics entirely within those histories the estimate is 4,011 seconds. These are rounded planning costs, independent of later processing duration. Backfills, retries, changing queues and variable provider speed can make the actual cost differ. Backfills suppress early-stop advice.
+
+The preflight reuses the history queue request, adds one timer-state lookup and, on a matched active queue, one pending-statistics query. A sealed maintenance window reports zero work. No extra tables, writes, workflow dispatches or deadline changes are needed. A failed diagnostic lookup omits the observation and normal processing continues. The advisor still runs locally against completed logs. It verifies the recorded estimate and uses later summaries for consistency checks and observed timings. Compare estimated and observed seconds directly only when both queues finished.
+
+Older logs can still report stage timings. A missing or stale match, incomplete studies, inconsistent counts, or insufficient verified startup samples keeps ordinary maintenance. Observe several normal, delayed and continuation runs before reassessing. The workflow must accept the optional dispatch input before deploying the updated Worker. If rolling back both, revert the Worker first.
+
+Run `node --test tests/allocation-observation.test.mjs tests/sync-timer.test.mjs tests/sync-runners.test.mjs` and `node tests/history-storage.mjs` locally.

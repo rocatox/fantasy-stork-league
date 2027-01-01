@@ -36,7 +36,7 @@ Date.now=()=>now;
 console.log=line=>{if(line.startsWith('{"status":"race-queue-summary"'))summary=JSON.parse(line);};
 console.error=line=>{if(!String(line).includes('race-failed'))log(line);};
 
-async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=false,offset=0}){
+async function replay(n,{policy,reserve,continuation,cleanup=1,missMinutes=[],discovery=1787,name,slow=false,delay=0,seconds=0,meta=0,gps=0,burst=false,offset=0}){
  const width=n===current.length?14:sources.length;
  const birds=Array.from({length:n},(_,i)=>{
   const source=((current[i]??(i-current.length))+width-offset)%width;
@@ -50,7 +50,7 @@ async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=fa
  const maintained=new Set(),leases=new Set();
  let discoveryLeft=discovery*1000,discoveryEnd=0,firstChecks=0;
  let dense,resumed=0,cuts=0;
- let fresh=0,failed=false,yields=0,runtime=0;
+ let fresh=0,failed=false,yields=0,runtime=0,missedDispatches=0;
  const sealed=new Set(),recentDelays=[];
  let seen,unexpected,metadataRequests,blocked;
  const incident=()=>now>=start&&now<end;
@@ -140,6 +140,7 @@ async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=fa
   const decision=timerDecision({now:tick,slot:key,state:timer,sources:studies,
    runs:tick<busy?[{status:'in_progress'}]:[],otherPending:pending||!maintained.has(maintenanceSlot)});
   if(decision!=='dispatch')continue;
+  if(missMinutes.includes(Math.floor((tick-day)/minute))){missedDispatches++;continue;}
   timer={slot:key,attempts:timer.slot===key?timer.attempts+1:1,lastAcceptedAt:iso(tick),lastDispatchAt:iso(tick)};
   assert.ok(timer.attempts<=3);attempts++;
   const lag=Array.isArray(delay)?delay[(attempts-1)%delay.length]:delay;
@@ -218,6 +219,7 @@ async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=fa
   const windowEnd=day+(Math.floor((now-day)/(360*minute))+1)*360*minute;
   const raceEnd=day+(Math.floor((tick-day)/(120*minute))+1)*120*minute;
   const cutoff=policy?.({recentDelays,tick,origin,now,raceEnd,windowEnd,attempt:timer.attempts,
+   studiesComplete:studies.every(s=>s.lastSuccessSlot===key),
    remaining:summary.remaining,reason:summary.reason,fresh,failed,elapsed:now-raceStart,
    work:archives*10760+(stats+Math.max(0,archives-55))*9333})??Infinity;
   if(cutoff<Infinity)yields++;
@@ -231,9 +233,9 @@ async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=fa
    maintained.add(window);
    if(now<windowEnd&&windowEnd<=day+1440*minute)sealed.add(window);
   }
-  runtime+=now-origin+minute;
+  runtime+=now-origin+cleanup*minute;
   assert.ok(now-origin<=56*minute);
-  busy=now+minute;
+  busy=now+cleanup*minute;
  }
  assert.equal(new Set(birds.filter(b=>b.affected).map(b=>b.source)).size,meta+gps);
  const healthy=birds.filter(b=>!b.affected);
@@ -253,7 +255,7 @@ async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=fa
  assert.ok(!birds.some(b=>b.affected&&b.source>=meta&&b.checks.some(c=>c.began>=start&&c.began<end)));
  if(continuation){
   assert.ok(discoveryEnd&&dense.finished);
-  return {first:n-coverage[0].missing,full,misses:coverage.reduce((s,c)=>s+c.healthyMiss,0),
+  return {...(policy?{yields,minutes:Math.ceil(runtime/minute),missedDispatches}:{}),first:n-coverage[0].missing,full,misses:coverage.reduce((s,c)=>s+c.healthyMiss,0),
    gap:worst(healthy),discoveryEnd,resumed,cuts,attempts,maintenance:sealed.size};
  }
  if(reserve!==undefined){
@@ -270,7 +272,10 @@ async function replay(n,{policy,reserve,continuation,discovery=1787,name,slow=fa
  assert.ok(Number.isFinite(recovery));
  return {name,n,attempts,limited,full,healthy:healthy.length,missed,gap:worst(healthy),allGap:worst(birds),recovery,maintenance:maintained.size,cached,missByWindow:coverage.map(c=>c.missing)};
 }
-if(process.argv.includes('--continuation')){
+if(process.argv.includes('--cutoff-safety')){
+ const {compareSafety}=await import('./maintenance-allocation.mjs');
+ await compareSafety(replay,log);
+}else if(process.argv.includes('--continuation')){
  const {compare}=await import('./continuation-discovery.mjs');
  await compare(replay,t=>{now=t;},log);
 }else if(process.argv.includes('--reserve')){

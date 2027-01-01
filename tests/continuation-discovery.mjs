@@ -92,7 +92,7 @@ export async function verifyRecovery(set,log){
 }
 
 const minute=60000;
-function stop(now,deadline){
+export function stop(now,deadline){
  const key=syncPolicy(now).slot;
  let end=now-now%minute;
  do{end+=minute;}while(syncPolicy(end).slot===key);

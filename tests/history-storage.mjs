@@ -1,5 +1,7 @@
 // Exercise the real endpoint and SQL with an isolated in-memory SQLite database.
 import {statisticsVersion} from '../lib/statistics-queue.mjs';
+import {syncPolicy} from '../lib/sync-policy.mjs';
+import {maintenanceSample} from '../lib/maintenance-sample.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {build} from 'esbuild';
@@ -24,6 +26,24 @@ assert.equal(JSON.parse(sql.prepare('SELECT payload FROM history_state WHERE bir
 const queue=await (await post({action:'queue'})).json();assert.ok(queue.birds.some(b=>b.id===bird.id));
 const statsQueue=async(options={})=>(await post({action:'queue',purpose:'statistics',statisticsVersion,...options})).json();
 assert.deepEqual((await statsQueue()).birds,[{id:bird.id}]);
+const observeDispatch=new Date().toISOString();
+const timer={slot:syncPolicy().slot,lastDispatchAt:observeDispatch,lastAcceptedAt:observeDispatch,attempts:2};
+const setTimer=state=>sql.prepare("INSERT OR REPLACE INTO sync_state VALUES ('cloudflare-sync-timer',?)").run(JSON.stringify(state));
+const observedQueue=async(overrides={})=>(await post({action:'queue',statisticsVersion,scheduled:true,observeDispatch,...overrides})).json();
+setTimer(timer);
+const sample=(await observedQueue()).observation;
+assert.deepEqual(sample,{dispatchMs:Date.parse(observeDispatch),timerAttempt:2,sampledAt:sample.sampledAt,
+ histories:1,backfills:1,statistics:1,possibleUpdates:0});
+assert.equal((await observedQueue({observeDispatch:'invalid'})).observation,undefined);
+for(const patch of [{slot:'old'},{attempts:4},{lastAcceptedAt:null},{lastDispatchAt:'different'}]){
+ setTimer({...timer,...patch});
+ const response=await observedQueue();
+ assert.equal(response.observation,undefined);
+ assert.deepEqual(response.birds,queue.birds);
+}
+setTimer(timer);
+const unavailable={prepare(){throw Error('diagnostics unavailable');}};
+assert.equal(await maintenanceSample(unavailable,{scheduled:true,observeDispatch},Date.now(),[]),undefined);
 const requestedLease=crypto.randomUUID();
 queryLog.length=0;
 const {lease}=await (await post({action:'claim',birdId:bird.id,lease:requestedLease})).json();assert.equal(lease,requestedLease);
@@ -46,6 +66,7 @@ assert.ok(marker(),'failed publication must preserve the deferral');
 assert.equal((await post({action:'rankings',birdId:bird.id,lease})).status,200);
 assert.equal(marker(),undefined);
 assert.equal((await statsQueue()).current,1);
+assert.equal((await observedQueue()).observation.possibleUpdates,1);
 assert.equal((await statsQueue({force:true})).birds.length,1);
 assert.equal((await statsQueue({statisticsVersion:'older'})).birds.length,1);
 const {maintenanceSlot}=await statsQueue();
@@ -56,6 +77,9 @@ const setHistory=payload=>sql.prepare('UPDATE history_state SET payload=? WHERE 
 setHistory(JSON.stringify({complete:true,slot:maintenanceSlot}));
 assert.equal((await finish('older')).complete,false);
 assert.equal((await finish(maintenanceSlot)).complete,true);
+const empty=(await observedQueue()).observation;
+assert.deepEqual([empty.histories,empty.statistics,empty.possibleUpdates],[0,0,0]);
+sql.exec("DELETE FROM sync_state WHERE id='cloudflare-sync-timer'");
 queryLog.length=0;
 assert.equal((await statsQueue({scheduled:true})).skipped,true);
 assert.equal((await (await post({action:'queue',statisticsVersion,scheduled:true})).json()).skipped,true);

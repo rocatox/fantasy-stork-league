@@ -11,11 +11,12 @@ import boundary from '../data/boundary-source.json' with {type:'json'};
 // Run the actual bundled entry points against synthetic responses and a shared clock.
 const start=Date.parse('2026-12-19T05:11:40Z'),minute=60000;
 const studyId='24442409',bird={id:studyId+':fixture',studyId,name:'fixture',individualId:'7'};
-async function run(t,stage,minutes,respond){
+async function run(t,stage,minutes,respond,environment={}){
  const file='budget-'+stage+'.mjs';
  await build({entryPoints:['scripts/'+stage+'-runner.ts'],outfile:'.runner/'+file,bundle:true,format:'esm',platform:'node',target:'node22'});
  const previous=process.env,exitCode=process.exitCode;
  process.env={...previous,APP_ORIGIN:'https://app.test',SYNC_SECRET:'fake',MOVEBANK_API_TOKEN:'fake',SYNC_STARTED_MS:String(start),FORCE_RECONCILE:'false',STATISTICS_FORCE:'false',MIGRATION_BIRD_ID:'',HISTORY_BIRD_ID:''};
+ Object.assign(process.env,environment);
  let now=start+minutes*minute;
  const logs=[],calls=[];
  t.mock.method(Date,'now',()=>now);
@@ -244,4 +245,23 @@ test('live runner decodes study tracks and checks cross-study rings before commi
  assert.equal(updated.duplicateRingReview,true);
  assert.equal(updated.reviewRequired,true);
  assert.deepEqual(updated.history,previous.history);
+});
+
+for(const attempt of ['1','2'])test('history preflight reports only verified aggregates on original timer invocation '+attempt,async t=>{
+ const dispatch=new Date(start-3000).toISOString();
+ const {calls,logs}=await run(t,'history',24,request=>{
+  assert.equal(request.observeDispatch,attempt==='1'?dispatch:undefined);
+  return {birds:[],skipped:true,observation:{timerAttempt:2,dispatchMs:start-3000,sampledAt:Date.now(),
+   histories:0,backfills:0,statistics:0,possibleUpdates:0,private:'sensitive'}};
+ },{GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:attempt,OBSERVE_DISPATCH:dispatch,HISTORY_VERIFY_INCREMENTAL:'false',HISTORY_BIRD_ID:''});
+ assert.deepEqual(calls,['queue']);
+ assert.equal(logs.at(-1).status,'history-queue-summary');
+ assert.equal(logs.length,attempt==='1'?2:1);
+ if(attempt==='1'){
+  assert.equal(logs[0].status,'allocation-queue-summary');
+  assert.equal(logs[0].timerAttempt,2);
+  assert.equal(logs[0].estimatedSeconds,0);
+  assert.equal(logs[0].applied,false);
+  assert.equal(logs[0].private,undefined);
+ }
 });
