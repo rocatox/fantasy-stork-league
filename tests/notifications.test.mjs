@@ -98,6 +98,53 @@ test('migration alerts route correctly, deduplicate on retries/corrections, and 
  let state=run(newNotificationAccount(time),{...l,standings:{...l.standings,birds:l.standings.birds.map(b=>({...b,migrationStart:null}))}},time);
  l.standings.birds.forEach(b=>b.migrationStart={confirmedAt:new Date(time-1).toISOString()});state=run(state,l,time);assert.equal(state.events.length,0);
 });
+test('reopened results preserve read state if unchanged and issue one correction per changed settlement',()=>{
+ const l=league(),time=Date.now();l.status='ready';
+ let state=newNotificationAccount(time);
+ state.preferences.email_race=true;
+ const settle=(status,rank=1,points=2)=>{
+  l.standings={status,birds:[],teams:[{userId:'a',rank,points}]};
+  state=run(state,l,time+1000);
+ };
+ settle('reconciling');settle('complete');
+ const original=state.events[0].id;
+ state.events[0].read=true;
+ delete state.raceSnapshots.l.finalResult; // Existing accounts have only the original event.
+ settle('reconciling');assert.equal(notificationResponse(state).items.length,0);
+ settle('complete');assert.equal(state.events[0].id,original);assert.equal(state.events[0].read,true);
+ settle('reconciling');settle('complete',2);
+ const corrected=state.events[0];
+ assert.equal(corrected.title,'Corrected final results');assert.equal(corrected.read,false);
+ assert.equal(corrected.body,'Your flock finished #2 with 2 points.');
+ assert.notEqual(corrected.id,original);
+ settle('complete',2);assert.deepEqual(state.events,[corrected]);
+ state.events=[]; // Eviction must not reset the settlement counter.
+ settle('complete',2);assert.deepEqual(state.events,[]);
+ settle('reconciling');settle('complete',1);
+ assert.notEqual(state.events[0].id,original);
+ assert.notEqual(state.events[0].id,corrected.id);
+ settle('complete',1,1);assert.equal(state.events[0].body,'Your flock finished #1 with 1 point.');
+ assert.equal(new Set([original,corrected.id,state.events[0].id]).size,3);
+});
+
+test('corrected results obey personal opt-ins independently, including email activation time',()=>{
+ const l=league(),time=Date.now();l.status='ready';
+ for(const race of [true,false])for(const email of [true,false])for(const delayed of [true,false]){
+  let state=newNotificationAccount(time);
+  Object.assign(state.preferences,{race,email_race:email,leagueRace:!race,email_leagueRace:!email});
+  state.emailEnabledSince={race:time+(delayed?5000:0)};
+  for(const [i,status] of ['reconciling','complete','reconciling','complete'].entries()){
+   l.standings={status,birds:[],teams:[{userId:'a',rank:1,points:i===3?5:3}]};
+   state=run(state,l,time+i*1000);
+  }
+  assert.equal(state.events.length,1);
+  assert.equal(state.events[0].suppressed,!race);
+  assert.equal(state.events[0].emailSuppressed,!email||delayed);
+  state.preferences.race=true;
+  assert.equal(notificationResponse(state).items.length,Number(race));
+ }
+});
+
 test('retained final results use My race updates even if stored with the previous league category',()=>{
  const time=Date.now(),state=newNotificationAccount(time);state.events=[{id:'final',title:'Final results',category:'leagueRace',createdAt:time}];
  state.preferences.race=false;assert.equal(notificationResponse(state).items.length,0);

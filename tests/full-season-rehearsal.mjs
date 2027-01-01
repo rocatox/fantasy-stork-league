@@ -106,7 +106,7 @@ const board=()=>standings(stored(lid),sql.prepare('SELECT payload FROM race_resu
 let checkedRaceEvents=0;
 const finish=async()=>{user(null);await drain();await mail();
  for(const id of managers){const a=account(id),events=a.events.filter(e=>['race','leagueRace'].includes(e.category));assert.equal(new Set(events.map(e=>e.id)).size,events.length);
-  for(const e of events){const allowed=prefix=>e.title==='Final results'?a.preferences[prefix+'race']:e.category==='race'?(a.preferences[prefix+'race']||a.preferences[prefix+'leagueRace']):a.preferences[prefix+'leagueRace'];
+  for(const e of events){const allowed=prefix=>['Final results','Corrected final results'].includes(e.title)?a.preferences[prefix+'race']:e.category==='race'?(a.preferences[prefix+'race']||a.preferences[prefix+'leagueRace']):a.preferences[prefix+'leagueRace'];
    assert.equal(!e.suppressed,!!allowed(''));assert.equal(!e.emailSuppressed,!!allowed('email_'));
    const row=sql.prepare('SELECT status FROM notification_email_queue WHERE user_id=? AND event_id=?').get(id,e.id);
    if(allowed('email_'))assert.equal(row?.status,'accepted');else assert.equal(row,undefined);checkedRaceEvents++;
@@ -171,5 +171,40 @@ assert.equal(await queueSize(),48);
 await finish();
 assert.equal(sent.length,before);
 pass('Final verification resumes per bird, daily checks skip repeats and forced reconciliation remains available');
+// Restoring a withdrawn arrival changes the winner and moves zero-point teams
+// from third to fourth. Only the verified replacement may reach the inbox.
+histories.set(late,histories.get(late).map(e=>({...e,visible:'true'})));
+const correctedMail=()=>sent.filter(m=>m.subject.endsWith('Corrected final results')).length;
+const visibleFinals=async id=>{
+ user(id);
+ const response=await inboxGet(new Request('https://storkleague.fans/api/notifications'));
+ assert.equal(response.status,200);
+ return (await response.json()).items.filter(e=>['Final results','Corrected final results'].includes(e.title));
+};
+await all();
+assert.equal(board().status,'reconciling');
+for(const id of managers)assert.deepEqual(await visibleFinals(id),[]);
+user(null);now+=3*DAY;
+for(const p of l.picks)if(p.birdId!==late)await commit(p);
+await notificationTick(now);await finish();
+assert.equal(board().status,'reconciling');
+assert.equal(correctedMail(),0);
+await commit(l.picks.find(p=>p.birdId===late));await notificationTick(now);await finish();
+assert.equal(board().status,'complete');
+for(const id of managers){
+ const a=account(id),items=await visibleFinals(id);
+ assert.equal(items.length,Number(a.preferences.race));
+ const rank=id==='p6'?1:['p2','p3'].includes(id)?2:4;
+ const points=rank===1?48:rank===2?46.5:0;
+ if(items.length){
+  assert.equal(items[0].title,'Corrected final results');
+  assert.equal(items[0].body,`Your flock finished #${rank} with ${points} points.`);
+ }
+}
+const expectedMail=managers.filter(id=>account(id).preferences.email_race).length;
+assert.equal(correctedMail(),expectedMail);
+await all();await notificationTick(now);await finish();
+assert.equal(correctedMail(),expectedMail);
+pass('Restored winner, revised ties and rank-only corrections replace outdated final results once per opted-in channel');
 const report={mode:'In-memory SQLite, synthetic identities/GPS, intercepted Clerk/Brevo fetch; no production writes',managers:8,initialPicks:48,finalRosterSizes:managers.map(id=>({manager:id,birds:owned(id).length})),checks,finalStandings:board().teams,mockedEmailMessages:sent.length,checkedRaceEventAssertions:checkedRaceEvents};
 writeFileSync('.runner/full-season-rehearsal-result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));sql.close();globalThis.Date=RealDate;

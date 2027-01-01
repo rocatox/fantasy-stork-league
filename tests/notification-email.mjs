@@ -144,7 +144,24 @@ for(const own of [false,true])for(const league of [false,true]){
  assert.equal((await deliverReadyEmail(now)).status,'empty');assert.equal(calls.length,expected);
  const text=calls.map(c=>JSON.parse(c.body).textContent).join('\n');assert.equal(text.split('Own Bird').length-1,3*Number(own||league));assert.equal(text.split('Other Bird').length-1,3*Number(league));
  reset();account={...newNotificationAccount(now-1000),preferences:{...notificationDefaults,email_race:own,email_leagueRace:league},emailUnsubscribeToken:token,raceSnapshots:{l:{birds:[],status:'reconciling',revision:0}}};
- account=reconcileNotifications(account,[{...fixtureLeague,standings:{status:'complete',birds:[],teams:[{userId:'u',rank:1,points:2}]}}],'u',now);account.events=account.events.filter(e=>e.title==='Final results');save();assert.equal((await deliverReadyEmail(now)).status,own?'accepted':'empty');assert.equal(calls.length,Number(own));
+ // The sender rechecks the stored standings even before the outbox catches up.
+ const finished={...fixtureLeague,year:2026,picks:[...fixtureLeague.picks,{userId:'v',birdId:'other'}]};
+ sql.prepare('UPDATE leagues SET state=? WHERE id=?').run(JSON.stringify(finished),'l');
+ const checkedAt='2026-07-05T12:00:00.000Z';
+ for(const {birdId} of finished.picks)sql.prepare('INSERT OR REPLACE INTO race_results VALUES(?,?,?)').run(birdId,2026,JSON.stringify({
+  birdId,year:2026,version:4,arrival:null,startedAt:checkedAt,checkedAt,changedAt:'2026-03-01T00:00:00.000Z'
+ }));
+ account=reconcileNotifications(account,[{...finished,standings:{status:'complete',birds:[],teams:[{userId:'u',rank:1,points:0}]}}],'u',now);
+ account.events=account.events.filter(e=>e.title==='Final results');save();
+ const realClock=Date.now;Date.now=()=>now;
+ try{
+  if(own&&league){
+   brevoMode='timeout';assert.equal((await deliverReadyEmail(now)).status,'retry-needed');brevoMode='ok';now+=60000;
+  }
+  if(league)sql.prepare('DELETE FROM race_results WHERE bird_id=?').run('other');
+  assert.equal((await deliverReadyEmail(now)).status,!own?'empty':league?'cancelled':'accepted');
+  assert.equal(calls.length,Number(own));
+ }finally{Date.now=realClock;sql.exec('DELETE FROM race_results');}
 }
 console.log(`PASS Brevo setting matrix: ${brevoCategoryCases} category/channel combinations, all four race combinations, final-result routing, one event per message, no digest delay and repeated-state deduplication.`);
 
