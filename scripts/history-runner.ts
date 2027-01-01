@@ -12,6 +12,7 @@ import {pendingHistory} from '../lib/history-queue.mjs';
 import {historyOperation,historyDiagnostic} from '../lib/history-diagnostics.mjs';
 import {reportDiagnostic} from './sync-diagnostic.mjs';
 import {syncBudget} from './sync-budget.mjs';
+import {estimateWork} from './maintenance-estimate.mjs';
 const origin=process.env.APP_ORIGIN||'https://storkleague.fans';
 const token=process.env.MOVEBANK_API_TOKEN,secret=process.env.SYNC_SECRET;
 if(!token||!secret||!origin.startsWith('https://'))throw Error('Missing history configuration');
@@ -33,7 +34,14 @@ async function api(body:any){
 }
 async function main(){
 const verify=process.env.HISTORY_VERIFY_INCREMENTAL==='true',birdId=process.env.HISTORY_BIRD_ID;
-const queue=await api({action:'queue',scheduled:true,statisticsVersion,force:verify||!!birdId});
+const observeDispatch=!verify&&!birdId&&process.env.GITHUB_RUN_ATTEMPT==='1'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'
+ ?process.env.OBSERVE_DISPATCH:undefined;
+const queue=await api({action:'queue',scheduled:true,statisticsVersion,force:verify||!!birdId,observeDispatch});
+if(observeDispatch&&queue.observation){
+ const {dispatchMs,timerAttempt,sampledAt,histories,backfills,statistics,possibleUpdates}=queue.observation;
+ console.log(JSON.stringify({status:'allocation-queue-summary',dispatchMs,timerAttempt,sampledAt,
+  histories,backfills,statistics,possibleUpdates,estimatedSeconds:estimateWork(queue.observation),applied:false}));
+}
 let failed=false;
 // Oldest work first, including across sync-slot boundaries. The existing scheduled
 // invocation resumes the tail without extra jobs or a larger free-plan budget.

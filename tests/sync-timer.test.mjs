@@ -15,9 +15,46 @@ test('seasonal slots are two-hourly in season and six-hourly outside it',()=>{as
 
 import {DatabaseSync} from 'node:sqlite';
 import {runSyncTimer} from '../lib/sync-timer.mjs';
+import {maintenanceSample} from '../lib/maintenance-sample.mjs';
 function fixture(){const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE sync_state(id TEXT PRIMARY KEY,payload TEXT NOT NULL);CREATE TABLE birds(id TEXT PRIMARY KEY,payload TEXT);CREATE TABLE history_state(bird_id TEXT PRIMARY KEY,payload TEXT)');const db={prepare(q){return {bind(...args){return {run:async()=>({meta:{changes:sql.prepare(q).run(...args).changes}}),all:async()=>({results:sql.prepare(q).all(...args)}),first:async()=>sql.prepare(q).get(...args)}},all:async()=>({results:sql.prepare(q).all()})}}};return {sql,env:{DB:db,SYNC_ENABLED:'true',GITHUB_SYNC_TOKEN:'github_pat_test_only'}};}
-test('timer persists accepted dispatch, safely skips overlapping invocation and cooldown',async()=>{const {sql,env}=fixture();let sends=0;const fetcher=async(url,options)=>{if(options.method==='POST'){sends++;assert.deepEqual(JSON.parse(options.body),{ref:'main',inputs:{timer_triggered:true}});return new Response(null,{status:204});}return Response.json({workflow_runs:[]});};const results=await Promise.all([runSyncTimer(env,{now,fetcher}),runSyncTimer(env,{now,fetcher})]);assert.equal(sends,1);assert.ok(results.some(r=>r.status==='locked'));assert.equal((await runSyncTimer(env,{now:now+60000,fetcher})).status,'cooldown');sql.close();});
+test('timer persists accepted dispatch, safely skips overlapping invocation and cooldown',async()=>{
+ const {sql,env}=fixture();let sends=0;
+ const fetcher=async(url,options)=>{
+  if(options.method==='POST'){
+   sends++;
+   assert.deepEqual(JSON.parse(options.body),{ref:'main',inputs:{timer_triggered:true,timer_dispatch:new Date(now).toISOString()}});
+   return new Response(null,{status:204});
+  }
+  return Response.json({workflow_runs:[]});
+ };
+ const results=await Promise.all([runSyncTimer(env,{now,fetcher}),runSyncTimer(env,{now,fetcher})]);
+ assert.equal(sends,1);assert.ok(results.some(r=>r.status==='locked'));
+ assert.equal((await runSyncTimer(env,{now:now+60000,fetcher})).status,'cooldown');sql.close();
+});
 test('missing token leaves a diagnostic without dispatching',async()=>{const {sql,env}=fixture();delete env.GITHUB_SYNC_TOKEN;assert.equal((await runSyncTimer(env,{now,fetcher:()=>{throw Error('must not fetch')}})).status,'token-required');sql.close();});
+
+test('a lost dispatch does not renumber later observations or change the retry limit',async t=>{
+ const {sql,env}=fixture();
+ t.after(()=>sql.close());
+ const start=Date.parse('2027-06-24T04:11:34Z');
+ let calls=0,dispatch;
+ const fetcher=async(url,opt)=>{
+  if(opt.method!=='POST')return Response.json({workflow_runs:[]});
+  dispatch=JSON.parse(opt.body).inputs.timer_dispatch;
+  if(++calls===1)throw new TypeError('simulated interruption');
+  return new Response(null,{status:204});
+ };
+ const sample=time=>maintenanceSample(env.DB,{scheduled:true,observeDispatch:dispatch},time,[],true);
+ await assert.rejects(runSyncTimer(env,{now:start,fetcher}),/at dispatch/);
+ assert.equal(await sample(start+1000),undefined);
+ for(const attempt of [2,3]){
+  const time=start+(attempt-1)*30*60000;
+  assert.equal((await runSyncTimer(env,{now:time,fetcher})).status,'dispatched');
+  assert.equal((await sample(time+1000)).timerAttempt,attempt);
+ }
+ assert.equal((await runSyncTimer(env,{now:start+90*60000,fetcher})).status,'retry-limit');
+ assert.equal(calls,3);
+});
 
 test('real timer SQL resumes a successful partial history run and stops when caught up',async()=>{
  const {sql,env}=fixture();

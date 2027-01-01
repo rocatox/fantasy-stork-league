@@ -7,6 +7,10 @@ on:
         description: Invoked by the Cloudflare timer
         type: boolean
         default: false
+      timer_dispatch:
+        description: Timer dispatch timestamp for observation only (leave blank on manual runs)
+        type: string
+        required: false
       statistics_only:
         description: Rebuild migration statistics and race evidence without downloading history
         type: boolean
@@ -65,6 +69,7 @@ jobs:
           MOVEBANK_API_TOKEN: ${{ secrets.MOVEBANK_API_TOKEN }}
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           HISTORY_VERIFY_INCREMENTAL: ${{ inputs.reconcile && 'true' || 'false' }}
+          OBSERVE_DISPATCH: ${{ inputs.timer_triggered && inputs.timer_dispatch || '' }}
 
       - name: Update historical migration statistics
         id: statistics
