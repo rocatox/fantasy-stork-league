@@ -84,6 +84,7 @@ test('translated messages retain interpolated names and no scoring or preference
     assert.match(storedMessage('Your flock finished #2 with 3 points.'),/نقاط/);
     assert.match(storedMessage('At least 3.0 years'),/سنوات على الأقل/);
    }
+   assert.equal(storedMessage('Corrected final results'),t('Corrected final results'));
    const points=(1.5).toLocaleString(lang);
    const code='Your session is not active. Please sign in again.';
    assert.equal(storedMessage(code+' (session-inactive)'),t(code)+' (session-inactive)');

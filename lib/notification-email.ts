@@ -10,7 +10,7 @@ import {sendEmail, emailProvider, retryWindow} from './email-provider';
 import {env} from 'cloudflare:workers';
 import {database,json} from './store';
 import {addStandings} from './standings';
-import {emailNotificationEnabled,notificationPreferences,reconcileNotifications,NOTIFICATION_CATEGORIES} from './notifications.mjs';
+import {isFinalResult,emailNotificationEnabled,notificationPreferences,reconcileNotifications,NOTIFICATION_CATEGORIES} from './notifications.mjs';
 const HOUR=3600000,DAY=24*HOUR;
 import {emailConfigured} from './email-config';
 export {emailConfigured} from './email-config';
@@ -59,7 +59,7 @@ export async function deliverEmail(now=Date.now()){
   const leagueRows=await db.prepare("SELECT state FROM leagues WHERE EXISTS(SELECT 1 FROM json_each(state,'$.members') WHERE json_extract(value,'$.id')=?)").bind(userId).all();
   const leagues=await addStandings(leagueRows.results.map((r:any)=>JSON.parse(r.state)));
   const current=account?reconcileNotifications(account,leagues,userId,now):null,existing=new Map((account?.events||[]).map((e:any)=>[e.id,e])),active=new Map((current?.events||[]).map((e:any)=>[e.id,e.active]));
-  const allowed=(e:any)=>{const stored:any=existing.get(e.id);return !!account?.emailUnsubscribeToken&&stored?.emailSuppressed===false&&e.createdAt>=now-2*DAY&&(e.category==='emailTest'||emailNotificationEnabled(account.preferences,e,account.emailEnabledSince))&&(e.category==='emailTest'||leagues.some((l:any)=>l.id===e.leagueId&&!['disbanded','abandoned'].includes(l.status)))&&(!e.actionable||active.get(e.id));};
+  const allowed=(e:any)=>{const stored:any=existing.get(e.id);return !!account?.emailUnsubscribeToken&&stored?.emailSuppressed===false&&e.createdAt>=now-2*DAY&&(e.category==='emailTest'||emailNotificationEnabled(account.preferences,e,account.emailEnabledSince))&&(e.category==='emailTest'||leagues.some((l:any)=>l.id===e.leagueId&&!['disbanded','abandoned'].includes(l.status)))&&(!(e.actionable||isFinalResult(e))||active.get(e.id));};
   const closeBatch=async(status:string)=>{await db.batch([db.prepare('UPDATE notification_email_batches SET status=?,payload=? WHERE id=?').bind(status,'{}',batch.id),db.prepare('UPDATE notification_email_queue SET status=? WHERE batch_id=?').bind(status,batch.id)]);return await finish(status);};
   if(batch){const payload=JSON.parse(batch.payload);if(payload.provider!=='brevo')return await closeBatch('retired-provider');if(!payload.events.every(allowed)||!account?.emailUnsubscribeToken)return await closeBatch('cancelled');if(batch.first_attempt_at&&now-batch.first_attempt_at>=retryWindow())return await closeBatch('uncertain-expired');}
   else{
