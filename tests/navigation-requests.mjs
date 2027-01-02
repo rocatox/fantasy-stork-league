@@ -120,10 +120,21 @@ try{
       assert.ok(small.height<start.height&&small.logo<start.logo&&small.avatar<start.avatar);
       assert.ok(small.logo>=28&&small.avatar>=28&&small.edge<=width&&!small.overflow);
       assert.ok(Math.abs(start.content-small.content)<=1);
-      const control=page.locator('.manual-refresh');
-      await control.focus();
-      await page.keyboard.press('Tab');
-      assert.ok(await page.locator('.notification-bell').evaluate(el=>el===document.activeElement));
+      const accountRow=page.locator('header .brand,header .header-account');
+      const tabs=page.locator('header nav button');
+      if(width<=650){
+        assert.ok(await accountRow.evaluateAll(els=>els.every(el=>getComputedStyle(el).visibility==='hidden')));
+        const navBox=await page.locator('header nav').boundingBox();
+        assert.ok(navBox.y<=3&&small.height<=navBox.height+7);
+        assert.equal(await tabs.count(),3);
+        await tabs.first().focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await tabs.nth(1).evaluate(el=>el===document.activeElement));
+      }else{
+        await page.locator('.manual-refresh').focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await page.locator('.notification-bell').evaluate(el=>el===document.activeElement));
+      }
       assert.ok(await page.evaluate(()=>scrollY>96));
       assert.ok(await page.locator('header nav button').evaluateAll(buttons=>buttons.every(b=>{
         const rect=b.getBoundingClientRect();
@@ -132,6 +143,7 @@ try{
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.waitForTimeout(350);
       assert.deepEqual(await metrics(),start);
+      assert.ok(await accountRow.evaluateAll(els=>els.every(el=>getComputedStyle(el).visibility==='visible')));
     }
     await page.setViewportSize({width:mobile?390:1440,height:850});
     await page.evaluate(()=>window.scrollTo(0,200));

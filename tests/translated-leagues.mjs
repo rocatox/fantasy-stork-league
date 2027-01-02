@@ -170,6 +170,8 @@ try{
     league.standings=original;
    }
   }
+  // The compact mobile header only contains the navigation tabs.
+  if(width<=650)await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.getByRole('button',{name:new RegExp('^'+tr('Notifications'))}).click();
   const dialog=page.locator('.notifications-dialog');await dialog.locator('.notification-item').first().waitFor();
   assert.equal(await dialog.locator('.notification-item').count(),fixtures.length);

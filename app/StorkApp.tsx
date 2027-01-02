@@ -89,6 +89,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
    if(value===progress)return;
    progress=value;
    header.style.setProperty('--shrink',String(value));
+   header.style.setProperty('--account-row',(1-value)+'fr');
    header.classList.toggle('is-compact',value===1);
    measure();
   }
@@ -134,6 +135,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
    root.style.removeProperty('--app-header-height');
    root.style.removeProperty('--expanded-header-height');
    header.style.removeProperty('--shrink');
+   header.style.removeProperty('--account-row');
    header.classList.remove('is-compact');
   };
  },[]);
