@@ -81,6 +81,34 @@ try{
     await switchTo('audit-alice');
     await chip.filter({hasText:'audit-alice league'}).waitFor({timeout:5000});
     assert.deepEqual(counts,{birds:3,leagues:6});
+    await nav('Scout storks');
+    const search=page.getByRole('textbox',{name:'Search storks'});
+    await search.fill('Research');
+    const sort=page.locator('.sort-filter-trigger');
+    await sort.click();
+    await page.getByRole('menuitemradio',{name:'Closest to Germany'}).click();
+    const eligible=page.getByRole('checkbox',{name:'Eligible'});
+    await eligible.uncheck();
+    const refresh=page.getByRole('button',{name:'Refresh updates'});
+    const before={...counts};
+    const starred=page.getByRole('checkbox',{name:'Starred storks'});await page.locator('.starred-filter').click();
+    const reads=new Set();
+    page.on('request',req=>reads.add(new URL(req.url()).pathname+new URL(req.url()).search));
+    await refresh.click();
+    await page.waitForFunction(()=>document.querySelector('.manual-refresh')?.getAttribute('aria-busy')==='false');
+    await page.waitForTimeout(250);
+    assert.deepEqual(counts,{birds:before.birds+1,leagues:before.leagues+1});
+    for(const url of ['/api/notifications','/api/lists','/api/history?rankings=1'])assert.ok(reads.has(url),url);
+    assert.equal(await search.inputValue(),'Research');
+    assert.match(await sort.innerText(),/Closest to Germany/);
+    assert.equal(await eligible.isChecked(),false);
+    assert.equal(await starred.isChecked(),true);
+    for(const width of [320,360,390,768,1440]){
+      await page.setViewportSize({width,height:840});
+      const [brand,button,bell]=await Promise.all(['.brand','.manual-refresh','.notification-bell'].map(s=>page.locator(s).boundingBox()));
+      assert.ok(button.x+button.width<=bell.x+1&&brand.x+brand.width<=button.x+1,'header spacing at '+width);
+      assert.ok(await page.evaluate(()=>document.querySelector('header').scrollWidth<=innerWidth),'header overflow at '+width);
+    }
     assert.deepEqual(errors,[]);
   }
   await context.close();

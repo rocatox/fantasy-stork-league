@@ -95,9 +95,9 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const needsRankings=['success','arrival','last'].includes(sort)||view==='birds'||(view==='leagues'&&leagues.some(l=>l.id===leagueId&&(l.status==='draft'||((wideFlocks||tradeStatsLeague===l.id)&&l.status==='ready'&&now<cutoff(l.year)&&l.picks.length>0))));
  const [rankings,setRankings]=useState<any>(null),[rankingsLoading,setRankingsLoading]=useState(false),[rankingsError,setRankingsError]=useState(false),[rankingsRetry,setRankingsRetry]=useState(0);
  useEffect(()=>{
-  if(!loaded||!needsRankings||(rankings?.asOf===syncInfo.asOf&&(!rankings.pending||Date.now()-rankings.checkedAt<60000)))return;
+  if(!loaded||!needsRankings||(rankings?.request===rankingsRetry&&rankings.asOf===syncInfo.asOf&&(!rankings.pending||Date.now()-rankings.checkedAt<60000)))return;
   const controller=new AbortController();let active=true;setRankingsLoading(true);setRankingsError(false);
-  fetch('/api/history?rankings=1',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error(tr("Rankings unavailable"));const d:any=await r.json();if(!d.rankings)throw Error(tr("Rankings unavailable"));if(active)setRankings({asOf:syncInfo.asOf,values:d.rankings,checkedAt:Date.now(),pending:Object.values(d.rankings).some((r:any)=>r.pendingYears>0)});}).catch(e=>{if(active&&e.name!=='AbortError')setRankingsError(true);}).finally(()=>{if(active)setRankingsLoading(false);});
+  fetch('/api/history?rankings=1',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error(tr("Rankings unavailable"));const d:any=await r.json();if(!d.rankings)throw Error(tr("Rankings unavailable"));if(active)setRankings({request:rankingsRetry,asOf:syncInfo.asOf,values:d.rankings,checkedAt:Date.now(),pending:Object.values(d.rankings).some((r:any)=>r.pendingYears>0)});}).catch(e=>{if(active&&e.name!=='AbortError')setRankingsError(true);}).finally(()=>{if(active)setRankingsLoading(false);});
   return()=>{active=false;controller.abort();};
  },[needsRankings,loaded,syncInfo.asOf,rankingsRetry,birds]);
  async function loadBirds(){const request=++rosterRequest.current;try{const r=await fetchWithTimeout('/api/birds?view=summary');const d:any=await r.json();if(request!==rosterRequest.current)return null;if(!r.ok||d.notice)throw Error(tr("Tracking is temporarily unavailable. Your picks and leagues are safe."));setBirds(d.birds);setLoaded(true);setTrackingError(false);setSyncInfo(d);setNow(Date.now());setSelected((old:any)=>d.birds.find((b:any)=>b.id===(old?.id||currentRoute().bird))||null);setTrail((old:any)=>old&&d.birds.some((b:any)=>b.id===old.id)?old:null);return d.birds;}catch{if(request===rosterRequest.current)setTrackingError(true);return null;}}
@@ -149,6 +149,22 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  useEffect(()=>{leagueRead.invalidate();},[auth?.displayName]);
  const [connection,setConnection]=useState<ConnectionState>(()=>navigator.onLine===false?'offline':'online');
  const connectionRef=useRef<ReturnType<typeof watchConnection>|null>(null);
+ const [refreshing,setRefreshing]=useState(false);
+ async function manualRefresh(){
+  if(refreshing||busy||paused)return;
+  setRefreshing(true);
+  window.dispatchEvent(new Event('stork:refresh'));
+  try{
+   await Promise.all([
+    rosterRead.refresh(),
+    signedIn&&leagueRead.refresh(),
+    signedIn&&notifications.refresh(),
+    signedIn&&!scoutLists.loading&&scoutLists.refresh()
+   ]);
+   setRankingsRetry(v=>v+1);
+   if(trailFailed.current)setTrailRetry(v=>v+1);
+  }finally{setRefreshing(false);}
+ }
  const paused=connection!=='online';
  useEffect(()=>{
   const monitor=watchConnection({
@@ -379,7 +395,11 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const selectedManager=view==='leagues'&&league?.members.find((m:any)=>m.id===league.picks.find((p:any)=>p.birdId===selected?.id)?.userId);
  const profileTeam=view==='leagues'&&league?{result:now>=cutoff(league.year)&&selectedManager?league.standings?.birds?.find((r:any)=>r.birdId===selected?.id&&r.userId===selectedManager.id):undefined,name:selectedManager?selectedManager.name+tr("’s flock")+(selectedManager.id===userId?tr(" (you)"):""):tr("Undrafted in this league"),color:selectedManager?colors[league.members.findIndex((m:any)=>m.id===selectedManager.id)]:undefined}:undefined;
  const profile=selected&&<BirdProfile key={selected.id} bird={selected} now={now} leagueTeam={profileTeam} starred={starred.includes(selected.id)} onStar={()=>toggleStar(selected.id)} profileRef={profileRef} onClose={e=>{if(e.detail===0)returnToMap();dismissProfile();}} timelineRef={view==='map'?setTimelineTarget:undefined}/>;
- return <ConnectionContext.Provider value={{state:connection,retry:()=>connectionRef.current?.retry()}}><header><a className="brand" href="/?view=map" aria-label={tr("Fantasy Stork League home")} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();navigate('map');}}><img className="brand-mark" src="/spread-wing-96-v1.png" alt="" width={48} height={48}/><span>FANTASY<br/><b>STORK LEAGUE</b></span></a><nav aria-label={tr("Main navigation")}>{[['map',tr("Migration map")],['birds',tr("Scout storks")],['leagues',tr("My leagues")]].map(([key,label])=><button key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{if(key!==view){navigate(key);}}}>{tr(label)}</button>)}</nav><div className="header-account"><NotificationBell onBird={openNotificationBird} onLeague={openNotificationLeague}/><button className="settings-toggle" aria-label={tr("Settings")} title={tr("Settings")} aria-pressed={view==='settings'} onClick={()=>{navigate('settings');}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></button><span className="season">{seasonYear} {tr("SEASON")}</span><div className="accountcontrols">{auth?.ready&&auth?.control}</div></div></header>
+ return <ConnectionContext.Provider value={{state:connection,retry:()=>connectionRef.current?.retry()}}><header><a className="brand" href="/?view=map" aria-label={tr("Fantasy Stork League home")} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();navigate('map');}}><img className="brand-mark" src="/spread-wing-96-v1.png" alt="" width={48} height={48}/><span>FANTASY<br/><b>STORK LEAGUE</b></span></a><nav aria-label={tr("Main navigation")}>{[['map',tr("Migration map")],['birds',tr("Scout storks")],['leagues',tr("My leagues")]].map(([key,label])=><button key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{if(key!==view){navigate(key);}}}>{tr(label)}</button>)}</nav><div className="header-account">
+ <button type="button" className="manual-refresh" title={tr("Refresh updates")} aria-label={tr("Refresh updates")} aria-busy={refreshing} aria-disabled={refreshing||busy||paused} onClick={manualRefresh}>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-.7 5M20 4v6h-6"/></svg>
+ </button>
+ <NotificationBell onBird={openNotificationBird} onLeague={openNotificationLeague}/><button className="settings-toggle" aria-label={tr("Settings")} title={tr("Settings")} aria-pressed={view==='settings'} onClick={()=>{navigate('settings');}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></button><span className="season">{seasonYear} {tr("SEASON")}</span><div className="accountcontrols">{auth?.ready&&auth?.control}</div></div></header>
  <ConnectionNotice/>
  <UpdateNotice busy={busy}/>
  <main data-recent-trails-cached={Object.keys(recentTrails.histories).length}>
