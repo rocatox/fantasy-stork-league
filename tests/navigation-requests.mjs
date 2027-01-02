@@ -82,6 +82,50 @@ try{
     await chip.filter({hasText:'audit-alice league'}).waitFor({timeout:5000});
     assert.deepEqual(counts,{birds:3,leagues:6});
     await nav('Scout storks');
+    // Model the signed-in avatar without loading Clerk or using a real account.
+    await page.locator('header .accountcontrols button').evaluate(button=>{
+      button.style.padding='2px';
+      button.innerHTML='<span class="cl-avatarBox" style="display:block;width:40px;height:40px;border-radius:50%;background:gold"></span>';
+    });
+    for(const width of (mobile?[320,390,768]:[960,1280,1440])){
+      await page.setViewportSize({width,height:580});
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.waitForTimeout(300);
+      const metrics=()=>page.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const h=rect('header'),logo=rect('.brand-mark'),avatar=rect('.cl-avatarBox');
+        return {top:h.top,height:h.height,logo:logo.width,avatar:avatar.width,
+          overflow:document.querySelector('header').scrollWidth>innerWidth+1,
+          edge:avatar.right,content:rect('main').top+scrollY};
+      });
+      const start=await metrics();
+      await page.evaluate(()=>window.scrollTo(0,210));
+      await page.waitForTimeout(350);
+      const small=await metrics();
+      assert.equal(small.top,0);
+      assert.ok(small.height<start.height&&small.logo<start.logo&&small.avatar<start.avatar);
+      assert.ok(small.logo>=28&&small.avatar>=28&&small.edge<=width&&!small.overflow);
+      assert.ok(Math.abs(start.content-small.content)<=1);
+      const control=page.locator('.manual-refresh');
+      await control.focus();
+      await page.keyboard.press('Tab');
+      assert.ok(await page.locator('.notification-bell').evaluate(el=>el===document.activeElement));
+      assert.ok(await page.evaluate(()=>scrollY>96));
+      assert.ok(await page.locator('header nav button').evaluateAll(buttons=>buttons.every(b=>{
+        const rect=b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+      })));
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.waitForTimeout(350);
+      assert.deepEqual(await metrics(),start);
+    }
+    await page.setViewportSize({width:mobile?390:1440,height:850});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.evaluate(()=>window.scrollTo(0,170));
+    await page.locator('header.is-compact').waitFor({timeout:3000});
+    assert.equal(await page.locator('.brand-mark').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.locator('header.is-compact').waitFor({state:'hidden',timeout:3000});
     const search=page.getByRole('textbox',{name:'Search storks'});
     await search.fill('Research');
     const sort=page.locator('.sort-filter-trigger');

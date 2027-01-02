@@ -49,6 +49,38 @@ function ResultStatus({count}:{count:number|null}){
  return <span className="sr-only" role="status" aria-atomic="true">{message}</span>;
 }
 function StorkContent({auth}: {auth?:any}){useLocale();
+ const headerRef=useRef<HTMLElement>(null);
+ useLayoutEffect(()=>{
+  const header=headerRef.current!;
+  const root=document.documentElement;
+  let expanded=header.offsetHeight,compact=false;
+  function measure(){
+   const height=header.offsetHeight;
+   if(!compact)expanded=height;
+   // Reserve the original footprint so collapsing never moves the page or
+   // causes a short page to oscillate across the scroll threshold.
+   header.style.marginBottom=Math.max(0,expanded-height)+'px';
+   root.style.setProperty('--app-header-height',height+'px');
+  }
+  function update(){
+   const next=window.scrollY>(compact?72:96);
+   if(next===compact)return;
+   compact=next;
+   header.classList.toggle('is-compact',compact);
+   measure();
+  }
+  const observer=new ResizeObserver(measure);
+  observer.observe(header,{box:'border-box'});
+  measure();update();
+  window.addEventListener('scroll',update,{passive:true});
+  return ()=>{
+   observer.disconnect();
+   window.removeEventListener('scroll',update);
+   root.style.removeProperty('--app-header-height');
+   header.style.removeProperty('margin-bottom');
+   header.classList.remove('is-compact');
+  };
+ },[]);
  const notifications=useNotifications();
  const scoutLists=useScoutLists();const prefs=usePreferences();
  // Delayed reveals can run after the device motion preference changed.
@@ -224,7 +256,8 @@ function StorkContent({auth}: {auth?:any}){useLocale();
    if(done)return;
    const controls=profile.querySelector('.migration-timeline.timeline-compact');if(!controls)return;
    const rect=controls.getBoundingClientRect();if(!rect.height)return;
-   const delta=rect.top<0?rect.top:rect.bottom>window.innerHeight?rect.bottom-window.innerHeight:0;
+   const top=headerRef.current?.offsetHeight??0;
+   const delta=rect.top<top?rect.top-top:rect.bottom>window.innerHeight?rect.bottom-window.innerHeight:0;
    stop();if(delta)window.scrollBy({top:delta,behavior:scrollBehavior.current});
   };
   const observer=new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(reveal);});
@@ -395,7 +428,7 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const selectedManager=view==='leagues'&&league?.members.find((m:any)=>m.id===league.picks.find((p:any)=>p.birdId===selected?.id)?.userId);
  const profileTeam=view==='leagues'&&league?{result:now>=cutoff(league.year)&&selectedManager?league.standings?.birds?.find((r:any)=>r.birdId===selected?.id&&r.userId===selectedManager.id):undefined,name:selectedManager?selectedManager.name+tr("’s flock")+(selectedManager.id===userId?tr(" (you)"):""):tr("Undrafted in this league"),color:selectedManager?colors[league.members.findIndex((m:any)=>m.id===selectedManager.id)]:undefined}:undefined;
  const profile=selected&&<BirdProfile key={selected.id} bird={selected} now={now} leagueTeam={profileTeam} starred={starred.includes(selected.id)} onStar={()=>toggleStar(selected.id)} profileRef={profileRef} onClose={e=>{if(e.detail===0)returnToMap();dismissProfile();}} timelineRef={view==='map'?setTimelineTarget:undefined}/>;
- return <ConnectionContext.Provider value={{state:connection,retry:()=>connectionRef.current?.retry()}}><header><a className="brand" href="/?view=map" aria-label={tr("Fantasy Stork League home")} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();navigate('map');}}><img className="brand-mark" src="/spread-wing-96-v1.png" alt="" width={48} height={48}/><span>FANTASY<br/><b>STORK LEAGUE</b></span></a><nav aria-label={tr("Main navigation")}>{[['map',tr("Migration map")],['birds',tr("Scout storks")],['leagues',tr("My leagues")]].map(([key,label])=><button key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{if(key!==view){navigate(key);}}}>{tr(label)}</button>)}</nav><div className="header-account">
+ return <ConnectionContext.Provider value={{state:connection,retry:()=>connectionRef.current?.retry()}}><header ref={headerRef}><a className="brand" href="/?view=map" aria-label={tr("Fantasy Stork League home")} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();navigate('map');}}><img className="brand-mark" src="/spread-wing-96-v1.png" alt="" width={48} height={48}/><span>FANTASY<br/><b>STORK LEAGUE</b></span></a><nav aria-label={tr("Main navigation")}>{[['map',tr("Migration map")],['birds',tr("Scout storks")],['leagues',tr("My leagues")]].map(([key,label])=><button key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{if(key!==view){navigate(key);}}}>{tr(label)}</button>)}</nav><div className="header-account">
  <button type="button" className="manual-refresh" title={tr("Refresh updates")} aria-label={tr("Refresh updates")} aria-busy={refreshing} aria-disabled={refreshing||busy||paused} onClick={manualRefresh}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-.7 5M20 4v6h-6"/></svg>
  </button>
