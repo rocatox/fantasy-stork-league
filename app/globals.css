@@ -476,9 +476,14 @@ header>nav button{min-height:calc(40px + 6px * var(--full));padding-block:calc(4
  #root > header{
   --mark:var(--photo);padding-block:calc(2px + 4px * var(--full)) calc(2px + 8px * var(--full));
   row-gap:calc(5px * var(--full));
+  grid-template-rows:minmax(0,var(--account-row,1fr)) auto;
  }
+ /* Slide the first row out above the tabs, then remove its controls from tab order. */
+ header>:is(.brand,.header-account){align-self:end;opacity:var(--full)}
+ header.is-compact>:is(.brand,.header-account){visibility:hidden}
+ header .notifications-dialog[open]{visibility:visible}
  header>.brand{gap:calc(6px + 3px * var(--full));font-size:9px}
  header>.brand b{font-size:calc(11px + 1px * var(--full))}
  header>nav{box-shadow:none;padding:0}
- header>nav button{min-height:calc(40px + 4px * var(--full));padding-block:calc(4px + 1px * var(--full))}
+ header>nav button{min-height:44px;padding-block:calc(4px + 1px * var(--full))}
 }

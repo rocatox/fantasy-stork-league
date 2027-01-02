@@ -14,7 +14,14 @@ const results=[];const now=Date.parse('2026-11-28T12:00:00Z');
 try{
  await checkInstallation(browser,'http://127.0.0.1:4199',translations);
  for(const width of[1440,390,320])for(const theme of['light','dark']){
+ console.log("Walkthrough",width,theme);
  const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,serviceWorkers:'block'});const page=await context.newPage(),errors=[],external=[];
+ // On mobile, scroll back to the account row before using its controls.
+ async function revealAccount(){
+  if(width>650)return;
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await page.waitForFunction(()=>window.scrollY===0&&!Number(document.querySelector('header').style.getPropertyValue('--shrink')));
+ }
  await context.addInitScript(({now})=>{const RealDate=Date;window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};},{now});
  page.on('pageerror',e=>errors.push(e.message));
  await context.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.failCopy)throw Error('Clipboard denied');window.copiedInvite=text;}}});});
@@ -55,12 +62,17 @@ try{
  league.status='draft';league.members=[league.members[1],league.members[0]];
  items=[{id:'turn-1',title:'Your turn to draft',body:'Choose a stork for your first flock.',leagueName:league.name,leagueId:league.id,createdAt:now,read:false,active:true,actionable:true}];
  // Simulate the host starting the draft while the new player is on another tab.
- await page.locator('.settings-toggle').click();await page.getByRole('button',{name:'How to play',exact:true}).click();await page.getByRole('button',{name:/^Notifications(?:, \d+ unread)?$/}).click();await page.getByRole('button',{name:/Your turn to draft/}).click();
+ await revealAccount();
+ await page.locator('.settings-toggle').click();await page.getByRole('button',{name:'How to play',exact:true}).click();
+ await page.locator('.rules-back').waitFor();
+ await revealAccount();
+ await page.getByRole('button',{name:/^Notifications(?:, \d+ unread)?$/}).click();await page.getByRole('button',{name:/Your turn to draft/}).click();
  // The regular league refresh picks up the host change; no player write is needed.
  await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));});
  await page.getByRole('heading',{name:'You’re on the clock.',exact:true}).waitFor();
  const draft=page.getByRole('button',{name:/^Draft (this stork|Éloïse-Anne)$/});assert.ok(await draft.isDisabled());await page.getByRole('searchbox',{name:'Search draftable storks'}).fill('  eloise  ');assert.equal(await page.locator('.draft-bird').count(),1);assert.match(await page.locator('.draft-bird').innerText(),/Éloïse/);await page.locator('.draft-bird').first().click();assert.ok(await draft.isEnabled());await layout('draft');await draft.click();
  await page.getByRole('button',{name:'Waiting for your turn',exact:true}).waitFor();assert.equal(pickAttempts,1);assert.equal(league.picks.length,1);await layout('picked');
+ await revealAccount();
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('checkbox',{name:'Draft & league stages — In-app',exact:true}).waitFor();
  for(const box of await page.getByRole('checkbox',{name:/— In-app$/}).all())assert.ok(await box.isChecked());for(const box of await page.getByRole('checkbox',{name:/— Email$/}).all())assert.equal(await box.isChecked(),false);await layout('settings');
  // Language changes preserve the joined league and pick, and never submit notification updates.
@@ -78,7 +90,8 @@ try{
   await page.locator('.scout-summary').first().click();await page.locator('.scout-card-slot').first().waitFor();await layout('scout-open-'+lang);
   await page.getByRole('button',{name:label('Migration map'),exact:true}).click();await page.locator('.birdrow').filter({hasText:'Éloïse-Anne'}).click();await page.getByRole('heading',{name:'Éloïse-Anne',exact:true}).waitFor();assert.equal(await page.locator('.profile h2').textContent(),'Éloïse-Anne');await layout('map-'+lang);
   const sortControl=page.locator('.sort-filter-trigger').first();assert.ok((await sortControl.innerText()).includes(label('Name A–Z')));
-  if(lang==='ar'){await page.waitForTimeout(1200);await sortControl.scrollIntoViewIfNeeded();await page.waitForTimeout(150);assert.equal(await page.locator('.map-interaction-layer').evaluate(e=>getComputedStyle(e).direction),'ltr');await sortControl.click();await page.getByRole('menuitemradio',{name:label('Closest to Germany'),exact:true}).click();await sortControl.click();await page.getByRole('menuitemradio',{name:label('Name A–Z'),exact:true}).click();}
+  await revealAccount();
+  if(lang==='ar'){assert.equal(await page.locator('.map-interaction-layer').evaluate(e=>getComputedStyle(e).direction),'ltr');await sortControl.click();await page.getByRole('menuitemradio',{name:label('Closest to Germany'),exact:true}).click();await sortControl.click();await page.getByRole('menuitemradio',{name:label('Name A–Z'),exact:true}).click();}
 
   await page.locator('.settings-toggle').click();await page.getByRole('button',{name:label('How to play'),exact:true}).click();await page.getByRole('heading',{name:label('The Season'),exact:true}).waitFor();
   await page.getByRole('button',{name:label('My leagues'),exact:true}).click();await page.getByRole('heading',{name:'First flock',exact:true}).waitFor();assert.equal(league.picks.length,1);assert.equal(league.members.length,2);
