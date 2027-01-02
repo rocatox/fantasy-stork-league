@@ -49,38 +49,6 @@ function ResultStatus({count}:{count:number|null}){
  return <span className="sr-only" role="status" aria-atomic="true">{message}</span>;
 }
 function StorkContent({auth}: {auth?:any}){useLocale();
- const headerRef=useRef<HTMLElement>(null);
- useLayoutEffect(()=>{
-  const header=headerRef.current!;
-  const root=document.documentElement;
-  let expanded=header.offsetHeight,compact=false;
-  function measure(){
-   const height=header.offsetHeight;
-   if(!compact)expanded=height;
-   // Reserve the original footprint so collapsing never moves the page or
-   // causes a short page to oscillate across the scroll threshold.
-   header.style.marginBottom=Math.max(0,expanded-height)+'px';
-   root.style.setProperty('--app-header-height',height+'px');
-  }
-  function update(){
-   const next=window.scrollY>(compact?72:96);
-   if(next===compact)return;
-   compact=next;
-   header.classList.toggle('is-compact',compact);
-   measure();
-  }
-  const observer=new ResizeObserver(measure);
-  observer.observe(header,{box:'border-box'});
-  measure();update();
-  window.addEventListener('scroll',update,{passive:true});
-  return ()=>{
-   observer.disconnect();
-   window.removeEventListener('scroll',update);
-   root.style.removeProperty('--app-header-height');
-   header.style.removeProperty('margin-bottom');
-   header.classList.remove('is-compact');
-  };
- },[]);
  const notifications=useNotifications();
  const scoutLists=useScoutLists();const prefs=usePreferences();
  // Delayed reveals can run after the device motion preference changed.
@@ -103,6 +71,78 @@ function StorkContent({auth}: {auth?:any}){useLocale();
  const leagues=useMemo(()=>loadedLeagues.filter(l=>!shouldDisband(l,now)),[loadedLeagues,now]);
  const poolReturnTeam=useRef<{leagueId:string,team:string}|null>(null);
  const settingsReturnView=useRef('map');
+ const headerRef=useRef<HTMLElement>(null);
+ const resetPage=useRef(()=>{});
+ useLayoutEffect(()=>{
+  const header=headerRef.current!;
+  const root=document.documentElement;
+  const restoration=history.scrollRestoration;
+  history.scrollRestoration='manual';
+  let progress=0,frame=0;
+  function measure(){
+   const height=header.getBoundingClientRect().height;
+   // Keep content in a stable position independently of header layout.
+   if(!progress)root.style.setProperty('--expanded-header-height',height+'px');
+   root.style.setProperty('--app-header-height',height+'px');
+  }
+  function render(value:number){
+   if(value===progress)return;
+   progress=value;
+   header.style.setProperty('--shrink',String(value));
+   header.classList.toggle('is-compact',value===1);
+   measure();
+  }
+  function update(){
+   if(frame&&window.scrollY<=0)return;
+   cancelAnimationFrame(frame);
+   frame=0;
+   render(Math.min(1,Math.max(0,window.scrollY)/160));
+  }
+  function resize(){
+   const current=progress;
+   render(0);
+   measure();
+   render(current);
+  }
+  resetPage.current=()=>{
+   window.scrollTo({top:0,left:0,behavior:'instant'});
+   cancelAnimationFrame(frame);
+   frame=0;
+   if(!progress||root.dataset.reducedMotion==='true'||matchMedia('(prefers-reduced-motion: reduce)').matches){
+    render(0);
+    return;
+   }
+   const start=performance.now(),from=progress;
+   function expand(now:number){
+    const t=Math.min(1,Math.max(0,now-start)/260);
+    render(from*(1-t)**2);
+    frame=t<1?requestAnimationFrame(expand):0;
+   }
+   frame=requestAnimationFrame(expand);
+  };
+  const observer=new ResizeObserver(measure);
+  observer.observe(header,{box:'border-box'});
+  measure();update();
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',resize);
+  return ()=>{
+   history.scrollRestoration=restoration;
+   cancelAnimationFrame(frame);
+   observer.disconnect();
+   window.removeEventListener('scroll',update);
+   window.removeEventListener('resize',resize);
+   root.style.removeProperty('--app-header-height');
+   root.style.removeProperty('--expanded-header-height');
+   header.style.removeProperty('--shrink');
+   header.classList.remove('is-compact');
+  };
+ },[]);
+ const pageKey=view==='leagues'?'leagues/'+leagueId:view;
+ const previousPage=useRef(pageKey);
+ useLayoutEffect(()=>{
+  if(previousPage.current!==pageKey)resetPage.current();
+  previousPage.current=pageKey;
+ },[pageKey]);
  const previousView=useRef(view);
  useLayoutEffect(()=>{
   if(view==='rules'&&previousView.current==='settings')document.querySelector<HTMLButtonElement>('.rules-back')?.focus();

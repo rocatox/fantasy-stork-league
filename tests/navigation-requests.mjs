@@ -94,15 +94,29 @@ try{
       const metrics=()=>page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
         const h=rect('header'),logo=rect('.brand-mark'),avatar=rect('.cl-avatarBox');
-        return {top:h.top,height:h.height,logo:logo.width,avatar:avatar.width,
+        return {y:scrollY,top:h.top,height:h.height,logo:logo.width,avatar:avatar.width,
           overflow:document.querySelector('header').scrollWidth>innerWidth+1,
           edge:avatar.right,content:rect('main').top+scrollY};
       });
       const start=await metrics();
-      await page.evaluate(()=>window.scrollTo(0,210));
+      const scroll=async y=>{
+        await page.evaluate(top=>window.scrollTo(0,top),y);
+        await page.waitForFunction(expected=>Number(document.querySelector('header').style.getPropertyValue('--shrink'))===expected,Math.min(y/160,1),{timeout:3000});
+        return metrics();
+      };
+
+      const first=await scroll(1),middle=await scroll(80);
+      assert.equal(first.y,1);
+      assert.ok(first.height<start.height&&middle.height<first.height,JSON.stringify({width,start,first,middle}));
+      assert.ok(Math.abs(start.content-middle.content)<=1);
+      await scroll(210);
       await page.waitForTimeout(350);
       const small=await metrics();
       assert.equal(small.top,0);
+      assert.ok(small.height<middle.height&&small.logo<middle.logo&&middle.logo<first.logo);
+      assert.ok(Math.abs(middle.logo-(small.logo+start.logo)/2)<0.1);
+      assert.deepEqual(await scroll(80),middle);
+      await scroll(210);
       assert.ok(small.height<start.height&&small.logo<start.logo&&small.avatar<start.avatar);
       assert.ok(small.logo>=28&&small.avatar>=28&&small.edge<=width&&!small.overflow);
       assert.ok(Math.abs(start.content-small.content)<=1);
@@ -120,6 +134,23 @@ try{
       assert.deepEqual(await metrics(),start);
     }
     await page.setViewportSize({width:mobile?390:1440,height:850});
+    await page.evaluate(()=>window.scrollTo(0,200));
+    await page.locator('header.is-compact').waitFor({timeout:3000});
+    const expansion=await page.evaluate(async()=>{
+      const header=document.querySelector('header');
+      const heights=[header.getBoundingClientRect().height];
+      header.querySelector('nav button').click();
+      for(let i=0;i<60;i++){
+        await new Promise(requestAnimationFrame);
+        heights.push(header.getBoundingClientRect().height);
+        if(!Number(header.style.getPropertyValue('--shrink')))break;
+      }
+      return {heights,y:scrollY};
+    });
+    assert.equal(expansion.y,0);
+    assert.ok(expansion.heights.some(h=>h>expansion.heights[0]&&h<expansion.heights.at(-1)));
+    await nav('Scout storks');
+    assert.equal(await page.evaluate(()=>scrollY),0);
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.evaluate(()=>window.scrollTo(0,170));
     await page.locator('header.is-compact').waitFor({timeout:3000});
