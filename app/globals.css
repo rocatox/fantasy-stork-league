@@ -432,27 +432,53 @@ html[data-theme] .league-hub .bird-select-menu [data-active=true]{
 /* Keep the same header controls mounted while scrolling. */
 html{scroll-padding-block-start:calc(var(--app-header-height,0px) + 8px)}
 html:has(#root > header:focus-within){scroll-padding-block-start:0}
-#root > header{position:sticky;top:0;z-index:21;overflow-anchor:none}
+#root::before{content:"";display:block;height:var(--expanded-header-height,0px)}
+#root > header{position:fixed;inset-inline:0;top:0;z-index:21}
 #root > .connection-notice{top:var(--app-header-height,0px)}
 #root .message{top:calc(var(--app-header-height,0px) + 8px)}
-#root > header.is-compact{
- min-height:0;padding-block:2px;row-gap:0;border-bottom-width:2px;
- box-shadow:0 3px 12px #10182826;
+/* One scroll fraction drives every dimension, including the two-row tablet layout. */
+#root > header{
+ --shrink:0;--full:calc(1 - var(--shrink));
+ --mark:calc(30px + 18px * var(--full));
+ --photo:calc(30px + 10px * var(--full));
+ min-height:0;padding-block:calc(2px + 12px * var(--full));
+ row-gap:calc(8px * var(--full));
+ border-bottom-width:2px;
+ padding-block-end:calc(2px + 14px * var(--full));
+ box-shadow:inset 0 calc(-2px * var(--full)) var(--gold),0 3px 12px rgb(16 24 40 / calc(.15 * var(--shrink)));
 }
-header.is-compact .brand-mark{width:30px;height:30px;flex-basis:30px}
-header.is-compact .accountcontrols .cl-avatarBox{width:30px!important;height:30px!important}
-header.is-compact .brand{gap:6px;font-size:9px}
-header.is-compact .brand b{font-size:11px}
-header.is-compact nav{padding:0;border:0;box-shadow:none}
-header.is-compact nav button{min-height:40px;padding-block:4px}
+header .brand-mark{width:var(--mark);height:var(--mark);flex-basis:var(--mark)}
+header .accountcontrols .cl-avatarBox{width:var(--photo)!important;height:var(--photo)!important}
+header>.brand{gap:calc(6px + 7px * var(--full));font-size:calc(9px + 2px * var(--full))}
+header>.brand b{font-size:calc(11px + 2px * var(--full))}
+header>nav{
+ border:0;padding:calc(8px * var(--full)) calc(8px * var(--full)) calc(11px * var(--full));
+ box-shadow:inset 0 calc(-4px * var(--full)) var(--gold);
+}
+header>nav button{min-height:calc(40px + 6px * var(--full));padding-block:calc(4px + 8px * var(--full))}
 @media(min-width:960px){
- #root > header.is-compact{grid-template-columns:1fr auto 1fr;column-gap:10px;padding-inline:3%}
- header.is-compact>nav{grid-column:2;grid-row:1;order:0;width:auto}
- header.is-compact>nav button{padding-inline:10px;font-size:12px}
- header.is-compact>.header-account{grid-column:3;grid-row:1;gap:4px}
+ #root > header{padding-inline:calc(3% + 2% * var(--full))}
+ header>nav button{padding-inline:calc(10px + 8px * var(--full));font-size:calc(12px + var(--full) * 1px)}
+ header>.header-account{gap:calc(4px + 12px * var(--full))}
 }
-@media(min-width:960px) and (max-width:1199px){header.is-compact .season{display:none}}
-@media(prefers-reduced-motion:no-preference){
- html:not([data-reduced-motion=true]) #root > header{transition:box-shadow .16s ease,padding-block .16s ease}
- html:not([data-reduced-motion=true]) header :is(.brand-mark,.cl-avatarBox){transition:width .16s ease,height .16s ease,flex-basis .16s ease}
+@media(min-width:960px) and (max-width:1399px){
+ /* Slide the second row into the space between the logo and account controls. */
+ header>nav{margin-block-start:calc(-42px * var(--shrink))}
+}
+@media(min-width:960px) and (max-width:1199px){
+ header .header-account .season{
+  --visible:max(0,1 - 2 * var(--shrink));
+  opacity:var(--visible);overflow:hidden;max-width:calc(180px * var(--visible));
+  padding-inline:calc(14px * var(--visible));border-inline-width:calc(1px * var(--visible));
+ }
+}
+@media(max-width:650px){
+ #root > header{
+  --mark:var(--photo);padding-block:calc(2px + 4px * var(--full)) calc(2px + 8px * var(--full));
+  row-gap:calc(5px * var(--full));
+ }
+ header>.brand{gap:calc(6px + 3px * var(--full));font-size:9px}
+ header>.brand b{font-size:calc(11px + 1px * var(--full))}
+ header>nav{box-shadow:none;padding:0}
+ header>nav button{min-height:calc(40px + 4px * var(--full));padding-block:calc(4px + 1px * var(--full))}
 }
