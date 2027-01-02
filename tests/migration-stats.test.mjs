@@ -98,6 +98,21 @@ test('incremental summaries match full screening with changed surrounding fixes'
   assert.deepEqual(migrationMonths(month,classify,'test',adjacent,interior,prior),migrationMonths(month,classify,'test',adjacent,interior));
  }
 });
+test('spring history and every scouting statistic wait for midnight Eastern on July 1',()=>{
+ const end=Date.parse('2027-07-01T04:00:00Z');
+ const prior=month('2026-03',[row('2026-03-01',2),row('2026-03-10',10),row('2026-03-11',10)]);
+ const missed=month('2027-01',[row('2027-01-01',2)]);
+ const arrived=month('2027-03',[row('2027-03-02',10),row('2027-03-03',10)]);
+ for(const current of [[missed],[missed,arrived],[{month:'2027-01'}]]){
+  assert.deepEqual(migrationSeasons([prior,...current],end-1),migrationSeasons([prior],end-1));
+  assert.deepEqual(migrationSeasons(current,end-1),migrationSeasons([],end-1));
+ }
+ const success=migrationSeasons([prior,missed,arrived],end);
+ assert.deepEqual([success.seasons.at(-1).year,success.successes,success.attempts,success.lastArrival,success.typicalArrival,success.arrivalSpreadDays],[2027,2,2,'2027-03-02','03-06',4]);
+ const failure=migrationSeasons([prior,missed],end);
+ assert.deepEqual([failure.seasons.at(-1).status,failure.successes,failure.attempts],['not-confirmed',1,2]);
+ assert.equal(migrationSeasons([{month:'2027-01'}],end).pendingYears,1);
+});
 test('last arrival waits for spring close, skips late and missing returns and keeps its year',()=>{
  const months=[
   month('2020-02',[row('2020-02-10',2),row('2020-02-29',10),row('2020-02-29T01:00:00Z',10)]),

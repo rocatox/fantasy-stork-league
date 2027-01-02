@@ -121,6 +121,55 @@ for(const provider of [undefined,'retired']){
 }
 console.log('PASS Brevo individual sends, stable retries, unsubscribe, and retired-provider replay protection.');
 
+// Race revisions share a manager, league and exact bird ID (including colons).
+{
+ const score=(rev,bird='42:tag',title='Race score updated',leagueId='l')=>({
+  id:leagueId+':race:'+bird+':'+rev,leagueId,leagueName:'Fixture',title,body:'revision '+rev,
+  category:'race',createdAt:now,emailSuppressed:false
+ });
+ const queue=(...events)=>{
+  reset();brevoMode='ok';
+  account={...newNotificationAccount(now-1000),preferences:{...notificationDefaults,email_race:true},emailUnsubscribeToken:token,events};
+  save();
+ };
+ const status=e=>sql.prepare("SELECT status FROM notification_email_queue WHERE user_id='u' AND event_id=?").get(e.id).status;
+ const arrival=score(1,'42:tag','Arrival confirmed'),old=score(9),latest=score(10);
+ const sibling=score(2,'42:tag:extra'),other=score(3,'42:tag','Race score updated','second');
+ queue(old,score(8),arrival,sibling,other,latest,{...score(11),emailSuppressed:true});
+ sql.prepare('INSERT INTO leagues VALUES(?,?)').run('second',JSON.stringify({...fixtureLeague,id:'second'}));
+ for(let i=0;i<7;i++)await deliverReadyEmail(now);
+ assert.equal(status(old),'superseded');assert.equal(status(score(8)),'superseded');
+ for(const e of [arrival,latest,sibling,other])assert.equal(status(e),'accepted');
+ save();assert.equal((await deliverReadyEmail(now)).status,'empty');assert.equal(calls.length,4);
+ assert.equal(sql.prepare('SELECT sum(attempts) n FROM notification_email_batches').get().n,4);
+ // A batch created while the budget is exhausted has never touched the provider.
+ queue(old);
+ sql.prepare('INSERT INTO notification_email_budget VALUES(?,264)').run('day:'+new Date(now).toISOString().slice(0,10));
+ assert.equal((await deliverReadyEmail(now)).status,'free-limit');
+ account.events.push(latest);save();sql.exec('DELETE FROM notification_email_budget');
+ assert.equal((await deliverReadyEmail(now)).status,'skipped');assert.equal(status(old),'superseded');
+ assert.equal((await deliverReadyEmail(now)).status,'accepted');assert.equal(calls.length,1);
+ assert.match(JSON.parse(calls[0].body).textContent,/revision 10/);
+ // A correction arriving during Clerk lookup still prevents the stale first send.
+ queue(old);
+ const originalFetch=globalThis.fetch;
+ globalThis.fetch=async(url,o)=>{
+  if(url.includes('clerk.com')){account.events.push(latest);save();}
+  return originalFetch(url,o);
+ };
+ try{assert.equal((await deliverReadyEmail(now)).status,'skipped');}finally{globalThis.fetch=originalFetch;}
+ assert.equal(status(old),'superseded');assert.equal(calls.length,0);
+ // An ambiguous first attempt may already have been delivered.
+ queue(old);brevoMode='timeout';
+ assert.equal((await deliverReadyEmail(now)).status,'retry-needed');
+ account.events.push(latest);save();brevoMode='duplicate';
+ assert.equal((await deliverReadyEmail(now+60000)).status,'accepted');
+ assert.deepEqual(calls[0],calls[1]);brevoMode='ok';
+ assert.equal((await deliverReadyEmail(now+60000)).status,'accepted');
+ assert.notEqual(calls[2].key,calls[0].key);
+ assert.equal((await deliverReadyEmail(now+60000)).status,'empty');
+ console.log('PASS: race consolidation, preserved arrivals, quota holds, lookup races and immutable retries.');
+}
 // Run the complete category/channel matrix through the actual Brevo serialization path.
 brevoMode='ok';mode='ok';
 now=Date.parse('2027-01-15T18:00:00Z'); let brevoCategoryCases=0;

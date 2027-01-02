@@ -2,7 +2,7 @@ import {historyRows} from './history-shards';
 import {env} from 'cloudflare:workers';
 import {database} from './store';
 import {keepBird} from './bird-lifecycle.mjs';
-import {migrationSeasons,MIGRATION_STATS_VERSION} from './migration-stats.mjs';
+import {migrationSeasons,MIGRATION_STATS_VERSION,springEnd} from './migration-stats.mjs';
 import {RANKING_VERSION,statisticsStamp} from './statistics-queue.mjs';
 export const rankingKey=(birdId:string)=>'ranking:'+birdId;
 export {RANKING_VERSION};
@@ -13,9 +13,9 @@ export async function rebuildRanking(birdId:string,lease:string,now=Date.now()){
  const months=new Map<string,any>();for(const source of sources)for(const row of source.results)months.set(row.month,{month:row.month,migration:JSON.parse(row.migration||'null')});
  const stats=migrationSeasons([...months.values()],now),ranking=Object.fromEntries(['successes','attempts','pendingYears','typicalArrival','lastArrival','arrivalSpreadDays'].map(k=>[k,stats[k]]));
  const future=[...months.values()].map(m=>Date.parse(m.migration?.inside?.at)).filter(at=>at>now);
- // A current spring arrival becomes the last completed one even if no new fixes arrive.
- for(const s of stats.seasons)if(s.arrival){
-  const end=Date.parse(s.year+'-07-01T04:00:00Z');
+ // Even a missed return changes the denominator without another GPS fix.
+ for(const {month} of months.values())if(Number(month.slice(5,7))<=6){
+  const end=springEnd(month.slice(0,4));
   if(end>now)future.push(end);
  }
  const payload=JSON.stringify({statisticsVersion:statisticsStamp(months.values()),version:RANKING_VERSION,rulesVersion:MIGRATION_STATS_VERSION,computedAt:now,validUntil:future.length?Math.min(...future):null,ranking});

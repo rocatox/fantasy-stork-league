@@ -95,6 +95,17 @@ assert.equal((await statsQueue({scheduled:true})).skipped,undefined);
 setHistory(savedHistory);
 const keyRanking='ranking:'+bird.id;
 const initialRanking=sql.prepare('SELECT payload FROM sync_state WHERE id=?').get(keyRanking).payload;
+// An unresolved spring must expire the cached ranking even without an arrival.
+const nextYear=new Date().getUTCFullYear()+1;
+const openMonth=nextYear+'-01';
+const openSummary={version:4,first:{at:openMonth+'-01',position:'outside'},inside:null};
+sql.prepare('INSERT INTO history_chunks(bird_id,month,data,summary) VALUES(?,?,?,?)').run(bird.id,openMonth,'fixture',JSON.stringify({migration:openSummary}));
+assert.equal((await post({action:'rankings',birdId:bird.id,lease})).status,200);
+const openRanking=JSON.parse(sql.prepare('SELECT payload FROM sync_state WHERE id=?').get(keyRanking).payload);
+assert.deepEqual(openRanking.ranking,JSON.parse(initialRanking).ranking);
+assert.equal(openRanking.validUntil,Date.parse(nextYear+'-07-01T04:00:00Z'));
+sql.prepare('DELETE FROM history_chunks WHERE bird_id=? AND month=?').run(bird.id,openMonth);
+sql.prepare('UPDATE sync_state SET payload=? WHERE id=?').run(initialRanking,keyRanking);
 for(const change of [{validUntil:Date.now()-1},{statisticsVersion:null},{ranking:{pendingYears:1}}]){
  sql.prepare('UPDATE sync_state SET payload=? WHERE id=?').run(JSON.stringify({...JSON.parse(initialRanking),...change}),keyRanking);
  assert.equal((await statsQueue()).birds.length,1);
