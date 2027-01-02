@@ -1,4 +1,10 @@
 {
+  "Refresh updates": {
+    "es": "Buscar novedades",
+    "de": "Aktualisieren",
+    "fr": "Actualiser",
+    "ar": "تحديث البيانات"
+  },
   "Last arrival": {
     "es": "Última llegada",
     "de": "Letzte Ankunft",

@@ -17,6 +17,16 @@ function fixture(){
  return {win,doc,start,fire,versions,requests};
 }
 
+test('manual refresh checks for a release immediately and coalesces overlapping checks',async()=>{
+ const {start,fire,versions,requests}=fixture();
+ const stop=start();
+ fire('stork:refresh');fire('stork:refresh');
+ await settle();
+ assert.equal(requests.length,1);
+ assert.deepEqual(versions,[next]);
+ stop();fire('stork:refresh');
+ assert.equal(requests.length,1);
+});
 test('no startup fetch, hidden reconnect defers until visible, resume events coalesce',async()=>{
  const {win,doc,start,fire,versions,requests}=fixture();
  const stop=start();

@@ -221,6 +221,15 @@ header nav{gap:8px;padding:7px;background:#202b4d;border:1px solid #202b4d;borde
 header .season{margin-inline-start:auto;white-space:nowrap}header .accountcontrols{margin-inline-start:0;flex-shrink:0}header .accountcontrols .cl-userButtonTrigger{padding:2px;min-width:44px;min-height:44px}
 
 .scouting-star{display:inline;line-height:inherit}.scouting-star-empty{visibility:hidden}
+.header-account .manual-refresh{display:grid;place-items:center;width:40px;min-width:40px;min-height:44px;padding:9px;border:0;background:transparent;color:#fff}
+.manual-refresh svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.header-account .manual-refresh:hover{background:#ffffff16}
+.manual-refresh[aria-disabled=true]{opacity:.65;cursor:default}
+.manual-refresh[aria-busy=true]{color:#f3d372}
+@media(prefers-reduced-motion:no-preference){.manual-refresh[aria-busy=true] svg{animation:refresh-turn .85s linear infinite}}
+@keyframes refresh-turn{to{transform:rotate(360deg)}}
+@media(max-width:650px){header>.brand{container-type:inline-size}}
+@container (max-width:108px){header>.brand span{display:none}}
 .header-account{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:0}header .header-account .season{margin:0}header .header-account .accountcontrols{margin:0}
 @media(min-width:1400px){header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px}header>.brand{grid-column:1;grid-row:1;justify-self:start}header>nav{grid-column:2;grid-row:1;justify-self:center;order:0;width:auto}header>.header-account{grid-column:3;grid-row:1;justify-self:end}}
 @media(min-width:651px) and (max-width:1399px){header{display:grid;grid-template-columns:1fr auto;gap:8px 16px}header>.brand{grid-column:1;grid-row:1}header>.header-account{grid-column:2;grid-row:1}header>nav{grid-column:1 / -1;grid-row:2;justify-self:center;width:auto;order:0}}
