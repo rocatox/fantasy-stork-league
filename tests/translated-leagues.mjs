@@ -145,9 +145,8 @@ try{
    await scan(`${lang} ${width} ${theme} ${stage}`);
    if(stage==='draft'){
     await page.getByRole('button',{name:tr('← Back to leagues'),exact:true}).click();
-    const delay=page.locator('.league-prompt .draft-wait');
-    await delay.waitFor();
-    assert.ok((await delay.innerText()).replace(/[\u2068\u2069]/g,'').includes(tr('Turn open for {0} h').replace('{0}','25')));
+    await page.locator('.league-chip').first().waitFor();
+    assert.equal(await page.locator('.league-prompt').count(),0,'The other manager is on the clock');
     await scan(`${lang} ${width} ${theme} draft card`);
    }
    if(stage==='race')await page.screenshot({path:`${out}/${lang}-${width}-${theme}-race.png`,fullPage:true});

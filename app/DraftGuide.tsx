@@ -2,7 +2,6 @@ import {useBackDismiss} from './navigation';
 import {BirdLists} from './ScoutLists';
 import {useRef,useLayoutEffect,useState} from 'react';
 import {turn,teamSize,cutoff} from '../lib/rules.mjs';
-import {tradePartners} from '../lib/trades.mjs';
 import {birdName} from '../lib/bird-name.mjs';
 import {quantity,t as tr,countryName,useLocale} from './locale';
 import {usePreferences} from './Preferences';
@@ -18,18 +17,18 @@ export function lobbySummary(players:number,available:number){
 export function leaguePrompt(l:any,user:string,now:number,available:number){
  if(now>=cutoff(l.year))return '';
  if(l.status==='lobby'){
-  if(l.owner!==user)return tr("Waiting for the host to start the draft.");
+  if(l.owner!==user)return '';
   if(l.members.length<2)return tr("Invite at least one friend to start.");
-  return available<l.members.length?tr("Not enough eligible storks for every player yet."):tr("Ready to start");
+  return available<l.members.length?'':tr("Ready to start");
  }
  if(l.status==='draft'){
   const next=l.members[turn(l.picks.length,l.members.length)];
-  return next.id===user?tr("Your turn"):tr("Waiting for {0}",[next.name]);
+  return next?.id===user?tr("Your turn"):'';
  }
  if(l.status!=='ready')return '';
  const incoming=(l.trades||[]).filter((t:any)=>t.status==='pending'&&t.to===user).length;
  const replace=l.picks.filter((p:any)=>p.userId===user&&p.replacementRequired).length;
- return [replace&&(replace===1?tr("Replacement available"):tr("Replacements available"))+' · '+replace,incoming&&tr("Review trades")].filter(Boolean).join(' / ')||(tradePartners(l,user).length?tr("Trade with a manager"):tr("Swap with the pool"));
+ return [replace&&(replace===1?tr("Replacement available"):tr("Replacements available"))+' · '+replace,incoming&&tr("Review trades")].filter(Boolean).join(' / ');
 }
 
 export function DraftGuide({league:l,userId}:any){
