@@ -35,6 +35,23 @@ async function recipient(userId:string,config:any){
  const u:any=await r.json(),address=u.email_addresses?.find((a:any)=>a.id===u.primary_email_address_id&&a.verification?.status==='verified');
  return typeof address?.email_address==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email_address)?address.email_address:null;
 }
+// Only persisted, opted-in revisions can replace a queued score. Standings
+// reconciliation can produce candidates that have never entered the queue.
+function supersededScores(account:any){
+ const latest=new Map<string,number>(),scores:{id:string,key:string,revision:number}[]=[];
+ for(const e of account.events){
+  if(e.emailSuppressed!==false||!['race','leagueRace'].includes(e.category)||
+     !['Race score updated','Arrival confirmed'].includes(e.title)||
+     !e.id.startsWith(e.leagueId+':race:')||!emailNotificationEnabled(account.preferences,e,account.emailEnabledSince))continue;
+  // Bird IDs can contain colons. Compare numeric revisions even on the same clock tick.
+  const split=e.id.lastIndexOf(':'),suffix=e.id.slice(split+1);
+  if(split<=(e.leagueId+':race:').length||!/^\d+$/.test(suffix))continue;
+  const key=e.id.slice(0,split),revision=Number(suffix);
+  latest.set(key,Math.max(latest.get(key)??0,revision));
+  if(e.title==='Race score updated')scores.push({id:e.id,key,revision});
+ }
+ return scores.filter(s=>s.revision<latest.get(s.key)!).map(s=>s.id);
+}
 export async function deliverEmail(now=Date.now()){
  const started=Date.now();
  const config:any=env,db=database();if(!emailConfigured(config))return {status:'not-configured'};
@@ -60,17 +77,41 @@ export async function deliverEmail(now=Date.now()){
   const leagues=await addStandings(leagueRows.results.map((r:any)=>JSON.parse(r.state)));
   const current=account?reconcileNotifications(account,leagues,userId,now):null,existing=new Map((account?.events||[]).map((e:any)=>[e.id,e])),active=new Map((current?.events||[]).map((e:any)=>[e.id,e.active]));
   const allowed=(e:any)=>{const stored:any=existing.get(e.id);return !!account?.emailUnsubscribeToken&&stored?.emailSuppressed===false&&e.createdAt>=now-2*DAY&&(e.category==='emailTest'||emailNotificationEnabled(account.preferences,e,account.emailEnabledSince))&&(e.category==='emailTest'||leagues.some((l:any)=>l.id===e.leagueId&&!['disbanded','abandoned'].includes(l.status)))&&(!(e.actionable||isFinalResult(e))||active.get(e.id));};
-  const closeBatch=async(status:string)=>{await db.batch([db.prepare('UPDATE notification_email_batches SET status=?,payload=? WHERE id=?').bind(status,'{}',batch.id),db.prepare('UPDATE notification_email_queue SET status=? WHERE batch_id=?').bind(status,batch.id)]);return await finish(status);};
+  const closeBatch=async(status:string)=>{await db.batch([db.prepare('UPDATE notification_email_batches SET status=?,payload=? WHERE id=?').bind(status,'{}',batch.id),db.prepare('UPDATE notification_email_queue SET status=? WHERE batch_id=?').bind(status,batch.id)]);return await finish(status==='superseded'?'skipped':status);};
   if(batch){const payload=JSON.parse(batch.payload);if(payload.provider!=='brevo')return await closeBatch('retired-provider');if(!payload.events.every(allowed)||!account?.emailUnsubscribeToken)return await closeBatch('cancelled');if(batch.first_attempt_at&&now-batch.first_attempt_at>=retryWindow())return await closeBatch('uncertain-expired');}
   else{
    const rejected=rows.filter(r=>!allowed(JSON.parse(r.payload))).map(r=>r.event_id);
    if(rejected.length)await db.prepare("UPDATE notification_email_queue SET status='cancelled' WHERE user_id=? AND event_id IN (SELECT value FROM json_each(?))").bind(userId,JSON.stringify(rejected)).run();
    rows=rows.filter(r=>!rejected.includes(r.event_id));if(!rows.length||!account?.emailUnsubscribeToken)return await finish('skipped');
   }
+  const events=batch?JSON.parse(batch.payload).events:rows.map(r=>JSON.parse(r.payload));
+  // A quota-blocked envelope may exist before its first attempt. Once attempted,
+  // retries must keep both the original payload and the original provider key.
+  const freshScore=!batch?.attempts&&batch?.first_attempt_at==null&&events.length===1&&events[0].title==='Race score updated';
+  const skipScores=async(ids:string[],status='superseded')=>{
+   if(batch)return await closeBatch(status);
+   // Retain the queue keys so saving the inbox again cannot recreate the mail.
+   await db.prepare("UPDATE notification_email_queue SET status=? WHERE user_id=? AND status='pending' AND batch_id IS NULL AND event_id IN (SELECT value FROM json_each(?))").bind(status,userId,JSON.stringify(ids)).run();
+   return await finish('skipped');
+  };
+  if(freshScore){
+   const ids=supersededScores(account);
+   if(ids.includes(events[0].id))return await skipScores(ids);
+  }
   const to=await recipient(userId,config);
   if(!to){if(batch)return await closeBatch('no-verified-email');await db.prepare("UPDATE notification_email_queue SET status='no-verified-email' WHERE user_id=? AND batch_id IS NULL AND status='pending'").bind(userId).run();return await finish('no-verified-email');}
   if(batch&&JSON.parse(batch.payload).message.to[0]!==to)return await closeBatch('recipient-changed');
-  const events=batch?JSON.parse(batch.payload).events:rows.map(r=>JSON.parse(r.payload));
+  if(freshScore){
+   // A correction can land during recipient lookup.
+   const updated=await db.prepare('SELECT payload FROM notification_accounts WHERE user_id=?').bind(userId).first();
+   if(updated?.payload!==record.payload){
+    const snapshot=updated&&JSON.parse(updated.payload);
+    if(!snapshot?.emailUnsubscribeToken||!snapshot.events.some((e:any)=>e.id===events[0].id&&e.emailSuppressed===false&&emailNotificationEnabled(snapshot.preferences,e,snapshot.emailEnabledSince)))
+     return await skipScores([events[0].id],'cancelled');
+    const ids=supersededScores(snapshot);
+    if(ids.includes(events[0].id))return await skipScores(ids);
+   }
+  }
   let refreshed=false;
   // The queue freezes text at capture. Recheck after recipient lookup, which
   // may itself span the last pick, a reminder boundary or the cutoff.

@@ -109,7 +109,16 @@ const finish=async()=>{user(null);await drain();await mail();
   for(const e of events){const allowed=prefix=>['Final results','Corrected final results'].includes(e.title)?a.preferences[prefix+'race']:e.category==='race'?(a.preferences[prefix+'race']||a.preferences[prefix+'leagueRace']):a.preferences[prefix+'leagueRace'];
    assert.equal(!e.suppressed,!!allowed(''));assert.equal(!e.emailSuppressed,!!allowed('email_'));
    const row=sql.prepare('SELECT status FROM notification_email_queue WHERE user_id=? AND event_id=?').get(id,e.id);
-   if(allowed('email_'))assert.equal(row?.status,'accepted');else assert.equal(row,undefined);checkedRaceEvents++;
+   if(!allowed('email_'))assert.equal(row,undefined);
+   else if(row?.status==='superseded'){
+    assert.equal(e.title,'Race score updated');
+    const prefix=e.id.slice(0,e.id.lastIndexOf(':')+1);
+    assert.ok(events.some(next=>next.id.slice(0,next.id.lastIndexOf(':')+1)===prefix&&
+     Number(next.id.slice(prefix.length))>Number(e.id.slice(prefix.length))&&
+     sql.prepare('SELECT status FROM notification_email_queue WHERE user_id=? AND event_id=?').get(id,next.id)?.status==='accepted'),
+     'Each consolidated score must have a newer delivered revision for the same manager, league and bird');
+   }else assert.equal(row?.status,'accepted');
+   checkedRaceEvents++;
   }
  }
 };
